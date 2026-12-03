@@ -35,6 +35,16 @@ export async function GET(request: Request) {
     .bind(from, to).first<{ accountsCreated: number }>();
   const waitlist = await db.prepare("SELECT COUNT(*) AS waitlistEmails FROM pilot_interest WHERE created_at >= ? AND created_at < ? AND email NOT LIKE '%@example.com'")
     .bind(from, to).first<{ waitlistEmails: number }>();
+  const strategyPlans = await db.prepare("SELECT COUNT(*) AS strategiesCreated, COUNT(DISTINCT account_id) AS strategyCreators FROM strategy_plans WHERE created_at >= ? AND created_at < ?")
+    .bind(from, to).first<{ strategiesCreated: number; strategyCreators: number }>();
+  const strategyPosts = await db.prepare("SELECT COUNT(*) AS strategyPublishedLinks, COUNT(DISTINCT account_id) AS strategyPublishers, COUNT(DISTINCT CASE WHEN brief_index IS NOT NULL THEN account_id END) AS creatorsWhoPublishedABrief FROM strategy_posts WHERE kind = 'published' AND created_at >= ? AND created_at < ?")
+    .bind(from, to).first<{ strategyPublishedLinks: number; strategyPublishers: number; creatorsWhoPublishedABrief: number }>();
+  const strategyResults = await db.prepare("SELECT COUNT(*) AS strategyResultReadings, COUNT(DISTINCT account_id) AS creatorsRecordingResults FROM strategy_metrics WHERE observed_at >= ? AND observed_at < ?")
+    .bind(from, to).first<{ strategyResultReadings: number; creatorsRecordingResults: number }>();
+  const strategyVideos = await db.prepare("SELECT COUNT(*) AS strategyVideoReviews, COUNT(DISTINCT account_id) AS creatorsReviewingVideo FROM strategy_videos WHERE created_at >= ? AND created_at < ?")
+    .bind(from, to).first<{ strategyVideoReviews: number; creatorsReviewingVideo: number }>();
+  const strategyReturns = await db.prepare("SELECT COUNT(DISTINCT p.account_id) AS creatorsReturningToAct FROM strategy_plans p WHERE p.created_at >= ? AND p.created_at < ? AND (EXISTS (SELECT 1 FROM strategy_actions a WHERE a.plan_id = p.id AND a.completed_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_posts s WHERE s.plan_id = p.id AND s.kind = 'published' AND s.created_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_videos v WHERE v.plan_id = p.id AND v.created_at >= p.created_at + 21600000))")
+    .bind(from, to).first<{ creatorsReturningToAct: number }>();
   return apiJson({
     window: { from: fromInput, to: toInput },
     ...plans,
@@ -42,6 +52,11 @@ export async function GET(request: Request) {
     ...firstPlans,
     ...accounts,
     ...waitlist,
+    ...strategyPlans,
+    ...strategyPosts,
+    ...strategyResults,
+    ...strategyVideos,
+    ...strategyReturns,
     ...row,
     definitions: {
       waitlistEmails: "Distinct, self-entered waitlist email addresses first saved during this window, excluding example.com test addresses; addresses are not verified and are not product users.",
@@ -58,6 +73,16 @@ export async function GET(request: Request) {
       distinctLinkedEmails: "Distinct self-entered creator emails that added a link.",
       referredSaves: "Saved Reels attributed to a different creator's Reel page.",
       instagramVerifiedLinks: "Linked Reels with a matching owned-account Meta insights sync.",
+      strategiesCreated: "Saved launch or growth strategies created during this window; repeated plans from one account are included.",
+      strategyCreators: "Distinct signed-in accounts that finished and saved a strategy during this window. Emails are not verified.",
+      strategyPublishedLinks: "Creator-submitted published links attached to a strategy during this window; links are not independently verified.",
+      strategyPublishers: "Distinct signed-in accounts adding a published link to a strategy during this window.",
+      creatorsWhoPublishedABrief: "Distinct signed-in accounts attaching a published link to one of the strategy's three briefs; association is self-reported.",
+      strategyResultReadings: "Dated result readings saved during this window, including self-reported and public YouTube counts; inspect source per reading.",
+      creatorsRecordingResults: "Distinct signed-in accounts that saved a result reading during this window.",
+      strategyVideoReviews: "Uploaded videos with completed frame-based AI review during this window.",
+      creatorsReviewingVideo: "Distinct signed-in accounts completing a frame-based AI video review during this window.",
+      creatorsReturningToAct: "Distinct accounts that created a strategy during this window and completed an action, linked a published post, or reviewed a video at least six hours later. This does not count passive page visits.",
     },
   });
 }

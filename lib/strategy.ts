@@ -1,0 +1,117 @@
+import { z } from "zod";
+
+const short = z.string().trim().min(3).max(160);
+const metric = z.number().int().min(0).max(2_000_000_000).nullable();
+
+export function parsePostUrl(value: string, platform: "instagram" | "youtube"): { url: string; videoId?: string } | null {
+  let url: URL;
+  try { url = new URL(value.trim()); } catch { return null; }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  const host = url.hostname.toLowerCase();
+  if (platform === "instagram") {
+    if (host !== "instagram.com" && host !== "www.instagram.com") return null;
+    const match = /^\/(p|reel|tv)\/([A-Za-z0-9_-]{5,30})\/?$/.exec(url.pathname);
+    return match ? { url: `https://www.instagram.com/${match[1]}/${match[2]}/` } : null;
+  }
+  if (host === "youtu.be" || host === "www.youtu.be") {
+    const match = /^\/([A-Za-z0-9_-]{11})\/?$/.exec(url.pathname);
+    return match ? { url: `https://www.youtube.com/watch?v=${match[1]}`, videoId: match[1] } : null;
+  }
+  if (host !== "youtube.com" && host !== "www.youtube.com" && host !== "m.youtube.com") return null;
+  const id = url.pathname === "/watch" ? url.searchParams.get("v") : /^\/(?:shorts|live)\/([A-Za-z0-9_-]{11})\/?$/.exec(url.pathname)?.[1];
+  if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+  return { url: url.pathname.startsWith("/shorts/") ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`, videoId: id };
+}
+
+export const strategyInputSchema = z.object({
+  mode: z.enum(["launch", "grow"]),
+  platform: z.enum(["instagram", "youtube"]),
+  audience: z.string().trim().min(5).max(120),
+  topic: z.string().trim().min(3).max(120),
+  experience: z.enum(["new", "some", "experienced"]),
+  minutesPerWeek: z.number().int().min(30).max(1200),
+  goal: z.string().trim().min(8).max(200),
+  postingWindow: z.enum(["morning", "midday", "evening", "varies"]),
+  timeZone: z.string().trim().min(3).max(60),
+  pastPosts: z.array(z.object({ url: z.string().trim().max(250), note: z.string().trim().max(300), views: metric, likes: metric, shares: metric })).max(3),
+  referenceLinks: z.array(z.object({ url: z.string().trim().max(250), note: z.string().trim().max(300) })).max(3),
+}).superRefine((input, context) => {
+  const seen = new Set<string>();
+  for (const [index, post] of input.pastPosts.entries()) if (!parsePostUrl(post.url, input.platform)) context.addIssue({ code: "custom", path: ["pastPosts", index, "url"], message: `Use a public ${input.platform} post link.` });
+  for (const [index, post] of input.pastPosts.entries()) {
+    const normalized = parsePostUrl(post.url, input.platform)?.url;
+    if (normalized && seen.has(normalized)) context.addIssue({ code: "custom", path: ["pastPosts", index, "url"], message: "Use each past post once." });
+    if (normalized) seen.add(normalized);
+  }
+  for (const [index, link] of input.referenceLinks.entries()) if (!parsePostUrl(link.url, input.platform)) context.addIssue({ code: "custom", path: ["referenceLinks", index, "url"], message: `Use a public ${input.platform} post link.` });
+});
+export type StrategyInput = z.infer<typeof strategyInputSchema>;
+
+const briefSchema = z.object({
+  title: short, format: short, hook: short,
+  talkingPoints: z.array(short).length(3),
+  caption: z.string().trim().min(10).max(500),
+  callToAction: short,
+  distribution: short,
+});
+export const strategyOutputSchema = z.object({
+  accountPromise: z.string().trim().min(12).max(220),
+  bio: z.string().trim().min(10).max(180),
+  positioning: z.string().trim().min(10).max(300),
+  themes: z.array(z.object({ name: short, angle: short })).length(3),
+  briefs: z.array(briefSchema).length(3),
+  checklist: z.array(z.object({ day: z.number().int().min(1).max(7), action: short })).length(7),
+  growthHypothesis: z.string().trim().min(10).max(350),
+  nextTest: z.string().trim().min(10).max(350),
+  timing: z.object({ suggestion: short, reason: short }),
+  marketObservation: z.string().trim().min(10).max(350),
+});
+export type StrategyOutput = z.infer<typeof strategyOutputSchema>;
+
+const text = { type: "string" };
+const object = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+const array = (item: unknown) => ({ type: "array", items: item });
+export const strategyAiSchema = object({
+  accountPromise: text, bio: text, positioning: text,
+  themes: array(object({ name: text, angle: text })),
+  briefs: array(object({ title: text, format: text, hook: text, talkingPoints: array(text), caption: text, callToAction: text, distribution: text })),
+  checklist: array(object({ day: { type: "integer" }, action: text })),
+  growthHypothesis: text, nextTest: text,
+  timing: object({ suggestion: text, reason: text }), marketObservation: text,
+});
+
+export function starterStrategy(input: StrategyInput): StrategyOutput {
+  const topic = input.topic, audience = input.audience;
+  const time = input.postingWindow === "morning" ? "08:00" : input.postingWindow === "midday" ? "12:30" : input.postingWindow === "evening" ? "18:30" : "a repeatable time you can keep";
+  const reported = input.pastPosts.map((post, index) => post.views === null ? null : `post ${index + 1}: ${post.views.toLocaleString()} views`).filter(Boolean);
+  const pastObservation = input.pastPosts.length
+    ? `You supplied ${input.pastPosts.length} past post${input.pastPosts.length === 1 ? "" : "s"}${reported.length ? ` (${reported.join(", ")})` : ""}. These counts are self-reported and post ages are unknown, so they do not show which creative choice caused reach.`
+    : "No past post results were supplied yet. Start with one brief and collect a dated reading before drawing a growth conclusion.";
+  const briefs: StrategyOutput["briefs"] = [
+    { title: `The first thing I learned about ${topic}`, format: "Short talking-head video", hook: `I wish I knew this before I started ${topic}.`, talkingPoints: ["Show the problem in one concrete example.", "Explain the one step you changed.", "Show or describe the result honestly."], caption: `One useful lesson from my experience with ${topic}. What would you add?`, callToAction: "Ask viewers what they have tried.", distribution: "Send it to one relevant community where sharing is welcome." },
+    { title: `A useful mistake in ${topic}`, format: "Demonstration or screen recording", hook: `This common ${topic} mistake cost me time.`, talkingPoints: ["Show the mistake or a representative example.", "Demonstrate the better approach.", "Explain who this advice is for."], caption: `A practical correction for people working on ${topic}. Save this if it helps.`, callToAction: "Invite a question for a follow-up.", distribution: "Reply to every relevant comment with a useful answer." },
+    { title: `A simple starting point for ${audience}`, format: "Step-by-step short video", hook: `If you're starting ${topic}, try this first.`, talkingPoints: ["Name the starting point.", "Show the smallest possible action.", "Explain what to look for next."], caption: `A small first step for ${audience} interested in ${topic}.`, callToAction: "Ask viewers to share their first step.", distribution: "Share with one person who matches the audience, without mass messaging." },
+  ];
+  return {
+    accountPromise: `Practical, honest ${topic} ideas for ${audience}.`,
+    bio: `${topic} for ${audience}. Clear lessons and simple next steps.`,
+    positioning: `Start with useful first-hand examples about ${topic}; show who each post helps and what viewers can try.`,
+    themes: [{ name: "First-hand lessons", angle: `What you have actually learned about ${topic}.` }, { name: "Useful mistakes", angle: `A specific problem ${audience} can avoid.` }, { name: "Small next steps", angle: "One action a viewer can use today." }],
+    briefs,
+    checklist: [
+      { day: 1, action: "Set your profile promise and bio; choose one audience." },
+      { day: 2, action: "Film or draft the first brief with one concrete example." },
+      { day: 3, action: "Publish the first post and save its link here." },
+      { day: 4, action: "Reply to comments and share where the topic is welcome." },
+      { day: 5, action: "Record views and engagement at a consistent post age." },
+      { day: 6, action: "Create the second brief with one changed hook." },
+      { day: 7, action: "Review the two posts and choose one change to test next." },
+    ],
+    growthHypothesis: input.mode === "grow" ? `${pastObservation} A clearer first sentence may help viewers understand who the post is for; test it.`.slice(0, 350) : "A specific audience promise may help the first posts feel relevant; this needs testing after publication.",
+    nextTest: "Keep the topic and format similar; change only the opening line in the next post and compare results at the same age.",
+    timing: { suggestion: `Test ${time} in your local time zone.`, reason: "This fits your stated availability. There is no connected audience-activity data yet, so treat it as an experiment." },
+    marketObservation: "No independently verified competitor analysis is available in this starter plan. Use the reference links you supplied as examples to inspect, not as measured market evidence.",
+  };
+}
+
+export const resultsSchema = z.object({ views: metric, likes: metric, comments: metric, shares: metric, observedAt: z.number().int().min(1).max(9_999_999_999_999) }).refine((value) => [value.views, value.likes, value.comments, value.shares].some((number) => number !== null), "Enter at least one result.");

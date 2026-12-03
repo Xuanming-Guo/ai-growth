@@ -21,6 +21,16 @@ function timeWindow(period: Period) {
 }
 type Traction = {
   waitlistEmails: number;
+  strategiesCreated: number;
+  strategyCreators: number;
+  strategyPublishedLinks: number;
+  strategyPublishers: number;
+  creatorsWhoPublishedABrief: number;
+  strategyResultReadings: number;
+  creatorsRecordingResults: number;
+  strategyVideoReviews: number;
+  creatorsReviewingVideo: number;
+  creatorsReturningToAct: number;
   planMakers: number;
   plansCreated: number;
   exportMakers: number;
@@ -93,10 +103,10 @@ export default function LiveProgress() {
   return <div className="studio-shell">
     <header className="studio-header"><div><a className="studio-logo" href="/">sendwise<span>.</span></a><nav><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main"><section className="studio-live">
-      <a className="studio-back" href="/studio"><ArrowLeft size={16} /> Back to studio</a>
+      <a className="studio-back" href="/growth"><ArrowLeft size={16} /> Back to strategy</a>
       <div className="studio-eyebrow">CREATOR ACTIVITY</div>
-      <h1>What people actually made.</h1>
-      <p className="studio-lead">Watch completed activity and newly submitted Instagram links. Refreshes every 30 seconds while this page is open.</p>
+      <h1>What people actually did.</h1>
+      <p className="studio-lead">Track saved strategies, creator actions, video reviews, and published links. Refreshes every 30 seconds while this page is open.</p>
       <div className="studio-board-controls">
         <button type="button" className={period === "recent" ? "active" : ""} aria-pressed={period === "recent"} onClick={() => choosePeriod("recent")}>Last 24 hours</button>
         <button type="button" className={period === "event" ? "active" : ""} aria-pressed={period === "event"} onClick={() => choosePeriod("event")}>Event day</button>
@@ -106,6 +116,17 @@ export default function LiveProgress() {
       <p className="studio-live-window">{periodLabels[period]}{checkedAt ? ` · Checked ${new Date(checkedAt).toLocaleTimeString()}` : ""}</p>
       {error && <p role="alert" className="studio-error">{error}</p>}
       {loading && !traction ? <p role="status">Loading progress…</p> : <>
+        <h2>Strategy activity</h2>
+        <div className="studio-live-counts">
+          <div><strong>{traction?.strategyCreators ?? "—"}</strong><span>Accounts that finished a strategy</span></div>
+          <div><strong>{traction?.creatorsWhoPublishedABrief ?? "—"}</strong><span>Creators who linked a post from a brief</span></div>
+          <div><strong>{traction?.strategyPublishedLinks ?? "—"}</strong><span>Published links added to strategies</span></div>
+          <div><strong>{traction?.creatorsRecordingResults ?? "—"}</strong><span>Creators who recorded results</span></div>
+          <div><strong>{traction?.creatorsReviewingVideo ?? "—"}</strong><span>Creators who reviewed a video</span></div>
+          <div><strong>{traction?.creatorsReturningToAct ?? "—"}</strong><span>Creators who acted again after six hours</span></div>
+        </div>
+        <p className="studio-footnote">These are signed-in accounts, not verified people. Post links and brief associations are creator submitted. Manual results are self-reported. A return here means a new recorded action after six hours, not a passive page view.</p>
+        <h2>Waitlist and Reel tool</h2>
         <div className="studio-live-counts">
           <div><strong>{traction?.waitlistEmails ?? "—"}</strong><span>Distinct waitlist emails</span></div>
           <div><strong>{traction?.planMakers ?? "—"}</strong><span>Browser sessions that made a plan</span></div>

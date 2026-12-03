@@ -129,6 +129,11 @@ export default function Home() {
     let cancelled = false;
     async function restore() {
       try {
+        const brief = new URLSearchParams(window.location.search).get("brief");
+        if (brief && brief.length >= 10 && brief.length <= 500) {
+          setGoal(brief);
+          return;
+        }
         // A follow-up link starts a fresh Reel, even when this device has an older draft.
         if (new URLSearchParams(window.location.search).has("followup")) {
           const previous = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null") as { draftId?: unknown } | null;

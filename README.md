@@ -1,10 +1,10 @@
 # Sendwise
 
-The public homepage is a phone-first early-access waitlist for Sendwise's planned personal-creator launch and growth coach. Joining needs only an email address; it does not create an account or send a confirmation email. The existing Reel maker remains at `/studio`: Claude chooses two to six shots and a suggested length for each; the creator uploads phone videos, exports a vertical Reel, and can publish and track it. Without AI, its editable starter plan has three shots. For a plain-English launch walkthrough, see [START_HERE.md](START_HERE.md).
+The public homepage now offers two creator paths: **launch a new account** and **grow an existing account**. Both lead to `/growth`, where a creator saves a content strategy, acts on briefs, links published posts, records results, and can review an uploaded raw or edited video. The prior Reel maker remains at `/studio` as an optional tool. The email waitlist remains on the homepage for early-access updates. See [STRATEGY.md](STRATEGY.md) for the new product architecture and [START_HERE.md](START_HERE.md) for the hackathon walkthrough.
 
 Waitlist emails are normalized and deduplicated in `pilot_interest`. `POST /api/interest` accepts a small JSON body and is subject to the shared same-origin policy plus a signup-specific limit of 120 attempts per client address per hour. `/api/traction` and `/live` report distinct waitlist emails separately from product activity; the emails are self-entered and unverified. No public endpoint returns the addresses.
 
-## The user journey
+## Optional Reel tool journey
 
 1. Open `/studio` and describe the account and desired Reel by typing or voice. Voice uses browser speech recognition where available, with a start/stop button and a typing fallback; optional OpenAI transcription requires a separate OpenAI key. With an Anthropic key, Claude chooses two to six specific shots and a suggested final length for each. Without a key, editable starter plans cover fitness, food, study, style, travel, small business, and a general three-shot story. When a description clearly lists three things to film, those become named upload slots; fitness plans also recognise common exercises and water breaks. If the planning request cannot reach the server after the page has loaded, the browser makes a starter plan locally; that offline plan does not create a plan-usage event.
 2. Edit the title, opening line, and shot directions. The opening line appears on the first clip of the exported Reel. Film in the phone camera app and upload one video to each named slot. A phone picker may omit a selected clip's MIME type; known MP4, MOV, M4V, and WebM extensions are then assigned a media type before the browser tests actual playback. The text plan is saved on that device for seven days. Selected clips are also kept locally in browser storage for that draft and restored after a reload. The app checks them again before use and clears them after the Reel is saved. Browser storage can be unavailable or evicted, so users are told when a clip could not be kept.
@@ -63,6 +63,7 @@ Optional server-side runtime variables:
 | `ANTHROPIC_API_KEY` | Enables tailored plans, clip-aware edit recipes, coaching, and outcome analysis through Claude |
 | `ANTHROPIC_MODEL` | Defaults to `claude-haiku-5-5`; must accept images and structured JSON output |
 | `ANTHROPIC_WORKSPACE_ID` | Required only if the Anthropic API key is scoped to an organization rather than a workspace |
+| `YOUTUBE_API_KEY` | Optional server-side YouTube Data API key for public examples and public video counts in the strategy area |
 | `OPENAI_TRANSCRIPTION_API_KEY` | Optional, separate OpenAI key for server voice transcription when browser speech recognition is unavailable |
 | `PAYMENT_LINK_URL` | A real `https://buy.stripe.com/...` link, shown as a founding offer after Reel creation |
 | `INSTAGRAM_APP_ID` | **Instagram App ID** under Instagram → API setup with Instagram login → Business login settings; this differs from the Meta App ID at the top of the dashboard |

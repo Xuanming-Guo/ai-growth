@@ -24,7 +24,7 @@ export async function structuredAi(name: string, schema: Record<string, unknown>
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "anthropic-version": "2026-10-21", "content-type": "application/json", ...(env.ANTHROPIC_WORKSPACE_ID ? { "anthropic-workspace-id": env.ANTHROPIC_WORKSPACE_ID.trim() } : {}) },
-    body: JSON.stringify(structuredRequest(env.ANTHROPIC_MODEL || "claude-haiku-5-5", schema, content, instructions, name === "reel_edit_recipe" ? 2300 : 2048)),
+    body: JSON.stringify(structuredRequest(env.ANTHROPIC_MODEL || "claude-haiku-5-5", schema, content, instructions, name === "reel_edit_recipe" ? 2300 : name.startsWith("creator_strategy") ? 3600 : 2048)),
     signal: AbortSignal.timeout(45_000),
   });
   if (!response.ok) throw new Error(`Claude request failed (HTTP ${response.status}).`);

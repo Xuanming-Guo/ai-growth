@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const creators = sqliteTable("creators", {
   id: text("id").primaryKey(),
@@ -130,4 +130,65 @@ export const authAttempts = sqliteTable("auth_attempts", {
   key: text("key").primaryKey(),
   attempts: integer("attempts").notNull(),
   windowStartedAt: integer("window_started_at").notNull(),
+});
+
+export const strategyPlans = sqliteTable("strategy_plans", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  mode: text("mode").notNull(),
+  platform: text("platform").notNull(),
+  inputJson: text("input_json").notNull(),
+  outputJson: text("output_json").notNull(),
+  source: text("source").notNull(),
+  revision: integer("revision").notNull().default(1),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (table) => [index("strategy_plans_account_time_idx").on(table.accountId, table.createdAt)]);
+
+export const strategyPosts = sqliteTable("strategy_posts", {
+  id: text("id").primaryKey(),
+  planId: text("plan_id").notNull().references(() => strategyPlans.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  url: text("url").notNull(),
+  platform: text("platform").notNull(),
+  briefIndex: integer("brief_index"),
+  publishedAt: integer("published_at"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("strategy_posts_plan_time_idx").on(table.planId, table.createdAt), index("strategy_posts_account_idx").on(table.accountId), uniqueIndex("strategy_posts_plan_url_unique").on(table.planId, table.url)]);
+
+export const strategyMetrics = sqliteTable("strategy_metrics", {
+  id: text("id").primaryKey(),
+  postId: text("post_id").notNull().references(() => strategyPosts.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  source: text("source").notNull(),
+  views: integer("views"),
+  likes: integer("likes"),
+  comments: integer("comments"),
+  shares: integer("shares"),
+  observedAt: integer("observed_at").notNull(),
+}, (table) => [index("strategy_metrics_post_time_idx").on(table.postId, table.observedAt)]);
+
+export const strategyActions = sqliteTable("strategy_actions", {
+  planId: text("plan_id").notNull().references(() => strategyPlans.id, { onDelete: "cascade" }),
+  actionKey: text("action_key").notNull(),
+  completedAt: integer("completed_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.planId, table.actionKey] })]);
+
+export const strategyVideos = sqliteTable("strategy_videos", {
+  id: text("id").primaryKey(),
+  planId: text("plan_id").notNull().references(() => strategyPlans.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  videoKey: text("video_key").notNull(),
+  videoType: text("video_type").notNull(),
+  durationSeconds: integer("duration_seconds").notNull(),
+  analysisJson: text("analysis_json").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("strategy_videos_plan_time_idx").on(table.planId, table.createdAt)]);
+
+export const strategyResearchCache = sqliteTable("strategy_research_cache", {
+  queryKey: text("query_key").primaryKey(),
+  resultsJson: text("results_json").notNull(),
+  fetchedAt: integer("fetched_at").notNull(),
 });

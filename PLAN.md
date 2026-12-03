@@ -1,6 +1,6 @@
 # Sendwise: product and launch plan
 
-> Current launch state, 3 December 2026: the homepage is an early-access email waitlist for the planned personal-creator launch and growth coach. The Reel workflow described below remains available at `/studio`. Waitlist emails are leads, not verified users or proof of product use.
+> Current launch state, 3 December 2026: the homepage offers creator launch and growth strategy at `/growth`; the Reel workflow below remains an optional tool at `/studio`. See [STRATEGY.md](STRATEGY.md) for the current primary product and its evidence limits. Waitlist emails are leads, not verified users or proof of product use.
 
 ## What we are proving
 

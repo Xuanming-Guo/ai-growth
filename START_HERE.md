@@ -1,8 +1,18 @@
 # Sendwise: what to use and what to measure
 
-Live waitlist: https://sendwise.brawnyflour32.chatgpt.site
+Live product: https://sendwise.brawnyflour32.chatgpt.site
 
-The homepage now collects email addresses for early access to the planned personal-creator launch and growth coach. It is a waitlist, not the finished strategy product. The existing Reel maker is available at https://sendwise.brawnyflour32.chatgpt.site/studio. Share the homepage to collect leads; share `/studio` with creators who want to use the current tool now. Waitlist email addresses are self-entered and not verified.
+The homepage offers **Launch a new account** and **Grow an account I already have**. Both open `/growth`, a guided strategy product: a creator answers three short steps, signs in, gets a usable content plan, marks actions, adds post links and dated results, and can review an uploaded video. The existing Reel maker stays at `/studio` as an optional production tool. The homepage also has an email-only waitlist for updates; waitlist addresses are unverified leads, not product users. See [STRATEGY.md](STRATEGY.md) for the architecture and evidence limits.
+
+## Main creator flow for the hackathon
+
+1. Give an outside creator the homepage. Ask them to choose **Launch** or **Grow** themselves. Watch where they hesitate; do not fill the answers for them.
+2. They name one audience, one topic, their weekly time, and a concrete goal. Existing creators may paste up to three direct Instagram or YouTube post links and self-reported results. No past post is required to start.
+3. They sign up with email and password, save the strategy, and pick **one** of the three briefs to use. The account promise, bio, checklist, and posting-time experiment are ready immediately.
+4. They make the post using their usual camera/editor or use the optional Reel maker. A raw or edited video under 30 MB can be uploaded for frame-based feedback; the reviewer does not hear audio or see every moment between sampled frames.
+5. When they publish, they paste the post link and later record a dated reading. YouTube public counts are automatic only if `YOUTUBE_API_KEY` is configured; Instagram counts in this strategy area are manual. They can then request revised briefs based on their saved actions and results.
+
+Use `/live` for separate counts of finished strategies, creators who linked a post to a brief, post links, result readings, video reviews, and the legacy waitlist/Reel activity. Confirm any claimed external payments in Stripe; there is no automatic payment verification here. Exclude team and QA records from judging figures.
 
 For in-person recruiting, show or print the [scan page](https://sendwise.brawnyflour32.chatgpt.site/scan). A [PNG QR image](https://sendwise.brawnyflour32.chatgpt.site/sendwise-qr.png) is also available. The code was generated from and decoded back to the exact live site URL.
 
@@ -23,10 +33,11 @@ The site does not post to Instagram for them. Its saved video is not proof that 
 
 ## What is live today
 
-- The public site and the complete no-key workflow: editable three-shot plan, upload, browser edit, download, saved Reel, Instagram link entry, public gallery, view history, and a cautious follow-up suggestion.
+- The public strategy workflow at `/growth`, including a starter plan when Claude is unavailable, account-owned saved plans, briefs, checklist, links, manual results, and revisions when Claude is available. Video review requires Claude; it is not a no-key feature.
+- The separate Reel workflow at `/studio`: editable starter plan, upload, browser edit, download, saved Reel, Instagram link entry, public gallery, view history, and a cautious follow-up suggestion.
 - If a creator already has the site open and the connection drops, they can still make a starter filming plan and export a starter edit on that device. They need to reconnect to save the Reel or submit an Instagram link. Offline plans alone are not included in server plan counts.
 - **Most views** and **Recently linked** views in the [gallery](https://sendwise.brawnyflour32.chatgpt.site/leaderboard). Most views ranks all linked Reels together and labels whether each count is Instagram verified or creator reported. Both views refresh every 30 seconds while the page is open and visible; **Refresh** checks immediately.
-- For your team, keep the [live progress page](https://sendwise.brawnyflour32.chatgpt.site/live) open. **Last 24 hours** shows pre-event creators, **Event day** isolates the 5 December 09:45–21:00 judging window, and **All time** includes earlier activity and tests. It shows distinct waitlist emails separately from plan sessions, browser sessions that finished a playable export, email accounts created, saved Reels, submitted Instagram links, and the newest linked Reels in the selected period. It refreshes every 30 seconds while visible. Waitlist emails and accounts are self-entered and unverified; a waitlist lead is not an active product user. Exclude your team's tests from any number you present to judges.
+- For your team, keep the [live progress page](https://sendwise.brawnyflour32.chatgpt.site/live) open. **Last 24 hours** shows pre-event creators, **Event day** isolates the 5 December 09:45–21:00 judging window, and **All time** includes earlier activity and tests. It separates strategy creators, creators who linked a brief, result readings, video reviews, waitlist emails, and Reel activity. It refreshes every 30 seconds while visible. Waitlist emails and accounts are self-entered and unverified; exclude your team's tests from judging figures.
 - [Traction counts](https://sendwise.brawnyflour32.chatgpt.site/api/traction), including distinct waitlist emails, successful plans, browser sessions making a plan or completing an export, accounts created, saved Reels, linked Instagram Reels, and referrals. For the event window, use `/api/traction?from=2026-12-05T09:45:00Z&to=2026-12-05T21:00:00Z` on the live domain. These figures need team/test exclusion before you present them.
 
 ## What requires setup or real-world verification
@@ -41,8 +52,8 @@ The site does not post to Instagram for them. Its saved video is not proof that 
 
 ## How to get useful hackathon evidence
 
-Give the live URL to creators outside the team. Watch them attempt the flow and record where they stop. Ask them to create an account and save a finished Reel, post it if they actually want to, and paste the Instagram link afterward. Keep `/live` open to watch account, saved and linked activity; the gallery's **Recently linked** view shows each submitted link. The creator can update counts after signing in on any device. Check the saved records and Stripe receipts before reporting numbers to judges: emails are self-entered, links are self-submitted, and no payment checkout is configured yet.
+Give the live URL to creators outside the team. Watch them choose a path, finish a strategy, and take a first action. Ask them to link a post if they actually publish it, and return to record a result. Keep `/live` open for separate strategy, waitlist, and Reel counts. Check saved records and Stripe receipts before reporting numbers to judges: emails are self-entered, links are self-submitted, and no payment checkout is configured yet.
 
-For a three-minute demo: enter a real creator goal, show the AI-chosen shot slots, upload matching prepared portrait clips, start the edit, show the final download and saved Reel, then open the public gallery and one linked Reel's results. Keep a previously exported video ready because live browser video rendering takes time.
+For a three-minute demo: choose **Launch**, answer the three onboarding steps for a real creator, show the account promise and one concrete brief, mark an action done, then switch to a prepared **Grow** account with a real published link, dated results, and a revised next step. Show one prepared video review if it has completed. The Reel maker is a secondary demo only if time remains.
 
-The product claim to test is: **Does a specific filming plan plus a working edit help a creator actually finish and publish a Reel?** Use real completions, posted links, repeat creators, and payments to answer it. Do not claim viral prediction or a causal growth result from one post.
+The product claim to test is: **Will a creator use a specific strategy to make and improve a real post?** Use saved strategies, acted-on briefs, posted links, repeat actions, video reviews, and payments to answer it. Do not claim viral prediction or a causal growth result from one post.

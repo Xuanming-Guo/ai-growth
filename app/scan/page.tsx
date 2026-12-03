@@ -5,7 +5,7 @@ export default function ScanPage() {
     <div className="scan-card">
       <p className="scan-kicker">SENDWISE</p>
       <h1>Post with a plan.</h1>
-      <p className="scan-description">Join Sendwise’s early-access list for a personal creator launch and growth coach.</p>
+      <p className="scan-description">Launch or grow a personal account with a seven-day content strategy. Scan to make your first plan.</p>
       <img src="/sendwise-qr.svg" width="420" height="420" alt="QR code to open Sendwise on your phone" />
       <a href={siteUrl}>{siteUrl.replace("https://", "")}</a>
     </div>

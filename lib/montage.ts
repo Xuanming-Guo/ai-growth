@@ -74,6 +74,8 @@ async function seek(video: HTMLVideoElement, seconds: number): Promise<void> {
   }
 }
 
+export { seek as seekVideoFrame };
+
 function paint(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, overlay: string) {
   const width = ctx.canvas.width, height = ctx.canvas.height;
   ctx.fillStyle = "#101412"; ctx.fillRect(0, 0, width, height);

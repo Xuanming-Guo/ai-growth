@@ -4,7 +4,7 @@ import "./studio.css";
 
 export const metadata: Metadata = {
   title: "Sendwise — Post with a plan",
-  description: "Join the early-access list for Sendwise, a launch and growth coach for personal creators.",
+  description: "Launch a personal account, choose your next posts, review video, and learn from real results with Sendwise.",
   applicationName: "Sendwise",
   appleWebApp: { capable: true, title: "Sendwise", statusBarStyle: "black-translucent" },
   manifest: "/manifest.webmanifest",

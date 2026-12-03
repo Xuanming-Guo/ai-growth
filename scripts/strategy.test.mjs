@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parsePostUrl, starterStrategy, strategyInputSchema, strategyOutputSchema } from "../lib/strategy.ts";
+import { writeLimits } from "../lib/request-policy.ts";
+
+const input = {
+  mode: "grow", platform: "instagram", audience: "Manchester students starting strength training", topic: "student gym routines", experience: "some", minutesPerWeek: 180,
+  goal: "Get 20 conversations with beginners", postingWindow: "evening", timeZone: "Europe/London", pastPosts: [], referenceLinks: [],
+};
+
+test("post links are restricted to actual Instagram and YouTube post formats", () => {
+  assert.equal(parsePostUrl("https://www.instagram.com/reel/C3abcdefgh/?igsh=tracking", "instagram")?.url, "https://www.instagram.com/reel/C3abcdefgh/");
+  assert.equal(parsePostUrl("https://youtu.be/dQw4w9WgXcQ?t=12", "youtube")?.videoId, "dQw4w9WgXcQ");
+  assert.equal(parsePostUrl("https://www.youtube.com/shorts/dQw4w9WgXcQ", "youtube")?.url, "https://www.youtube.com/shorts/dQw4w9WgXcQ");
+  for (const url of ["https://instagram.com.evil.test/reel/C3abcdefgh/", "http://www.instagram.com/reel/C3abcdefgh/", "https://www.instagram.com/profile", "https://www.youtube.com/watch?v=bad", "https://user:pass@www.youtube.com/watch?v=dQw4w9WgXcQ"]) {
+    assert.equal(parsePostUrl(url, url.includes("youtube") ? "youtube" : "instagram"), null, url);
+  }
+});
+
+test("onboarding rejects fabricated metrics and malformed evidence", () => {
+  assert.equal(strategyInputSchema.safeParse(input).success, true);
+  assert.equal(strategyInputSchema.safeParse({ ...input, pastPosts: [{ url: "https://www.instagram.com/reel/C3abcdefgh/", note: "", views: -1, likes: null, shares: null }] }).success, false);
+  assert.equal(strategyInputSchema.safeParse({ ...input, referenceLinks: [{ url: "https://attacker.example/reel/C3abcdefgh/", note: "nice hook" }] }).success, false);
+  assert.equal(strategyInputSchema.safeParse({ ...input, pastPosts: Array(4).fill({ url: "https://www.instagram.com/reel/C3abcdefgh/", note: "", views: null, likes: null, shares: null }) }).success, false);
+});
+
+test("starter strategy is usable, labelled as a hypothesis, and fits output contract", () => {
+  const result = starterStrategy(input);
+  assert.equal(strategyOutputSchema.safeParse(result).success, true);
+  assert.equal(result.briefs.length, 3);
+  assert.equal(result.checklist.length, 7);
+  assert.match(result.timing.reason, /experiment/i);
+  assert.match(result.marketObservation, /No independently verified/i);
+});
+
+test("strategy AI and video writes inherit dedicated limits", () => {
+  assert.deepEqual(writeLimits(new Request("https://sendwise.test/api/strategy/plans", { method: "POST" })).map((item) => item.scope), ["write", "ai", "strategy-create"]);
+  assert.deepEqual(writeLimits(new Request("https://sendwise.test/api/strategy/plans/123/videos", { method: "POST" })).map((item) => item.scope), ["write", "ai", "strategy-video"]);
+});

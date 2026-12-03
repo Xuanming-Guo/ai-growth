@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `strategy_posts_plan_url_unique` ON `strategy_posts` (`plan_id`,`url`);
