@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePostUrl, starterStrategy, strategyInputSchema, strategyOutputSchema } from "../lib/strategy.ts";
+import { compactStrategyOutput, parsePostUrl, starterStrategy, strategyInputSchema, strategyOutputSchema } from "../lib/strategy.ts";
 import { writeLimits } from "../lib/request-policy.ts";
 
 const input = {
@@ -31,6 +31,15 @@ test("starter strategy is usable, labelled as a hypothesis, and fits output cont
   assert.equal(result.checklist.length, 7);
   assert.match(result.timing.reason, /experiment/i);
   assert.match(result.marketObservation, /No independently verified/i);
+});
+
+test("long model copy is trimmed to usable field lengths before validation", () => {
+  const result = starterStrategy(input);
+  const modelCopy = { ...result, bio: "good idea ".repeat(30), briefs: result.briefs.map((brief) => ({ ...brief, format: "simple format ".repeat(20), distribution: "share this thoughtfully ".repeat(15) })) };
+  const compact = compactStrategyOutput(modelCopy);
+  assert.equal(strategyOutputSchema.safeParse(compact).success, true);
+  assert.ok(compact.bio.length <= 180);
+  assert.ok(compact.briefs[0].format.length <= 160);
 });
 
 test("strategy AI and video writes inherit dedicated limits", () => {

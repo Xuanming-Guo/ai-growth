@@ -68,6 +68,29 @@ export const strategyOutputSchema = z.object({
 });
 export type StrategyOutput = z.infer<typeof strategyOutputSchema>;
 
+const outputCaps: Record<string, number> = {
+  accountPromise: 220, bio: 180, positioning: 300,
+  name: 160, angle: 160, title: 160, format: 160, hook: 160, talkingPoints: 160,
+  caption: 500, callToAction: 160, distribution: 160,
+  action: 160, growthHypothesis: 350, nextTest: 350,
+  suggestion: 160, reason: 160, marketObservation: 350,
+};
+
+/** Keep an otherwise useful model response within the product's field limits. */
+export function compactStrategyOutput(value: unknown, field = ""): unknown {
+  if (typeof value === "string") {
+    const max = outputCaps[field];
+    const clean = value.trim();
+    if (!max || clean.length <= max) return clean;
+    const head = clean.slice(0, max - 1);
+    const breakAt = head.lastIndexOf(" ");
+    return `${head.slice(0, breakAt > max * .6 ? breakAt : undefined).trimEnd()}…`;
+  }
+  if (Array.isArray(value)) return value.map((item) => compactStrategyOutput(item, field));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, compactStrategyOutput(item, key)]));
+  return value;
+}
+
 const text = { type: "string" };
 const object = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 const array = (item: unknown) => ({ type: "array", items: item });
