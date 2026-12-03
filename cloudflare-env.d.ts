@@ -1,0 +1,14 @@
+declare namespace Cloudflare {
+  interface Env {
+    DB?: D1Database;
+    BUCKET?: R2Bucket;
+    PAYMENT_LINK_URL?: string;
+    ANTHROPIC_API_KEY?: string;
+    ANTHROPIC_MODEL?: string;
+    ANTHROPIC_WORKSPACE_ID?: string;
+    OPENAI_TRANSCRIPTION_API_KEY?: string;
+    INSTAGRAM_APP_ID?: string;
+    INSTAGRAM_APP_SECRET?: string;
+    INSTAGRAM_REDIRECT_URI?: string;
+  }
+}

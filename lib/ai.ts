@@ -1,0 +1,32 @@
+import { env } from "cloudflare:workers";
+import { database } from "@/lib/server";
+import { parseStructuredResponse, structuredRequest, type AiContent } from "@/lib/ai-wire";
+
+export type { AiContent } from "@/lib/ai-wire";
+
+export async function reserveAi(sessionId: string, action: string): Promise<string | null> {
+  const db = database();
+  const since = Date.now() - 86_400_000;
+  await db.prepare("DELETE FROM coach_requests WHERE created_at < ?").bind(since).run();
+  const id = crypto.randomUUID();
+  const result = await db.prepare("INSERT INTO coach_requests (id, session_id, action, status, created_at) SELECT ?, ?, ?, 'pending', ? WHERE (SELECT COUNT(*) FROM coach_requests WHERE session_id = ? AND created_at > ?) < 12 AND (SELECT COUNT(*) FROM coach_requests WHERE session_id = ? AND status IN ('pending', 'success') AND created_at > ?) < 6 AND (SELECT COUNT(*) FROM coach_requests WHERE created_at > ?) < 120")
+    .bind(id, sessionId, action, Date.now(), sessionId, since, sessionId, since, since).run();
+  return result.meta.changes ? id : null;
+}
+
+export async function finishAi(id: string, success: boolean): Promise<void> {
+  await database().prepare("UPDATE coach_requests SET status = ? WHERE id = ?").bind(success ? "success" : "failed", id).run();
+}
+
+export async function structuredAi(name: string, schema: Record<string, unknown>, content: AiContent[], instructions: string): Promise<unknown> {
+  const key = env.ANTHROPIC_API_KEY?.trim();
+  if (!key) throw new Error("AI is not configured.");
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "anthropic-version": "2026-10-21", "content-type": "application/json", ...(env.ANTHROPIC_WORKSPACE_ID ? { "anthropic-workspace-id": env.ANTHROPIC_WORKSPACE_ID.trim() } : {}) },
+    body: JSON.stringify(structuredRequest(env.ANTHROPIC_MODEL || "claude-haiku-5-5", schema, content, instructions, name === "reel_edit_recipe" ? 2300 : 2048)),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) throw new Error(`Claude request failed (HTTP ${response.status}).`);
+  return parseStructuredResponse(await response.json());
+}

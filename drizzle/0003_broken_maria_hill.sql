@@ -1,0 +1,1 @@
+CREATE INDEX `duels_creator_b_idx` ON `duels` (`creator_b_id`);

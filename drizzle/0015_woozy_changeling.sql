@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `thumbnail_key` text;

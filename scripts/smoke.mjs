@@ -1,0 +1,132 @@
+// Run against a local built preview: node scripts/smoke.mjs
+import assert from "node:assert/strict";
+
+const base = process.env.SENDWISE_TEST_URL || "http://127.0.0.1:5179";
+const clip = () => new File([new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112])], "clip.mp4", { type: "video/mp4" });
+const creator = (name) => {
+  const form = new FormData();
+  form.set("name", name);
+  form.set("email", `${name.toLowerCase()}-smoke@example.test`);
+  form.set("hook", `${name}'s opening hook`);
+  form.set("video", clip());
+  return form;
+};
+const cookie = (response) => response.headers.get("set-cookie")?.split(";")[0] || "";
+const request = (path, options = {}, session = "") => fetch(`${base}${path}`, { ...options, headers: { ...(options.headers || {}), ...(session ? { cookie: session } : {}) } });
+const status = async (path, options = {}, session = "") => { const response = await request(path, options, session); await response.body?.cancel(); return response.status; };
+
+let id;
+let revisionId;
+let challengerRevisionId;
+let ownerCookie;
+let challengerCookie;
+try {
+  const home = await request("/");
+  assert.equal(home.status, 200);
+  await home.body?.cancel();
+  const coach = await request("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ideas", niche: "gym" }) });
+  assert.equal(coach.status, 503); // Local preview has no AI key.
+  await coach.body?.cancel();
+  const invalid = creator("Invalid");
+  invalid.set("niche", "gym"); invalid.set("prompt", "test");
+  invalid.set("video", new File(["not a video"], "fake.mp4", { type: "video/mp4" }));
+  assert.equal(await status("/api/duels", { method: "POST", body: invalid }), 400);
+  const form = creator("Alice");
+  form.set("niche", "beginner gym");
+  form.set("prompt", "The mistake worth forwarding");
+  form.set("caption", "Alice caption private marker");
+  const created = await request("/api/duels", { method: "POST", body: form });
+  if (created.status !== 201) throw new Error(`create: ${created.status} ${await created.text()}`);
+  ownerCookie = cookie(created);
+  id = (await created.json()).id;
+  assert.ok(id);
+  assert.equal(await status(`/duel/${id}`), 200);
+  assert.equal(await status(`/api/video/${id}/a`), 200);
+  const download = await request(`/api/video/${id}/a?download=1`);
+  assert.match(download.headers.get("content-disposition") || "", /attachment; filename="sendwise-reel\.mp4"/);
+  await download.body?.cancel();
+  assert.equal(await status(`/api/video/${id}/a`, { headers: { range: "bytes=0-3" } }), 206);
+
+  const voteBody = (choice) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ choice }) });
+  const firstVote = await request(`/api/duels/${id}/vote`, voteBody("a"));
+  if (firstVote.status !== 201) throw new Error(`vote: ${firstVote.status} ${await firstVote.text()}`);
+  const voterCookie = cookie(firstVote);
+  await firstVote.body?.cancel();
+  assert.equal(await status(`/api/duels/${id}/vote`, voteBody("a"), voterCookie), 409);
+  assert.equal(await status(`/api/duels/${id}/vote`, voteBody("a"), ownerCookie), 403);
+  assert.equal(await status(`/api/duels/${id}`, {}, voterCookie), 403);
+  const ownerDraft = await (await request(`/api/duels/${id}`, {}, ownerCookie)).json();
+  assert.equal(ownerDraft.side, "a");
+  assert.equal(ownerDraft.feedback.votesFor, 1);
+  assert.equal(ownerDraft.email, "alice-smoke@example.test");
+  assert.equal(ownerDraft.caption, "Alice caption private marker");
+  const ownerSoloPage = await (await request(`/duel/${id}`, {}, ownerCookie)).text();
+  assert.match(ownerSoloPage, /Alice caption private marker/);
+  const voterSoloPage = await (await request(`/duel/${id}`, {}, voterCookie)).text();
+  assert.doesNotMatch(voterSoloPage, /Alice caption private marker/);
+
+  const bobForm = creator("Bob");
+  bobForm.set("caption", "Bob caption private marker");
+  const joined = await request(`/api/duels/${id}/join`, { method: "POST", body: bobForm });
+  if (joined.status !== 201) throw new Error(`join: ${joined.status} ${await joined.text()}`);
+  challengerCookie = cookie(joined);
+  await joined.body?.cancel();
+  const challengerTests = (await (await request("/api/duels", {}, challengerCookie)).json()).duels;
+  assert.ok(challengerTests.some((duel) => duel.id === id && duel.votes === 0));
+  assert.equal(await status(`/api/duels/${id}/join`, { method: "POST", body: creator("Charlie") }), 409);
+  assert.equal(await status(`/api/video/${id}/b`), 200);
+  // The same voter can cast a new vote after the duel begins.
+  assert.equal(await status(`/api/duels/${id}/vote`, voteBody("b"), voterCookie), 201);
+  const challengerDraft = await (await request(`/api/duels/${id}`, {}, challengerCookie)).json();
+  assert.equal(challengerDraft.side, "b");
+  assert.equal(challengerDraft.feedback.votesFor, 1);
+  assert.equal(challengerDraft.caption, "Bob caption private marker");
+  const ownerDuelPage = await (await request(`/duel/${id}`, {}, ownerCookie)).text();
+  assert.match(ownerDuelPage, /Alice caption private marker/);
+  assert.doesNotMatch(ownerDuelPage, /Bob caption private marker/);
+  const challengerDuelPage = await (await request(`/duel/${id}`, {}, challengerCookie)).text();
+  assert.match(challengerDuelPage, /Bob caption private marker/);
+  assert.doesNotMatch(challengerDuelPage, /Alice caption private marker/);
+  const voterDuelPage = await (await request(`/duel/${id}`, {}, voterCookie)).text();
+  assert.doesNotMatch(voterDuelPage, /Alice caption private marker|Bob caption private marker/);
+  const reviseForm = creator("Alice");
+  reviseForm.set("niche", "beginner gym"); reviseForm.set("prompt", "Better beginner hook"); reviseForm.set("parentId", id);
+  assert.equal(await status("/api/duels", { method: "POST", body: reviseForm }, voterCookie), 403);
+  const revised = await request("/api/duels", { method: "POST", body: reviseForm }, ownerCookie);
+  if (revised.status !== 201) throw new Error(`revise: ${revised.status} ${await revised.text()}`);
+  revisionId = (await revised.json()).id;
+  assert.equal((await (await request(`/api/duels/${revisionId}`, {}, ownerCookie)).json()).parentId, id);
+  const revisedPage = await (await request(`/duel/${revisionId}`, {}, ownerCookie)).text();
+  assert.match(revisedPage, /Previous and current feedback/);
+  assert.match(revisedPage, /0 of 1/);
+  assert.match(revisedPage, /A duel choice and a solo send vote answer different questions/);
+  const challengerReviseForm = creator("Bob");
+  challengerReviseForm.set("niche", "beginner gym"); challengerReviseForm.set("prompt", "Bob's better hook"); challengerReviseForm.set("parentId", id);
+  const challengerRevised = await request("/api/duels", { method: "POST", body: challengerReviseForm }, challengerCookie);
+  if (challengerRevised.status !== 201) throw new Error(`challenger revise: ${challengerRevised.status} ${await challengerRevised.text()}`);
+  challengerRevisionId = (await challengerRevised.json()).id;
+  const challengerRevisedPage = await (await request(`/duel/${challengerRevisionId}`, {}, challengerCookie)).text();
+  assert.match(challengerRevisedPage, /1 of 1/);
+  const duelPage = await (await request(`/duel/${id}`, {}, ownerCookie)).text();
+  assert.match(duelPage, /clip-grid two-clips/);
+  assert.match(duelPage, /<title>Would you send Alice/);
+
+  assert.equal(await status(`/api/duels/${id}`, { method: "DELETE" }, voterCookie), 403);
+  const removed = await request(`/api/duels/${id}`, { method: "DELETE" }, ownerCookie);
+  if (removed.status !== 200) throw new Error(`delete parent: ${removed.status} ${await removed.text()}`);
+  await removed.body?.cancel();
+  assert.equal(await status(`/duel/${id}`), 404);
+  assert.equal((await (await request(`/api/duels/${revisionId}`, {}, ownerCookie)).json()).parentId, null);
+  assert.equal((await (await request(`/api/duels/${challengerRevisionId}`, {}, challengerCookie)).json()).parentId, null);
+  assert.equal(await status(`/api/duels/${revisionId}`, { method: "DELETE" }, ownerCookie), 200);
+  assert.equal(await status(`/api/duels/${challengerRevisionId}`, { method: "DELETE" }, challengerCookie), 200);
+  revisionId = undefined;
+  challengerRevisionId = undefined;
+  console.log("Smoke test passed: create, playback, private captions, votes, duel, both revision sides, comparison, parent cleanup, delete.");
+} catch (error) {
+  console.error(error);
+  if (id && ownerCookie) await request(`/api/duels/${id}`, { method: "DELETE" }, ownerCookie).catch(() => {});
+  if (revisionId && ownerCookie) await request(`/api/duels/${revisionId}`, { method: "DELETE" }, ownerCookie).catch(() => {});
+  if (challengerRevisionId && challengerCookie) await request(`/api/duels/${challengerRevisionId}`, { method: "DELETE" }, challengerCookie).catch(() => {});
+  process.exitCode = 1;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `reported_shares` integer;

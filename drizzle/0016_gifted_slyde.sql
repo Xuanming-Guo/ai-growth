@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `manage_token_hash` text;

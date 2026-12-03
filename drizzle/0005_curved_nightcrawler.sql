@@ -1,0 +1,1 @@
+ALTER TABLE `coach_requests` ADD `status` text DEFAULT 'success' NOT NULL;

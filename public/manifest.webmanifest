@@ -1,0 +1,10 @@
+{
+  "name": "Sendwise — Post with a plan",
+  "short_name": "Sendwise",
+  "description": "Join the early-access list for Sendwise, a launch and growth coach for personal creators.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfcfa",
+  "theme_color": "#154d3f",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

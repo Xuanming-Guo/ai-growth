@@ -1,0 +1,133 @@
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const creators = sqliteTable("creators", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  niche: text("niche").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("creators_session_idx").on(table.sessionId)]);
+
+export const duels = sqliteTable("duels", {
+  id: text("id").primaryKey(),
+  parentId: text("parent_id"),
+  creatorAId: text("creator_a_id").notNull().references(() => creators.id),
+  creatorBId: text("creator_b_id").references(() => creators.id),
+  prompt: text("prompt").notNull(),
+  hookA: text("hook_a").notNull(),
+  hookB: text("hook_b"),
+  captionA: text("caption_a").notNull().default(""),
+  captionB: text("caption_b").notNull().default(""),
+  videoAKey: text("video_a_key").notNull(),
+  videoBKey: text("video_b_key"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("duels_creator_a_idx").on(table.creatorAId), index("duels_creator_b_idx").on(table.creatorBId), index("duels_parent_idx").on(table.parentId)]);
+
+export const votes = sqliteTable("votes", {
+  duelId: text("duel_id").notNull().references(() => duels.id),
+  sessionId: text("session_id").notNull(),
+  phase: integer("phase").notNull(),
+  choice: text("choice").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.duelId, table.sessionId, table.phase] }),
+  index("votes_duel_phase_idx").on(table.duelId, table.phase),
+]);
+
+export const pilotInterest = sqliteTable("pilot_interest", {
+  email: text("email").primaryKey(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const coachRequests = sqliteTable("coach_requests", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  action: text("action").notNull(),
+  status: text("status").notNull().default("success"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("coach_requests_session_time_idx").on(table.sessionId, table.createdAt), index("coach_requests_time_idx").on(table.createdAt)]);
+
+export const planEvents = sqliteTable("plan_events", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  source: text("source").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("plan_events_time_session_idx").on(table.createdAt, table.sessionId)]);
+
+export const exportEvents = sqliteTable("export_events", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("export_events_time_session_idx").on(table.createdAt, table.sessionId)]);
+
+export const projects = sqliteTable("projects", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  goal: text("goal").notNull(),
+  title: text("title").notNull(),
+  caption: text("caption").notNull(),
+  storyboardJson: text("storyboard_json").notNull(),
+  editJson: text("edit_json").notNull(),
+  videoKey: text("video_key").notNull(),
+  videoType: text("video_type").notNull(),
+  thumbnailKey: text("thumbnail_key"),
+  manageTokenHash: text("manage_token_hash"),
+  referredByProjectId: text("referred_by_project_id"),
+  experimentParentId: text("experiment_parent_id"),
+  instagramUrl: text("instagram_url"),
+  publishedAt: integer("published_at"),
+  reportedViews: integer("reported_views"),
+  reportedShares: integer("reported_shares"),
+  verifiedViews: integer("verified_views"),
+  metricSource: text("metric_source").notNull().default("none"),
+  metricUpdatedAt: integer("metric_updated_at"),
+  metaMediaId: text("meta_media_id"),
+  metaInsightsJson: text("meta_insights_json"),
+  metaSyncedAt: integer("meta_synced_at"),
+  analysisJson: text("analysis_json"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("projects_session_idx").on(table.sessionId), index("projects_public_idx").on(table.instagramUrl, table.reportedViews), index("projects_referrer_idx").on(table.referredByProjectId), index("projects_experiment_parent_idx").on(table.experimentParentId)]);
+
+export const projectMetrics = sqliteTable("project_metrics", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  source: text("source").notNull(),
+  views: integer("views").notNull(),
+  shares: integer("shares"),
+  observedAt: integer("observed_at").notNull(),
+}, (table) => [index("project_metrics_project_time_idx").on(table.projectId, table.observedAt)]);
+
+export const instagramConnections = sqliteTable("instagram_connections", {
+  sessionId: text("session_id").primaryKey(),
+  instagramUserId: text("instagram_user_id").notNull(),
+  username: text("username").notNull(),
+  tokenCipher: text("token_cipher").notNull(),
+  tokenExpiresAt: integer("token_expires_at").notNull(),
+  connectedAt: integer("connected_at").notNull(),
+  tokenRefreshedAt: integer("token_refreshed_at").notNull(),
+});
+
+export const authAccounts = sqliteTable("auth_accounts", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  passwordSalt: text("password_salt").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const authSessions = sqliteTable("auth_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  createdAt: integer("created_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, (table) => [index("auth_sessions_account_idx").on(table.accountId), index("auth_sessions_expiry_idx").on(table.expiresAt)]);
+
+export const authAttempts = sqliteTable("auth_attempts", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull(),
+  windowStartedAt: integer("window_started_at").notNull(),
+});

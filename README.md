@@ -1,0 +1,84 @@
+# Sendwise
+
+The public homepage is a phone-first early-access waitlist for Sendwise's planned personal-creator launch and growth coach. Joining needs only an email address; it does not create an account or send a confirmation email. The existing Reel maker remains at `/studio`: Claude chooses two to six shots and a suggested length for each; the creator uploads phone videos, exports a vertical Reel, and can publish and track it. Without AI, its editable starter plan has three shots. For a plain-English launch walkthrough, see [START_HERE.md](START_HERE.md).
+
+Waitlist emails are normalized and deduplicated in `pilot_interest`. `POST /api/interest` accepts a small JSON body and is subject to the shared same-origin policy plus a signup-specific limit of 120 attempts per client address per hour. `/api/traction` and `/live` report distinct waitlist emails separately from product activity; the emails are self-entered and unverified. No public endpoint returns the addresses.
+
+## The user journey
+
+1. Open `/studio` and describe the account and desired Reel by typing or voice. Voice uses browser speech recognition where available, with a start/stop button and a typing fallback; optional OpenAI transcription requires a separate OpenAI key. With an Anthropic key, Claude chooses two to six specific shots and a suggested final length for each. Without a key, editable starter plans cover fitness, food, study, style, travel, small business, and a general three-shot story. When a description clearly lists three things to film, those become named upload slots; fitness plans also recognise common exercises and water breaks. If the planning request cannot reach the server after the page has loaded, the browser makes a starter plan locally; that offline plan does not create a plan-usage event.
+2. Edit the title, opening line, and shot directions. The opening line appears on the first clip of the exported Reel. Film in the phone camera app and upload one video to each named slot. A phone picker may omit a selected clip's MIME type; known MP4, MOV, M4V, and WebM extensions are then assigned a media type before the browser tests actual playback. The text plan is saved on that device for seven days. Selected clips are also kept locally in browser storage for that draft and restored after a reload. The app checks them again before use and clears them after the Reel is saved. Browser storage can be unavailable or evicted, so users are told when a clip could not be kept.
+3. When AI editing is enabled, the browser makes a 12-frame timeline contact sheet for each clip. It waits for the presented frame after seeking when the browser supports `requestVideoFrameCallback`, because Safari can report a completed seek before that frame is drawable. A creator can override both the start and end of a cut if the AI misses the action. With an Anthropic key, the compressed contact sheets go to Claude to choose in and out points, order, and short on-screen text, while respecting manual overrides. Otherwise, frame sampling is skipped and a deterministic cut runs entirely in the browser using the planned shot count and any manual timing. If the AI editing request cannot reach the server, the browser also falls back to that starter cut. The browser composites the video at 540 x 960 with audio and asks for H.264/AAC MP4 first, then generic MP4 or WebM where supported. Media startup and finalization have time limits so a stalled browser can show a retryable error. A finished file is checked for playback, a minimum 3-second duration, an obviously truncated duration, and MP4 codec tracks before it is offered for download. The app warns if its codec tracks cannot be confirmed as H.264 or HEVC video with AAC audio.
+4. Preview and download the finished file. On phones that support sharing MP4 files, a Share button also opens the device share sheet. Create an email/password account or sign in when saving the Reel. Planning and downloading need no account. Copy the caption, post manually in Instagram, and add music there. The signed-in creator can open My Reels on another device to add the post URL. Older private tracking links continue to work. Sharing a file does not confirm that it was posted.
+5. Add the published Instagram Reel URL and optional view count. A professional-account creator can also copy the share count shown in Instagram Insights. Return to update either count; each changed reading appears in a time-stamped history, clearly marked as creator reported or Instagram verified. Shares are broader than DM sends. The public gallery lists published Reels by views and labels creator-entered metrics. Visitors to a public Reel page can start their own Reel from that page; the first save from a different browser records the source Reel as a referral. If Instagram Login is configured and approved, a professional-account creator can connect their account; Sendwise matches the Reel to their own media and refreshes verified insights when they open its page. A Reel page shows its video, filming plan, and a tentative outcome analysis that refers to the actual shots. With AI configured, adding a new view or share count also starts a richer analysis automatically. The analysis is saved only if the Reel link and results still match the snapshot the AI read. Saving unchanged counts, or syncing unchanged verified insights, preserves an existing analysis and its result timestamp. A creator can start a linked follow-up from an existing Reel page. The app keeps the hook and later shots, changes the first visual, stores the parent Reel ID, and shows the latest results together. Results should be compared after similar time periods; a view difference alone is not causal evidence.
+
+An Instagram URL alone cannot provide trustworthy view counts. Meta OAuth and verified insights are coded but stay disabled until a Meta app ID, secret, exact redirect URI, and the necessary Meta access are configured. Creators can disconnect Instagram; this removes the stored token, while previously verified results remain labelled with their verification time. Reconnecting to a different account clears the old verified counts and searches the new account's own media; creator-reported counts remain. A sync in progress cannot write results after the linked Reel or connected account changes. When available, the Instagram connection also reads the estimated percentage of initial Reel views skipped in the first three seconds. It does not reveal the exact swipe-away second. When AI is enabled and verified results exist, new prompts can draw tentative inspiration from similar-topic hooks and shot formats with substantial views and shares. For linked follow-ups by the same creator, the AI prompt can also see both first-shot instructions and their latest labelled view counts, with an explicit warning that different posting ages make the comparison observational. The AI prompt can also include shot labels from at least three different self-entered email addresses in the same niche with substantial view and share counts. Email entry does not prove distinct people; those counts are unverified and explicitly labelled low-confidence. Names, email addresses, and exact opening lines are excluded from these reported-format hints. This is retrieval from observed or creator-entered results, not model weight training or proof of causation. The app does not discover trending sounds, attach Instagram music, publish through Instagram, or predict virality. Claude is optional at runtime but required for genuinely custom shot plans, clip-aware edit recipes, and AI outcome analysis. Browser speech recognition works independently; server transcription still requires an OpenAI key.
+
+The editor sends sampled, timestamped stills to Claude, not the raw videos. It cannot hear audio or locate an action boundary between samples with frame-level certainty. The result screen lists chosen in and out points; the creator can return to the upload screen, override a cut, and export again.
+
+## Architecture
+
+```text
+Phone browser (React)
+  - idea and variable-shot workflow
+  - local clip inspection and montage export
+  - MP4/WebM download
+       |
+       v
+Cloudflare Worker (Vinext route handlers)
+  - /api/plan and /api/edit-plan -> Claude Messages API when configured
+  - /api/transcribe -> optional OpenAI audio transcription with a separate key
+  - /api/projects and /api/reels -> Cloudflare D1
+  - /api/project-video -> Cloudflare R2
+  - /api/instagram -> optional Meta OAuth and owned-Reel insights
+  - /api/checkout -> optional Stripe Payment Link redirect
+```
+
+The creator's raw uploaded clips remain in the browser. Saving uploads the final montage and a small JPEG of its opening frame to R2; that image appears in the public gallery when the Reel is linked. With Claude configured, result analysis may send that saved opening image to Anthropic alongside the planned shots and labelled counts. The image provides evidence about the opening only; the model does not see the rest of the finished video or hear its audio. New saved Reels require an email/password account. Passwords are hashed with PBKDF2-HMAC-SHA256 and a separate salt per account; random 256-bit login tokens are stored only as SHA-256 hashes and sent through HttpOnly, SameSite=Lax cookies. Multiple signed-in devices can manage the same account's Reels. Emails are self-entered and unverified; password reset email is not available. Same-browser legacy Reels with the account's email move to the account at sign-in. Reels from another browser need their existing private tracking link to move safely. Each saved Reel still gets a private, random tracking link whose token is stored only as a SHA-256 hash. Opening it in another browser moves editing access to that browser or its signed-in account and removes the token from the address bar. Issuing a new private link revokes the previous one. Anyone holding the private link can view the owner's email and manage or delete the Reel, so it must not be shared as the public Reel page. A Meta connection follows the account for new signed-in Reels, while a legacy connection may need reconnecting after a private-link transfer. Public Reel pages show the creator's name, video, hook, filming steps, and labelled results; they omit email, the original free-form goal, caption, and edit recipe. The gallery shows only Reels with an Instagram URL. Anyone with an unguessable saved video URL can view that video.
+
+Successful filming plans create a small usage event with a browser session ID, AI or starter source, and timestamp. The event contains no goal text, name, email, or video. Aggregate plan counts in `/api/traction` help distinguish people who used the planner from visitors who only opened the page; one person on two browsers can still count twice.
+
+The same browser can delete a saved Reel from its Reel page. This removes the Sendwise video, results, and gallery entry; it does not delete a post the creator made in Instagram.
+
+`GET /api/traction` returns public aggregate counts for completed filming plans and in-browser exports, distinct browser sessions that made a plan or finished an export, first-time plan sessions, email accounts created, saved Reels, saved Reels awaiting an Instagram link, distinct creator emails with saved Reels, Instagram links added, and referred saves. It returns neither email addresses nor session IDs. Pass UTC `from` and `to` parameters to count a specific period, for example `/api/traction?from=2026-12-05T09:45:00Z&to=2026-12-05T21:00:00Z`. Browser sessions are not verified people, and account email addresses are not verified. An export event means a playable file was produced in the browser; it does not prove a download. A saved Reel is a completed upload to Sendwise; a linked Reel is a URL submitted by its creator, not proof that Instagram verified it. Check all figures against team/test activity before reporting hackathon traction.
+
+## Configure and run
+
+Requires Node 22.13+ and npm. From `ai-growth/`:
+
+```powershell
+npm ci
+npm run build
+$env:XDG_CONFIG_HOME=(Join-Path (Get-Location).Path '.xdg')
+Get-ChildItem ./drizzle/*.sql | Sort-Object Name | ForEach-Object { node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file $_.FullName }
+npm run start -- --port 5179
+```
+
+For an existing local database, apply any new SQL file once with `wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/<migration>.sql`. Production D1 and R2 are bound through Sites.
+
+Optional server-side runtime variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Enables tailored plans, clip-aware edit recipes, coaching, and outcome analysis through Claude |
+| `ANTHROPIC_MODEL` | Defaults to `claude-haiku-5-5`; must accept images and structured JSON output |
+| `ANTHROPIC_WORKSPACE_ID` | Required only if the Anthropic API key is scoped to an organization rather than a workspace |
+| `OPENAI_TRANSCRIPTION_API_KEY` | Optional, separate OpenAI key for server voice transcription when browser speech recognition is unavailable |
+| `PAYMENT_LINK_URL` | A real `https://buy.stripe.com/...` link, shown as a founding offer after Reel creation |
+| `INSTAGRAM_APP_ID` | **Instagram App ID** under Instagram → API setup with Instagram login → Business login settings; this differs from the Meta App ID at the top of the dashboard |
+| `INSTAGRAM_APP_SECRET` | **Instagram App Secret** from the same Business login settings; server-side only, and used to derive the encryption key for stored tokens |
+| `INSTAGRAM_REDIRECT_URI` | Exact Meta-approved callback URI, for example `https://<site>/api/instagram/callback` |
+
+Do not put API or Stripe secret keys in source. The configured Stripe Payment Link must state its actual offer and price. The app does not provision paid access or count Stripe revenue automatically. Confirm payments in Stripe and exclude team payments from hackathon evidence.
+
+Meta grants Standard Access for professional accounts the app owns or manages and adds as testers. Serving other creators' professional accounts requires Advanced Access and Meta App Review. See [Meta's Business Login setup](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login) and [Insights requirements](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media/insights).
+
+## Launch verification
+
+- Use the actual iPhone and Android phones intended for the demo. Record and upload portrait clips for every planned shot, each at least 2 seconds long. Export, play, download, and open the file in Instagram before promoting the site. [Meta's Reel publishing format](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api?entity=request-23987686-44282184-4e45-416a-97df-37f581b8679b) lists MP4/MOV, H.264/HEVC, AAC, and 23–60 fps; passing the in-app codec check does not prove phone import. Browser support for MP4 recording differs; WebM requires another browser for this path.
+- Open the public site in a fresh browser and complete the flow without an AI key. With a key configured, verify that the plan and edit screens say AI rather than starter.
+- Save a Reel, add an actual Instagram Reel link, and confirm the public gallery and individual page. Counts stay creator-reported unless the creator connects a professional account, Meta allows this app to access it, and the Reel is found among that account's own media. Verify the full OAuth path with a real test account before promising automatic insights. Insights may arrive late or be absent; absent is not zero.
+- Check sign-ups and completed creations in production D1. Suggested SQL: `SELECT COUNT(*) FROM auth_accounts`, `SELECT COUNT(*) FROM projects`, and `SELECT COUNT(*) FROM projects WHERE instagram_url IS NOT NULL`. Exclude team and QA records from judge figures.
+- For revenue, count only successful payments visible in Stripe. A configured Payment Link and a click are not a sale.
+
+See [PLAN.md](PLAN.md) for the event plan, product decisions, failure modes, and next integrations. Legacy duel routes remain reachable for earlier tests; they are not part of the current home workflow.
