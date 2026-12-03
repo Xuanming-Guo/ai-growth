@@ -74,6 +74,7 @@ const outputCaps: Record<string, number> = {
   caption: 500, callToAction: 160, distribution: 160,
   action: 160, growthHypothesis: 350, nextTest: 350,
   suggestion: 160, reason: 160, marketObservation: 350,
+  summary: 350, whatWorks: 350, biggestGap: 350, observation: 220, nextVersion: 350, limitation: 250,
 };
 
 /** Keep an otherwise useful model response within the product's field limits. */
