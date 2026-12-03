@@ -28,7 +28,7 @@ export async function publicYoutubeMetrics(urls: string[]): Promise<Map<string, 
 }
 
 export async function youtubeMarketResearch(input: StrategyInput): Promise<YoutubeResearch> {
-  if (input.platform !== "youtube" || !env.YOUTUBE_API_KEY?.trim()) return { status: "not_connected", examples: [] };
+  if (!env.YOUTUBE_API_KEY?.trim()) return { status: "not_connected", examples: [] };
   const db = database();
   const query = `${input.topic} ${input.audience}`.trim().toLowerCase().slice(0, 140);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(query)));

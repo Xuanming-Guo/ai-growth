@@ -54,6 +54,14 @@ const briefSchema = z.object({
   callToAction: short,
   distribution: short,
 });
+const weekDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+const weeklySlotSchema = z.object({
+  day: z.enum(weekDays),
+  post: z.boolean(),
+  time: z.string().trim().max(20),
+  reason: z.string().trim().min(8).max(180),
+});
+export type WeeklySlot = z.infer<typeof weeklySlotSchema>;
 export const strategyOutputSchema = z.object({
   accountPromise: z.string().trim().min(12).max(220),
   bio: z.string().trim().min(10).max(180),
@@ -65,6 +73,7 @@ export const strategyOutputSchema = z.object({
   nextTest: z.string().trim().min(10).max(350),
   timing: z.object({ suggestion: short, reason: short }),
   marketObservation: z.string().trim().min(10).max(350),
+  weeklyTiming: z.array(weeklySlotSchema).length(7).optional(),
 });
 export type StrategyOutput = z.infer<typeof strategyOutputSchema>;
 
@@ -102,7 +111,29 @@ export const strategyAiSchema = object({
   checklist: array(object({ day: { type: "integer" }, action: text })),
   growthHypothesis: text, nextTest: text,
   timing: object({ suggestion: text, reason: text }), marketObservation: text,
+  weeklyTiming: array(object({ day: text, post: { type: "boolean" }, time: text, reason: text })),
 });
+
+function starterWeeklyTiming(input: StrategyInput): WeeklySlot[] {
+  const time = input.postingWindow === "morning" ? "08:00" : input.postingWindow === "midday" ? "12:30" : input.postingWindow === "evening" ? "18:30" : "18:30";
+  const days = input.minutesPerWeek < 120 ? [2] : input.minutesPerWeek < 300 ? [1, 4] : input.minutesPerWeek < 480 ? [0, 2, 5] : [0, 1, 3, 5];
+  return weekDays.map((day, index) => ({
+    day,
+    post: days.includes(index),
+    time: days.includes(index) ? time : "",
+    reason: days.includes(index)
+      ? `A repeatable ${input.postingWindow === "varies" ? "evening" : input.postingWindow} slot for your ${input.topic} posts, within your weekly time budget.`.slice(0, 180)
+      : "No post planned; use the gap to prepare and compare results.",
+  }));
+}
+
+/** Older saved strategies have no weekly slots; show an honest availability-based experiment. */
+export function weeklyTimingFor(output: StrategyOutput, input: StrategyInput): WeeklySlot[] {
+  const slots = output.weeklyTiming;
+  const postCount = slots?.filter((slot) => slot.post).length || 0;
+  if (slots?.length === 7 && postCount >= 1 && postCount <= 4 && slots.every((slot, index) => slot.day === weekDays[index] && (slot.post ? /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) : slot.time === ""))) return slots;
+  return starterWeeklyTiming(input);
+}
 
 export function starterStrategy(input: StrategyInput): StrategyOutput {
   const topic = input.topic, audience = input.audience;
@@ -135,6 +166,7 @@ export function starterStrategy(input: StrategyInput): StrategyOutput {
     nextTest: "Keep the topic and format similar; change only the opening line in the next post and compare results at the same age.",
     timing: { suggestion: `Test ${time} in your local time zone.`, reason: "This fits your stated availability. There is no connected audience-activity data yet, so treat it as an experiment." },
     marketObservation: "No independently verified competitor analysis is available in this starter plan. Use the reference links you supplied as examples to inspect, not as measured market evidence.",
+    weeklyTiming: starterWeeklyTiming(input),
   };
 }
 

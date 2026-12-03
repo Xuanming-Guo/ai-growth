@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compactStrategyOutput, parsePostUrl, starterStrategy, strategyInputSchema, strategyOutputSchema } from "../lib/strategy.ts";
+import { compactStrategyOutput, parsePostUrl, starterStrategy, strategyInputSchema, strategyOutputSchema, weeklyTimingFor } from "../lib/strategy.ts";
 import { writeLimits } from "../lib/request-policy.ts";
 
 const input = {
@@ -31,6 +31,16 @@ test("starter strategy is usable, labelled as a hypothesis, and fits output cont
   assert.equal(result.checklist.length, 7);
   assert.match(result.timing.reason, /experiment/i);
   assert.match(result.marketObservation, /No independently verified/i);
+  assert.equal(result.weeklyTiming.length, 7);
+  assert.equal(result.weeklyTiming.filter((slot) => slot.post).length, 2);
+});
+
+test("weekly posting chart accepts grounded slots and repairs old or invalid plans", () => {
+  const result = starterStrategy(input);
+  assert.deepEqual(weeklyTimingFor(result, input), result.weeklyTiming);
+  assert.equal(weeklyTimingFor({ ...result, weeklyTiming: undefined }, input).filter((slot) => slot.post).length, 2);
+  const invalid = { ...result, weeklyTiming: result.weeklyTiming.map((slot) => ({ ...slot, post: false, time: "" })) };
+  assert.equal(weeklyTimingFor(invalid, input).filter((slot) => slot.post).length, 2);
 });
 
 test("long model copy is trimmed to usable field lengths before validation", () => {

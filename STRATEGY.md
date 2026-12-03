@@ -4,9 +4,9 @@ The homepage offers two equal paths: **Launch a new account** and **Grow an acco
 
 ## What a creator gets
 
-- A specific account promise, profile bio, positioning, three themes, and three post briefs. Every brief has a hook, three talking points, caption, call to action, and a distribution action.
-- Seven dated-by-day actions, one tentative growth hypothesis, one controlled next test, and a posting-time experiment based on the creator's stated availability.
-- A dashboard to mark actions done, add published links, record dated result readings, upload a raw or edited video for frame-based review, and request revised briefs after acting.
+- Three post briefs appear first. Every brief has a hook, three talking points, caption, call to action, and a distribution action. Account promise, bio, themes, and the seven-day checklist remain stored for compatibility but are no longer shown on the strategy dashboard.
+- Below the briefs, bar charts show actual creator-entered or public YouTube view counts when available. Empty states never invent niche figures. A seven-day posting experiment shows Claude's proposed slots and a reason for each posting day; it is not measured audience activity.
+- A dashboard to add published links, record dated result readings, upload a raw or edited video for frame-based review, and request revised briefs after publishing or reviewing a video.
 - A link from each brief to `/studio`, where the existing Reel maker can render a video. Filming, platform account creation, and posting remain optional and under the creator's control.
 
 ## Data and trust boundaries
@@ -17,11 +17,13 @@ All write endpoints use same-origin checks and the shared IP write limits. AI re
 
 ## Market research and tracking
 
-Without a platform credential, the strategy can use the creator's own notes, links, and self-entered results. It does **not** inspect the contents or metrics of arbitrary links. For YouTube, adding `YOUTUBE_API_KEY` as a server-side Sites secret enables a bounded official Data API search for up to five recent public examples, cached for 24 hours and capped at 20 new searches per day. Supplied and newly published YouTube links can then retrieve public views, likes, and comments. Public counts are labelled `youtube_public`; retention, audience activity, and private analytics are unavailable without the channel owner's OAuth consent. Search examples are context, not proof of what will perform for a new account. [YouTube search](https://developers.google.com/youtube/data/reference/rest/v3/search/list), [public video statistics](https://developers.google.com/youtube/data/reference/rest/v3/videos/list)
+Claude tries a bounded web search for current, cited niche and timing context when a strategy is created. It is limited to two searches per request and 20 new research requests per day; successful results are cached for 24 hours and source links appear below the week chart. A failed or unsupported search does not block the strategy. The web note may rely on broad platform studies, so it never proves an optimal time for this creator. [Claude web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool)
+
+Without a platform credential, the strategy can use the creator's own notes, links, and self-entered results. It does **not** inspect the contents or metrics of arbitrary links. Adding `YOUTUBE_API_KEY` as a server-side Sites secret enables a bounded official Data API search for up to five recent public examples, cached for 24 hours and capped at 20 new searches per day. The related YouTube sample can appear for either platform, but on Instagram it is cross-platform context only. Supplied and newly published YouTube links can retrieve public views, likes, and comments. Public counts are labelled `youtube_public`; retention, audience activity, and private analytics are unavailable without the channel owner's OAuth consent. Search examples are context, not proof of what will perform for a new account. [YouTube search](https://developers.google.com/youtube/data/reference/rest/v3/search/list), [public video statistics](https://developers.google.com/youtube/data/reference/rest/v3/videos/list)
 
 Instagram personal accounts do not provide official insights to this app. Professional-account insights require a connected account, Meta permissions, and Advanced Access for outside creators. This new strategy area currently accepts manual results; the older Reel area has a separate optional owned-account Meta connection. A direct Instagram URL is not verified proof of views or publishing. [Meta Insights](https://developers.facebook.com/documentation/instagram-platform/insights)
 
-Posting time is a **test based on availability**, not a claimed optimal slot. Each future result is a dated snapshot so creators can compare similar post ages. The app does not claim a causal explanation from a few posts.
+Posting time is a **test based on availability and available research**, not a claimed optimal slot. Each future result is a dated snapshot so creators can compare similar post ages. The app does not claim a causal explanation from a few posts.
 
 ## APIs and deployment
 
