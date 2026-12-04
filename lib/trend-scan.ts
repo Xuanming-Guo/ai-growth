@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { database } from "@/lib/server";
+import { apiJson, database } from "@/lib/server";
 import { median, nicheMatches, normalizeNiche, scoreTrends, type ScoredTrend, type TrendItem } from "@/lib/trend-score";
 
 const freshFor = 14 * 86_400_000;
@@ -87,4 +87,19 @@ export async function youtubeShortsScan(niche: string): Promise<TrendItem[]> {
     if (count == null || !typical) return [];
     return [{ niche, platform: "youtube" as const, url: `https://www.youtube.com/shorts/${id}`, format: (hit.snippet!.title || "Untitled Short").slice(0, 120), note: "", creator: (hit.snippet!.channelTitle || "").slice(0, 80), views: count, creatorMedianViews: typical, source: "youtube_api" as const, observedAt: now }];
   });
+}
+
+function tokenMatches(given: string, expected: string): boolean {
+  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
+  return diff === 0;
+}
+
+/** Team-only routes: null when the request carries SCAN_ADMIN_TOKEN, otherwise the error response to return. */
+export function teamAuthError(request: Request): Response | null {
+  const expected = env.SCAN_ADMIN_TOKEN?.trim();
+  if (!expected || expected.length < 16) return apiJson({ error: "Team scan tools are off. Set SCAN_ADMIN_TOKEN (16+ characters) first." }, 503);
+  const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() || "";
+  return tokenMatches(given, expected) ? null : apiJson({ error: "Wrong team token." }, 401);
 }

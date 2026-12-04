@@ -89,5 +89,6 @@ See [PLAN.md](PLAN.md) for the event plan, product decisions, failure modes, and
 Scored posts live in `trend_items` (migration `0021`). Each post's score is its views divided by its creator's median views, so a small account's breakout counts and a celebrity's normal post doesn't. `GET /api/trends?niche=` or `?topic=` returns the scan; the homepage shows the latest scanned niche and new plans feed matching rows into the briefs (`basedOn`, `shots`, `sound`).
 
 - **Hand-run scan:** open `/trends/entry`, paste rows (`link, format, views, creator's usual views, creator, note`), and save. Needs the `SCAN_ADMIN_TOKEN` secret (16+ characters) set in Sites; the page asks for it.
+- **Instagram creator scan:** on `/trends/entry`, list creators in a niche and press Scan. Sendwise reads each one's last 12 public reels through an Apify actor (`APIFY_TOKEN`, optional `APIFY_REELS_ACTOR`, default `scrapesmith~instagram-reels-scraper`, roughly $0.45-5 per 1,000 reels) and saves reels at 1.5x or more of that creator's median, with likes and comments. No Instagram login is used.
 - **YouTube Shorts scan:** set `YOUTUBE_API_KEY`. The first request for a niche each day searches last week's most-viewed Shorts and scores each against its channel's last 10 uploads (about 100 + 3 per channel quota units), capped at 30 scans a day.
 

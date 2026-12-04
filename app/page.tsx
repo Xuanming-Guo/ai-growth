@@ -1,23 +1,24 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { sourceLabel } from "@/lib/trend-score";
 import styles from "./waitlist.module.css";
 
 type Move = "up" | "flat" | "down";
 
 // Sample rows so a visitor can see what a scan looks like. Not live data; labelled on the page.
 const trending: { format: string; note: string; score: string; move: Move }[] = [
-  { format: "Get ready with me", note: "outfit lands on the beat drop", score: "4.1", move: "up" },
-  { format: "Day in my life", note: "seven fast cuts, no talking", score: "2.9", move: "up" },
-  { format: "Outfit dump carousel", note: "five photos, no caption hook", score: "1.2", move: "flat" },
-  { format: "Advice to camera", note: "talking head, one long take", score: "0.6", move: "down" },
+  { format: "5am gym routine, no talking", note: "fitness · first rep in second one", score: "4.1", move: "up" },
+  { format: "Recipe in 15 seconds", note: "food · price of each step on screen", score: "2.9", move: "up" },
+  { format: "Get ready with me", note: "fashion · outfit lands on the beat drop", score: "1.2", move: "flat" },
+  { format: "Advice to camera", note: "any niche · one long take", score: "0.6", move: "down" },
 ];
 
 // One complete sample brief: what a creator actually receives each week.
 const sampleShots = [
-  "Mirror shot, outfit one, hand over the lens on the beat",
-  "Hand pulls away: outfit two, same pose",
-  "Outfit three, walking out the door",
+  "Walk into the gym at 5am, phone propped on the floor",
+  "First rep in the first second, timer on screen",
+  "Fast cuts of three lifts, end on the walk out",
 ];
 
 const getJson = <T,>(url: string): Promise<T | null> => fetch(url).then((response) => (response.ok ? response.json() as Promise<T> : null)).catch(() => null);
@@ -47,7 +48,7 @@ export default function HomePage() {
 
   // Real scan rows when the team or YouTube has scanned a niche; clearly-labelled sample rows otherwise.
   const rows = scan ? scan.items.slice(0, 5).map((item) => ({ format: item.format, note: [item.creator, item.note].filter(Boolean).join(" · "), score: String(item.score), move: item.move, url: item.url })) : trending.map((row) => ({ ...row, url: "" }));
-  const scanLabel = scan ? `${scan.niche} · ${scan.items[0].source === "hand_run" ? "hand-run scan" : "YouTube scan"}, ${new Date(Math.max(...scan.items.map((item) => item.observedAt))).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Fashion · sample";
+  const scanLabel = scan ? `${scan.niche} · ${sourceLabel(scan.items[0].source)}, ${new Date(Math.max(...scan.items.map((item) => item.observedAt))).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Mixed niches · sample";
 
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,7 +72,7 @@ export default function HomePage() {
   return <div className={styles.page}>
     <header className={styles.masthead}>
       <div className={styles.rail}>
-        <span>Your plan for growing on Instagram</span>
+        <span>The growth engine for creators</span>
         <nav aria-label="Main navigation"><a href="#plan">The plan</a><a href="#proof">Proof</a><a href="#pricing">Pricing</a><a href="/growth">Sign in</a></nav>
       </div>
       <a className={styles.brand} href="/" aria-label="Sendwise home">sendwise<span>.</span></a>
@@ -86,7 +87,7 @@ export default function HomePage() {
             <form className={styles.startForm} onSubmit={start}>
               <label htmlFor="niche">Your niche</label>
               <div>
-                <input id="niche" value={niche} maxLength={120} placeholder="fashion, beauty, gym, food…" autoComplete="off" onChange={(event) => setNiche(event.target.value)} />
+                <input id="niche" value={niche} maxLength={120} placeholder="gym, cooking, comedy, fashion, study…" autoComplete="off" onChange={(event) => setNiche(event.target.value)} />
                 <button type="submit">Get my plan</button>
               </div>
               <p>Free to build. <a href="/growth?mode=launch">New account? Start from zero.</a></p>
@@ -116,13 +117,13 @@ export default function HomePage() {
         </div>
         <article className={styles.brief} aria-label="Sample brief">
           <header><span>Post 1 of 3</span><span>Sample brief</span></header>
-          <h3>Three outfits, one wardrobe, zero spent</h3>
-          <p className={styles.hook}>&ldquo;Stop buying clothes. Watch this.&rdquo;</p>
+          <h3>The 5am routine nobody films</h3>
+          <p className={styles.hook}>&ldquo;I trained at 5am for 30 days. Here&apos;s day one.&rdquo;</p>
           <ol>{sampleShots.map((shot) => <li key={shot}>{shot}</li>)}</ol>
           <dl>
-            <div><dt>Caption</dt><dd>Same wardrobe, three moods. Comment your favourite.</dd></div>
-            <div><dt>Sound</dt><dd>A trending audio with a clear beat drop at second one</dd></div>
-            <div><dt>Post</dt><dd>Thursday, 7pm. Your test slot this week.</dd></div>
+            <div><dt>Caption</dt><dd>Day 1 of 30. Follow to see if I make it to day 30.</dd></div>
+            <div><dt>Sound</dt><dd>A trending track with the beat drop on the first rep</dd></div>
+            <div><dt>Post</dt><dd>Tuesday, 6:30pm. Your test slot this week.</dd></div>
           </dl>
         </article>
       </section>

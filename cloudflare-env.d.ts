@@ -12,5 +12,7 @@ declare namespace Cloudflare {
     INSTAGRAM_REDIRECT_URI?: string;
     YOUTUBE_API_KEY?: string;
     SCAN_ADMIN_TOKEN?: string;
+    APIFY_TOKEN?: string;
+    APIFY_REELS_ACTOR?: string;
   }
 }

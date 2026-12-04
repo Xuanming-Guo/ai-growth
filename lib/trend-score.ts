@@ -5,9 +5,13 @@ import { z } from "zod";
 export type TrendMove = "up" | "flat" | "down";
 export type TrendItem = {
   niche: string; platform: "instagram" | "youtube"; url: string; format: string; note: string; creator: string;
-  views: number; creatorMedianViews: number; source: "hand_run" | "youtube_api"; observedAt: number;
+  views: number; creatorMedianViews: number; source: "hand_run" | "youtube_api" | "instagram_public"; observedAt: number;
 };
 export type ScoredTrend = TrendItem & { score: number; move: TrendMove };
+
+export function sourceLabel(source: string): string {
+  return source === "youtube_api" ? "YouTube scan" : source === "instagram_public" ? "Instagram public data" : "hand-run scan";
+}
 
 /** "Fashion & Beauty " -> "fashion & beauty"; keeps niches comparable across entries. */
 export function normalizeNiche(value: string): string {

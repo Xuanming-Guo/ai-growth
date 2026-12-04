@@ -22,3 +22,8 @@
 .ok { margin-top: 14px; color: #0c6a3c; font-weight: 700; }
 .error { margin-top: 14px; color: #b3123d; font-weight: 700; }
 @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+.auto { margin: 6px 0 26px; padding: 22px; border: 1px solid #dcc8c0; border-radius: 18px; background: #fffaf7; }
+.auto h2, .or { margin: 0 0 8px; font-family: "Bodoni Moda", Didot, Georgia, serif; font-size: 24px; letter-spacing: -0.02em; }
+.auto p { margin: 0 0 12px; color: #4d4247; font-size: 15px; line-height: 1.5; }
+.auto textarea { margin: 0 0 12px; }
+.or { margin-bottom: 14px; }
