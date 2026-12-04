@@ -103,3 +103,7 @@
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .chips button{padding:8px 14px;border:1px solid #dcc8c0;border-radius:999px;background:#fffaf7;color:#151012;font-size:13px;font-weight:700}
 .chips button:hover{border-color:#151012}
+.versus{margin:10px 0;font-size:15px;color:#4d4247}
+.versus strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:22px;margin-right:4px;color:#6b6166}
+.versus[data-move="up"] strong{color:#b3123d}
+.versus span{font-size:13px;color:#6b6166}
