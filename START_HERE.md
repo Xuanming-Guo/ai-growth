@@ -2,17 +2,17 @@
 
 Live product: https://sendwise.brawnyflour32.chatgpt.site
 
-The homepage offers **Launch a new account** and **Grow an account I already have**. Both open `/growth`, a guided strategy product: a creator answers three short steps, signs in, and sees three concrete next posts first. Beneath them are actual view-count charts when data exists and a seven-day posting-time experiment with explanations. They can add post links and dated results and review an uploaded video. The existing Reel maker stays at `/studio` as an optional production tool. The homepage also has an email-only waitlist for updates; waitlist addresses are unverified leads, not product users. See [STRATEGY.md](STRATEGY.md) for the architecture and evidence limits.
+The homepage now uses Micky's creator proof-card flow. A creator enters an Instagram handle, gets a card from public reel views when `APIFY_TOKEN` is configured or enters recent counts, then signs in to draft a brand pitch. The card link is shareable; a private claim token keeps it tied to its creator. Local businesses can propose campaigns at `/local`; creators apply with their own cards, and the business reviews applicants in a private report. The earlier strategy tool remains at `/growth`, the Reel maker at `/studio`, and the email-only waitlist at `/waitlist`. Campaign forms and budgets are self-submitted; there is no verified payment flow. See [STRATEGY.md](STRATEGY.md) for the older strategy architecture and evidence limits.
 
 ## Main creator flow for the hackathon
 
-1. Give an outside creator the homepage. Ask them to choose **Launch** or **Grow** themselves. Watch where they hesitate; do not fill the answers for them.
-2. They name one audience, one topic, their weekly time, and a concrete goal. Existing creators may paste up to three direct Instagram or YouTube post links and self-reported results. No past post is required to start.
-3. They sign up with email and password, save the strategy, and pick **one** of the three briefs to use. The weekly posting experiment appears below the briefs; its slots are hypotheses, not proven best times.
-4. They make the post using their usual camera/editor or use the optional Reel maker. A raw or edited video under 30 MB can be uploaded for frame-based feedback; the reviewer does not hear audio or see every moment between sampled frames.
-5. When they publish, they paste the post link and later record a dated reading. YouTube public counts are automatic only if `YOUTUBE_API_KEY` is configured; Instagram counts in this strategy area are manual. They can then request revised briefs based on their published post or video review.
+1. Give an outside creator the homepage and let them enter their own Instagram handle. If public scanning is unavailable, ask them to copy the visible view counts from at least three recent posts. Label these counts self-reported.
+2. Ask them to share the resulting proof card and choose a brand they genuinely use. They create an email/password account to generate a pitch, then decide whether to send it themselves. A generated pitch is product use; it is not evidence the brand replied.
+3. Show `/local` to a real business. If they want a pilot, ask them to submit a specific brief, viewer offer, proposed rate and budget. Save the private report link immediately; it cannot be recovered. Confirm the business identity and payment terms outside the app before asking creators to post.
+4. Creators apply with their own cards. The business approves applicants in its report. Approved creators post themselves and paste a direct Instagram link. Entered views remain self-reported until a public check succeeds with `APIFY_TOKEN`.
+5. Count actual creator actions and business decisions separately. Ask whether the business would pay, obtain an explicit written commitment if they agree, and verify any actual payment outside Sendwise. A submitted budget is not revenue or a signed letter of intent.
 
-Use `/live` for separate counts of finished strategies, creators who linked a post to a brief, post links, result readings, video reviews, and the legacy waitlist/Reel activity. Confirm any claimed external payments in Stripe; there is no automatic payment verification here. Exclude team and QA records from judging figures.
+Use `/api/traction` for proof cards, distinct handles, generated pitches, creator accounts, brand interest forms, submitted campaigns, linked campaign posts, and checked view counts. `/live` still shows the earlier strategy, waitlist, and Reel metrics. Confirm external payments directly with the business or payment processor; Sendwise does not record them. Exclude team and QA records from judging figures.
 
 For in-person recruiting, show or print the [scan page](https://sendwise.brawnyflour32.chatgpt.site/scan). A [PNG QR image](https://sendwise.brawnyflour32.chatgpt.site/sendwise-qr.png) is also available. The code was generated from and decoded back to the exact live site URL.
 

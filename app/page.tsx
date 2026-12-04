@@ -3,9 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
+import { readProofClaim, saveProofClaim } from "@/lib/proof-client";
 import styles from "./onboard.module.css";
 
-type Card = { id: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
+type Card = { id: string; claimToken?: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
 type Pitch = { brand: string; message: string; followUp: string };
 type Step = "handle" | "views" | "card" | "brand" | "account" | "pitch";
 
@@ -33,7 +34,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
-  const [board, setBoard] = useState<{ topEarners: Array<{ handle: string; earnedPence: number }>; topBreakouts: Array<{ handle: string; score: number }> } | null>(null);
+  const [board, setBoard] = useState<{ topEstimatedOwed: Array<{ handle: string; estimatedOwedPence: number }>; topBreakouts: Array<{ handle: string; score: number }> } | null>(null);
   const [openCampaigns, setOpenCampaigns] = useState<Array<{ id: string; business: string; area: string; ratePence: number; budgetLeftPence: number }>>([]);
 
   useEffect(() => {
@@ -47,22 +48,26 @@ export default function Home() {
   async function makeCard(event?: FormEvent, typed?: string[]) {
     event?.preventDefault(); if (busy) return;
     setBusy(true); setError("");
-    const { ok, data } = await postJson<Card>("/api/proof", { handle, ...(typed ? { views: typed, bestHook } : {}) });
-    setBusy(false);
-    if (data.needViews) { go("views"); if (typed) setError(data.error || ""); return; }
-    if (ok) { setCard(data); go("card"); return; }
-    setError(data.error || "Something went wrong. Try again.");
+    try {
+      const { ok, data } = await postJson<Card>("/api/proof", { handle, ...(typed ? { views: typed, bestHook } : {}) });
+      if (data.needViews) { go("views"); if (typed) setError(data.error || ""); return; }
+      if (ok) { saveProofClaim(data.id, data.claimToken); setCard(data); go("card"); return; }
+      setError(data.error || "Something went wrong. Try again.");
+    } catch { setError("Couldn't connect. Check your connection and try again."); }
+    finally { setBusy(false); }
   }
 
   async function writePitch(signedIn = account) {
     if (!card || busy) return;
     if (!signedIn) { go("account"); return; }
     setBusy(true); setError("");
-    const { ok, data } = await postJson<Pitch>("/api/pitch", { proofId: card.id, brand, why, mode, offer });
-    setBusy(false);
-    if (ok) { setPitch(data); go("pitch"); }
-    else if (data.error?.includes("account")) go("account");
-    else setError(data.error || "Couldn't write the pitch. Try again.");
+    try {
+      const { ok, data } = await postJson<Pitch>("/api/pitch", { proofId: card.id, claimToken: card.claimToken || readProofClaim(card.id), brand, why, mode, offer });
+      if (ok) { setPitch(data); go("pitch"); }
+      else if (data.error?.includes("account")) go("account");
+      else setError(data.error || "Couldn't write the pitch. Try again.");
+    } catch { setError("Couldn't connect. Check your connection and try again."); }
+    finally { setBusy(false); }
   }
 
   async function copy(text: string, label: string) {
@@ -81,16 +86,17 @@ export default function Home() {
     <main className={styles.main}>
       {step === "handle" && <section className={styles.screen}>
         <h1>Get paid for what you <em>post.</em></h1>
-        <p className={styles.lede}>Brands judge small creators by follower count. Your best posts say more. Paste your @ and see what your posts are actually worth, then pitch a brand you already love.</p>
+        <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see your recent reach and a starting rate to discuss with a brand you already love.</p>
         <form className={styles.field} onSubmit={(event) => void makeCard(event)}>
           <label htmlFor="handle">Your Instagram</label>
           <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Checking…" : "See my worth"}</button></div>
         </form>
-        <p className={styles.small}>Free. We only read public numbers. Nothing is posted to your account.</p>
-        {board && (board.topEarners.length > 0 || board.topBreakouts.length > 0) && <div className={styles.board}>
-          {board.topEarners.length > 0 && <><h2 className={styles.subhead}>Top earners this month</h2>
-          <ol>{board.topEarners.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>from local campaigns</em><b>£{(row.earnedPence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}</b></li>)}</ol></>}
-          {board.topBreakouts.length > 0 && <><h2 className={styles.subhead}>Biggest breakouts this week</h2>
+        <p className={styles.small}>Free. Public data is used when available; otherwise we ask you to enter recent views. Nothing is posted to your account.</p>
+        {board && (board.topEstimatedOwed.length > 0 || board.topBreakouts.length > 0) && <div className={styles.board}>
+          {board.topEstimatedOwed.length > 0 && <><h2 className={styles.subhead}>Estimated value from verified campaign views</h2>
+          <p className={styles.small}>These are estimates under business-submitted rates, not confirmed payments.</p>
+          <ol>{board.topEstimatedOwed.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>estimated</em><b>£{(row.estimatedOwedPence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}</b></li>)}</ol></>}
+          {board.topBreakouts.length > 0 && <><h2 className={styles.subhead}>Biggest public-reel breakouts this week</h2>
           <ol>{board.topBreakouts.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>best post vs usual</em><b>{row.score}×</b></li>)}</ol></>}
         </div>}
       </section>}
@@ -116,19 +122,20 @@ export default function Home() {
             <div><dt>Your usual</dt><dd>{n(card.usualViews)} views</dd></div>
             <div><dt>Your best</dt><dd>{n(card.bestViews)} views{card.bestHook ? ` · ${card.bestHook}` : ""}</dd></div>
             {card.engagementPerThousand !== null && <div><dt>Real engagement</dt><dd>{(card.engagementPerThousand / 10).toFixed(1)}% of viewers liked or commented</dd></div>}
-            <div><dt>A fair price per post</dt><dd>{money(card.usualWorth)}</dd></div>
-            <div><dt>What your best post&apos;s views were worth</dt><dd>{money(card.bestWorth)}</dd></div>
+            <div><dt>Starting rate to discuss</dt><dd>{money(card.usualWorth)}</dd></div>
+            <div><dt>Range at your best post&apos;s reach</dt><dd>{money(card.bestWorth)}</dd></div>
           </dl>
-          <p className={styles.fine}>{card.source === "instagram_public" ? `From your last ${card.reelsCount} public reels.` : "From the views you typed."} Prices use the UK paid-social range of £5–15 per 1,000 views (<a href="https://www.awin.com/gb/sector-insights/uk-influencer-marketing-cost" target="_blank" rel="noreferrer">Awin</a>).</p>
+          <p className={styles.fine}>{card.source === "instagram_public" ? `From your last ${card.reelsCount} public reels.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a Sendwise starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
         </article>
-        <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. That's proof you can reach people a brand can't reach on its own, and it's what gets small creators paid.` : "Your posts are steady. Brands pay for steady reach too, and one breakout post will change this card."}</p>
+        <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. Show that result when you propose a collaboration.` : "Your recent posts have steady reach. Use this as a starting point when you propose a collaboration."}</p>
         <div className={styles.actions}>
           <button className={styles.primary} onClick={() => go("brand")}>Use this to get paid</button>
           <button className={styles.secondary} onClick={() => void copy(shareUrl, "card")}>{copied === "card" ? "Link copied" : "Share my card"}</button>
         </div>
         {openCampaigns.length > 0 && <div className={styles.followUp}>
-          <h2>Paid local campaigns</h2>
-          {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}?proof=${card.id}`}>{campaign.business}, {campaign.area}</a>: £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} left</p>)}
+          <h2>Business-submitted campaigns</h2>
+          <p className={styles.small}>Businesses enter their own details and proposed budgets. Sendwise has not verified their identity or reserved funds.</p>
+          {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}?proof=${card.id}`}>{campaign.business}, {campaign.area}</a>: proposed £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} estimated budget remaining</p>)}
         </div>}
       </section>}
 
@@ -180,6 +187,6 @@ export default function Home() {
       {error && <p className={styles.error} role="alert">{error}</p>}
     </main>
 
-    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/local">Local business? Get paid local creators</a></footer>
+    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/growth">Growth strategy</a><a href="/waitlist">Early access</a><a href="/studio">Reel maker</a><a href="/local">Local business?</a></footer>
   </div>;
 }

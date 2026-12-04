@@ -15,11 +15,13 @@ export default function LocalCampaign() {
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return;
     setBusy(true); setError("");
-    const response = await fetch("/api/campaigns", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, ratePounds: Number(form.ratePounds), budgetPounds: Number(form.budgetPounds) }) });
-    const data = await response.json().catch(() => ({})) as { id?: string; ownerKey?: string; code?: string; error?: string };
-    setBusy(false);
-    if (response.ok && data.id && data.ownerKey && data.code) setMade({ id: data.id, ownerKey: data.ownerKey, code: data.code });
-    else setError(data.error || "Couldn't create the campaign. Try again.");
+    try {
+      const response = await fetch("/api/campaigns", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, ratePounds: Number(form.ratePounds), budgetPounds: Number(form.budgetPounds) }) });
+      const data = await response.json().catch(() => ({})) as { id?: string; ownerKey?: string; code?: string; error?: string };
+      if (response.ok && data.id && data.ownerKey && data.code) setMade({ id: data.id, ownerKey: data.ownerKey, code: data.code });
+      else setError(data.error || "Couldn't create the campaign. Try again.");
+    } catch { setError("Couldn't connect. Check your connection and try again."); }
+    finally { setBusy(false); }
   }
 
   async function copy(text: string, label: string) { try { await navigator.clipboard.writeText(text); setCopied(label); setTimeout(() => setCopied(""), 2000); } catch { setCopied(""); } }
@@ -30,8 +32,8 @@ export default function LocalCampaign() {
     <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a></header>
     <main className={styles.main}>
       {made ? <section className={styles.screen}>
-        <h1>You&apos;re live.</h1>
-        <p className={styles.lede}>Send the creator link to local creators, or put it on your Instagram story. Keep the report link private: it&apos;s how you see posts, views, what you owe each creator, and till redemptions.</p>
+        <h1>Your campaign is listed.</h1>
+        <p className={styles.lede}>Send the creator link to local creators. Keep the report link private and save it now: we cannot recover it for you. It shows applications, submitted posts, checked views, estimated amounts due, and code redemptions.</p>
         <label className={styles.label}>Creator link</label>
         <div className={styles.copyRow}><code>{origin}/c/{made.id}</code><button className={styles.textButton} onClick={() => void copy(`${origin}/c/${made.id}`, "creator")}>{copied === "creator" ? "Copied" : "Copy"}</button></div>
         <label className={styles.label}>Your private report link <small>save this now</small></label>
@@ -39,8 +41,8 @@ export default function LocalCampaign() {
         <p className={styles.lede}>Your till code is <strong>{made.code}</strong>. Customers who show it get your offer, and staff tap +1 on the report each time.</p>
         <a className={styles.primary} href={`/c/${made.id}/report#${made.ownerKey}`}>Open my report</a>
       </section> : <section className={styles.screen}>
-        <h1>Local creators, paid for <em>real views.</em></h1>
-        <p className={styles.lede}>Stop swapping free meals for posts you can&apos;t measure. Set a budget, local creators post about you, and you pay only for verified views. Customers show a code at the till, so you see who actually came in.</p>
+        <h1>Work with local creators. <em>Track the results.</em></h1>
+        <p className={styles.lede}>Propose a campaign and budget, review creator applications, then track their posts and a code shown at your till. Public view checking is available when connected; you arrange and pay creators directly.</p>
         <form onSubmit={(event) => void submit(event)}>
           <label className={styles.label} htmlFor="business">Business name</label><input id="business" className={styles.input} value={form.business} onChange={set("business")} maxLength={80} required placeholder="e.g. Ancoats Coffee Co." />
           <label className={styles.label} htmlFor="area">Area</label><input id="area" className={styles.input} value={form.area} onChange={set("area")} maxLength={60} />
@@ -50,12 +52,12 @@ export default function LocalCampaign() {
             <div><label className={styles.label} htmlFor="rate">£ per 1,000 views</label><input id="rate" className={styles.input} type="number" min={1} max={50} step={1} value={form.ratePounds} onChange={set("ratePounds")} required /></div>
             <div><label className={styles.label} htmlFor="budget">Total budget £</label><input id="budget" className={styles.input} type="number" min={10} max={10000} step={5} value={form.budgetPounds} onChange={set("budgetPounds")} required /></div>
           </div>
-          <p className={styles.small}>{Number.isFinite(views) && views > 0 ? `That buys up to ${views.toLocaleString("en-GB")} local views. The UK paid-social range is £5–15 per 1,000.` : ""}</p>
+          <p className={styles.small}>{Number.isFinite(views) && views > 0 ? `At your proposed rate, this budget covers about ${views.toLocaleString("en-GB")} views. Views and payment are not guaranteed.` : ""}</p>
           <label className={styles.label} htmlFor="email">Your email</label><input id="email" type="email" className={styles.input} value={form.email} onChange={set("email")} maxLength={254} required />
           <button className={styles.primary} disabled={busy}>{busy ? "Setting it up…" : "Launch my campaign"}</button>
           {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
-        <p className={styles.small}>You pay creators directly from your report. Sendwise never holds your money.</p>
+        <p className={styles.small}>Your business details and budget will be publicly listed as self-submitted. Sendwise does not verify your identity, reserve funds, or process payments. Agree terms with each creator before they post.</p>
       </section>}
     </main>
   </div>;

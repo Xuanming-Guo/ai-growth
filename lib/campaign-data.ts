@@ -1,4 +1,4 @@
-import { allocateEarnings } from "@/lib/campaign";
+import { allocateEstimatedOwed } from "@/lib/campaign";
 import { database } from "@/lib/server";
 
 export type Campaign = { id: string; business: string; area: string; brief: string; offer: string; code: string; ratePence: number; budgetPence: number; contactEmail: string; redemptions: number; createdAt: number };
@@ -33,13 +33,13 @@ export async function entriesFor(campaignId: string): Promise<Entry[]> {
 /** Public view: what a creator needs to decide to join, plus how much budget is left. */
 export async function publicCampaign(campaign: Campaign) {
   const entries = await entriesFor(campaign.id);
-  const earned = allocateEarnings(entries, campaign.ratePence, campaign.budgetPence);
-  const spent = [...earned.values()].reduce((sum, value) => sum + value, 0);
+  const estimatedOwed = allocateEstimatedOwed(entries, campaign.ratePence, campaign.budgetPence);
+  const allocated = [...estimatedOwed.values()].reduce((sum, value) => sum + value, 0);
   const { contactEmail: _email, ...rest } = campaign;
   // Public leaderboard: the competition creators see before they apply.
   const leaderboard = entries.filter((entry) => entry.views !== null).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 10)
-    .map((entry) => ({ handle: entry.handle, views: entry.views || 0, earnedPence: earned.get(entry.id) || 0, verified: entry.viewsSource === "instagram_public" }));
-  return { ...rest, entries: entries.length, budgetLeftPence: Math.max(0, campaign.budgetPence - spent), leaderboard };
+    .map((entry) => ({ handle: entry.handle, views: entry.views || 0, earnedPence: estimatedOwed.get(entry.id) || 0, verified: entry.viewsSource === "instagram_public" }));
+  return { ...rest, entries: entries.length, budgetLeftPence: Math.max(0, campaign.budgetPence - allocated), leaderboard };
 }
 
 export type Application = { id: string; accountId: string; handle: string; status: "applied" | "approved" | "passed"; createdAt: number };

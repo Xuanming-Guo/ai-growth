@@ -28,12 +28,19 @@ export async function POST(request: Request) {
 
   if (!env.APIFY_TOKEN?.trim()) return apiJson({ needViews: true, error: "Type the views from your last few posts and we'll do the rest." }, 200);
   const cached = await recentPublicProof(handle);
-  if (cached) return apiJson(cached);
+  if (cached) {
+    // The cached public result belongs to a previous visitor. Give this visitor
+    // their own card and private claim token instead of sharing that card's ID.
+    const { id: _id, createdAt: _createdAt, ...card } = cached;
+    return apiJson(await saveProof(card, account?.id || null), 201);
+  }
   const usage = await database().prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
     .bind(`proof_scan:${new Date().toISOString().slice(0, 10)}`, Date.now()).first<{ attempts: number }>();
   if ((usage?.attempts || 0) > dailyScanCap) return apiJson({ needViews: true, error: "We've hit today's limit for automatic checks. Type your views instead." }, 200);
   try {
-    const reels = (await fetchReels([handle])).map((reel) => ({ reel, views: reel.videoPlayCount ?? reel.videoViewCount ?? null })).filter((item): item is { reel: typeof item.reel; views: number } => typeof item.views === "number");
+    const reels = (await fetchReels([handle])).filter((reel) => reel.ownerUsername && cleanHandle(reel.ownerUsername) === handle)
+      .map((reel) => ({ reel, views: reel.videoPlayCount ?? reel.videoViewCount ?? null }))
+      .filter((item): item is { reel: typeof item.reel; views: number } => typeof item.views === "number" && Number.isSafeInteger(item.views) && item.views >= 0);
     const proof = buildProof(reels.map((item) => item.views));
     if (!proof) return apiJson({ needViews: true, error: "We couldn't read enough public reels for that account. Type your views instead." }, 200);
     const best = reels.reduce((top, item) => (item.views > top.views ? item : top));

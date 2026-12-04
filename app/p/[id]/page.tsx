@@ -26,9 +26,9 @@ export default function SharedCard() {
           <dl>
             <div><dt>Usual</dt><dd>{n(card.usualViews)} views</dd></div>
             <div><dt>Best</dt><dd>{n(card.bestViews)} views{card.bestHook ? ` · ${card.bestHook}` : ""}</dd></div>
-            <div><dt>Fair price per post</dt><dd>£{n(card.usualWorth[0])}–£{n(card.usualWorth[1])}</dd></div>
+            <div><dt>Starting rate to discuss</dt><dd>£{n(card.usualWorth[0])}–£{n(card.usualWorth[1])}</dd></div>
           </dl>
-          <p className={styles.fine}>{card.source === "instagram_public" ? `From their last ${card.reelsCount} public reels.` : "From views they entered."} UK paid-social range, £5–15 per 1,000 views.</p>
+          <p className={styles.fine}>{card.source === "instagram_public" ? `From their last ${card.reelsCount} public reels.` : "From views they entered; not independently verified."} The £5–15 per 1,000 range is Sendwise&apos;s starting assumption, not a market benchmark or guaranteed rate.</p>
         </article>
         <h1>Beat {card.score}×.</h1>
         <p className={styles.lede}>See what your own posts are worth and pitch a brand you love. Takes a minute.</p>

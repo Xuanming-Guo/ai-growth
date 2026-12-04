@@ -45,18 +45,19 @@ export async function GET(request: Request) {
     .bind(from, to).first<{ strategyVideoReviews: number; creatorsReviewingVideo: number }>();
   const strategyReturns = await db.prepare("SELECT COUNT(DISTINCT p.account_id) AS creatorsReturningToAct FROM strategy_plans p WHERE p.created_at >= ? AND p.created_at < ? AND (EXISTS (SELECT 1 FROM strategy_actions a WHERE a.plan_id = p.id AND a.completed_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_posts s WHERE s.plan_id = p.id AND s.kind = 'published' AND s.created_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_videos v WHERE v.plan_id = p.id AND v.created_at >= p.created_at + 21600000))")
     .bind(from, to).first<{ creatorsReturningToAct: number }>();
-  // The main funnel: proof cards (distinct handles), creators who wrote a pitch, and brands asking to run a challenge.
+  // Funnel activity. Forms, self-declared budgets and creator-entered links are not payments or signed commitments.
   const funnel = await db.prepare(`SELECT
     (SELECT COUNT(*) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofCards,
     (SELECT COUNT(DISTINCT handle) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofHandles,
     (SELECT COUNT(*) FROM pitches WHERE created_at >= ?1 AND created_at < ?2) AS pitchesWritten,
     (SELECT COUNT(DISTINCT account_id) FROM pitches WHERE created_at >= ?1 AND created_at < ?2) AS creatorsPitching,
-    (SELECT COUNT(*) FROM brand_interest WHERE created_at >= ?1 AND created_at < ?2 AND email NOT LIKE '%@example.%') AS brandLettersOfIntent,
+    (SELECT COUNT(*) FROM brand_interest WHERE created_at >= ?1 AND created_at < ?2 AND email NOT LIKE '%@example.%') AS brandInterestForms,
     (SELECT COUNT(*) FROM campaigns WHERE created_at >= ?1 AND created_at < ?2 AND contact_email NOT LIKE '%@example.%') AS localCampaigns,
-    (SELECT COALESCE(SUM(budget_pence), 0) FROM campaigns WHERE created_at >= ?1 AND created_at < ?2 AND contact_email NOT LIKE '%@example.%') AS campaignBudgetPence,
+    (SELECT COALESCE(SUM(budget_pence), 0) FROM campaigns WHERE created_at >= ?1 AND created_at < ?2 AND contact_email NOT LIKE '%@example.%') AS selfDeclaredCampaignBudgetPence,
     (SELECT COUNT(*) FROM campaign_entries WHERE created_at >= ?1 AND created_at < ?2) AS campaignPosts,
+    (SELECT COUNT(*) FROM campaign_entries WHERE created_at >= ?1 AND created_at < ?2 AND views_source = 'instagram_public') AS campaignPostsWithPublicViews,
     (SELECT COALESCE(SUM(redemptions), 0) FROM campaigns WHERE created_at >= ?1 AND created_at < ?2) AS tillRedemptions`)
-    .bind(from, to).first<{ proofCards: number; proofHandles: number; pitchesWritten: number; creatorsPitching: number; brandLettersOfIntent: number; localCampaigns: number; campaignBudgetPence: number; campaignPosts: number; tillRedemptions: number }>();
+    .bind(from, to).first<{ proofCards: number; proofHandles: number; pitchesWritten: number; creatorsPitching: number; brandInterestForms: number; localCampaigns: number; selfDeclaredCampaignBudgetPence: number; campaignPosts: number; campaignPostsWithPublicViews: number; tillRedemptions: number }>();
   return apiJson({
     window: { from: fromInput, to: toInput },
     ...funnel,
@@ -72,6 +73,16 @@ export async function GET(request: Request) {
     ...strategyReturns,
     ...row,
     definitions: {
+      proofCards: "Proof cards created during this window; one creator may create several and manually entered views are not verified.",
+      proofHandles: "Distinct self-entered Instagram handles on proof cards; handle ownership is not verified.",
+      pitchesWritten: "Pitches generated during this window; this does not prove a brand was contacted or replied.",
+      creatorsPitching: "Distinct signed-in accounts that generated a pitch; email addresses are not verified.",
+      brandInterestForms: "Brand interest form submissions; these are neither signed letters of intent nor paying customers.",
+      localCampaigns: "Campaign forms submitted; business identity and payment commitment are not verified.",
+      selfDeclaredCampaignBudgetPence: "Sum of budgets entered on campaign forms; no funds are reserved or collected by Sendwise.",
+      campaignPosts: "Creator-submitted Instagram links; posting and ownership are not verified by this count.",
+      campaignPostsWithPublicViews: "Creator-submitted campaign links whose view counts were independently read from public Instagram reels; this is not payment evidence.",
+      tillRedemptions: "Business-side button presses indicating a code redemption; not independently audited sales.",
       waitlistEmails: "Distinct, self-entered waitlist email addresses first saved during this window, excluding example.com test addresses; addresses are not verified and are not product users.",
       planMakers: "Distinct browser sessions that successfully made a filming plan; these are not verified people.",
       plansCreated: "Successful filming plans made during this window; repeat plans by one browser are included.",

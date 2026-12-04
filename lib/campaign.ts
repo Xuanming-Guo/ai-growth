@@ -1,19 +1,21 @@
 // Pure campaign maths, shared by the API, the pages and the tests.
 
-export type EntryViews = { id: string; views: number | null; createdAt: number };
+export type EntryViews = { id: string; views: number | null; viewsSource: string; createdAt: number };
 
 /**
- * What each creator has earned: views / 1,000 x rate, paid out in join order until the budget runs out.
- * Entries without a view count earn nothing yet.
+ * Estimate what the business may owe from independently checked public views.
+ * These figures are not payments or reserved funds. Unchecked and creator-entered
+ * counts do not consume the business's self-declared budget.
  */
-export function allocateEarnings(entries: EntryViews[], ratePence: number, budgetPence: number): Map<string, number> {
+export function allocateEstimatedOwed(entries: EntryViews[], ratePence: number, budgetPence: number): Map<string, number> {
   let left = Math.max(0, budgetPence);
   const result = new Map<string, number>();
   for (const entry of [...entries].sort((a, b) => a.createdAt - b.createdAt)) {
-    const earned = entry.views && entry.views > 0 ? Math.floor(entry.views / 1000 * ratePence) : 0;
-    const paid = Math.min(earned, left);
-    left -= paid;
-    result.set(entry.id, paid);
+    const calculated = entry.viewsSource === "instagram_public" && entry.views && entry.views > 0
+      ? Math.floor(entry.views / 1000 * ratePence) : 0;
+    const estimatedOwed = Math.min(calculated, left);
+    left -= estimatedOwed;
+    result.set(entry.id, estimatedOwed);
   }
   return result;
 }
@@ -22,7 +24,13 @@ export const pounds = (pence: number) => `£${(pence / 100).toLocaleString("en-G
 
 /** Instagram post or reel link -> its shortcode, used to match a creator's entry to public reel data. */
 export function instagramShortcode(url: string): string | null {
-  return /instagram\.com\/(?:[A-Za-z0-9._]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,30})/.exec(url)?.[1] || null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !["instagram.com", "www.instagram.com"].includes(parsed.hostname.toLowerCase()) || parsed.port || parsed.username || parsed.password) return null;
+    return /^\/(?:[A-Za-z0-9._]{1,30}\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,30})\/?$/.exec(parsed.pathname)?.[1] || null;
+  } catch {
+    return null;
+  }
 }
 
 /** "ABC-12": short, readable code a customer shows at the till. */

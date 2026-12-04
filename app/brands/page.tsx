@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import styles from "../onboard.module.css";
 
-/** Brand side: ask to run a paid challenge with small creators who have proven breakouts. Each submission is a letter of intent. */
+/** Brand side: an interest form for a possible creator challenge, not a commitment or payment. */
 export default function Brands() {
   const [form, setForm] = useState({ company: "", email: "", niche: "", budget: "", note: "" });
   const [busy, setBusy] = useState(false);
@@ -14,18 +14,20 @@ export default function Brands() {
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return;
     setBusy(true); setError("");
-    const response = await fetch("/api/brands", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(form) });
-    const data = await response.json().catch(() => ({})) as { error?: string };
-    setBusy(false);
-    if (response.ok) setDone(true); else setError(data.error || "Couldn't send that. Try again.");
+    try {
+      const response = await fetch("/api/brands", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(form) });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      if (response.ok) setDone(true); else setError(data.error || "Couldn't send that. Try again.");
+    } catch { setError("Couldn't connect. Check your connection and try again."); }
+    finally { setBusy(false); }
   }
 
   return <div className={styles.page}>
     <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a></header>
     <main className={styles.main}>
-      {done ? <section className={styles.screen}><h1>Thanks. We&apos;ll be in touch today.</h1><p className={styles.lede}>We&apos;ll send you creators in your niche whose posts already beat their usual views, and a challenge brief to approve.</p></section> : <section className={styles.screen}>
+      {done ? <section className={styles.screen}><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>The Sendwise team will review your note and follow up about a possible pilot.</p></section> : <section className={styles.screen}>
         <h1>Pay for posts that <em>work.</em></h1>
-        <p className={styles.lede}>Run a paid challenge with small creators in your niche. Every creator has a proof card: their usual views and their best breakout, read from public numbers. You set a prize pool or a rate per 1,000 views, and only pay for posts that go out.</p>
+        <p className={styles.lede}>Interested in a creator challenge? Tell us the audience and budget you have in mind. Some proof cards use public Instagram views; others use creator-entered counts. We&apos;ll contact you to discuss a pilot and its terms.</p>
         <form onSubmit={(event) => void submit(event)}>
           <label className={styles.label} htmlFor="company">Company</label><input id="company" className={styles.input} value={form.company} onChange={set("company")} maxLength={80} required />
           <label className={styles.label} htmlFor="email">Work email</label><input id="email" type="email" className={styles.input} value={form.email} onChange={set("email")} maxLength={254} required />

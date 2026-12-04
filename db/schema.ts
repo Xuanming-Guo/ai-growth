@@ -221,6 +221,7 @@ export const proofCards = sqliteTable("proof_cards", {
   // Median (likes + comments) per 1,000 views across the reels read; null when the creator typed their numbers.
   engagementPerThousand: integer("engagement_per_thousand"),
   accountId: text("account_id"),
+  claimTokenHash: text("claim_token_hash"),
   createdAt: integer("created_at").notNull(),
 }, (table) => [index("proof_cards_handle_time_idx").on(table.handle, table.createdAt)]);
 

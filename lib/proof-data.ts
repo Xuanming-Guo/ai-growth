@@ -1,4 +1,5 @@
 import { buildProof, type Proof } from "@/lib/proof";
+import { claimProofCard, hashProofClaimToken, newProofClaimToken } from "@/lib/proof-claim";
 import { database } from "@/lib/server";
 
 export type ProofCard = Proof & { id: string; handle: string; source: string; bestUrl: string; bestHook: string; engagementPerThousand: number | null; createdAt: number };
@@ -22,9 +23,15 @@ export async function recentPublicProof(handle: string): Promise<ProofCard | nul
   return row ? toCard(row) : null;
 }
 
-export async function saveProof(card: Omit<ProofCard, "id" | "createdAt">, accountId: string | null): Promise<ProofCard> {
+export async function saveProof(card: Omit<ProofCard, "id" | "createdAt">, accountId: string | null): Promise<ProofCard & { claimToken?: string }> {
   const id = crypto.randomUUID(), createdAt = Date.now();
-  await database().prepare("INSERT INTO proof_cards (id, handle, source, reels_count, usual_views, best_views, best_url, best_hook, engagement_per_thousand, account_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, card.handle, card.source, card.reelsCount, card.usualViews, card.bestViews, card.bestUrl, card.bestHook, card.engagementPerThousand, accountId, createdAt).run();
-  return { ...card, id, createdAt };
+  const claimToken = accountId ? undefined : newProofClaimToken();
+  await database().prepare("INSERT INTO proof_cards (id, handle, source, reels_count, usual_views, best_views, best_url, best_hook, engagement_per_thousand, account_id, claim_token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, card.handle, card.source, card.reelsCount, card.usualViews, card.bestViews, card.bestUrl, card.bestHook, card.engagementPerThousand, accountId, claimToken ? await hashProofClaimToken(claimToken) : null, createdAt).run();
+  return { ...card, id, createdAt, ...(claimToken ? { claimToken } : {}) };
+}
+
+export async function ownedOrClaimedProof(id: string, accountId: string, claimToken: unknown): Promise<ProofCard | null> {
+  if (!(await claimProofCard(database(), id, accountId, claimToken))) return null;
+  return proofById(id);
 }

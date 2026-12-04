@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { askPrice, buildProof, parseCount, templatePitch } from "../lib/proof.ts";
 
-test("proof card: usual is the median, best is the top post, worth uses the £5-15 per 1,000 band", () => {
+test("proof card: usual is the median, best is the top post, with illustrative rate estimates", () => {
   const proof = buildProof([1200, 1300, 1400, 48000, 1100]);
   assert.equal(proof.usualViews, 1300);
   assert.equal(proof.bestViews, 48000);
@@ -29,7 +29,7 @@ test("template pitch leads with real numbers and asks for one test post", () => 
   assert.match(followUp, /Myprotein/);
 });
 
-test("every message asks for one paid reel at the top of the fair range; replies counter a free-product offer", () => {
+test("every message asks for one paid reel at the top of the illustrative range; replies counter a free-product offer", () => {
   const proof = buildProof([1000, 1100, 1200, 13000]);
   assert.equal(askPrice(proof), 17);
   assert.match(templatePitch("a", "Gymshark", proof, "").message, /one reel for Gymshark in that same format, for £17/);

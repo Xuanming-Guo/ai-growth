@@ -1,7 +1,7 @@
 import { validEmail } from "@/lib/auth";
 import { apiJson, database, sameOrigin } from "@/lib/server";
 
-/** A brand asking to run a paid creator challenge: stored as a letter of intent for the team to follow up. */
+/** Brand interest only: this form is not a signed commitment or a payment. */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;

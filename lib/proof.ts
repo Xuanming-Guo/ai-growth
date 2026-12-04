@@ -1,10 +1,9 @@
 import { median, trendScore } from "./trend-score.ts";
 
-// UK paid-social CPM band, £ per 1,000 views (Awin, "How much does influencer marketing cost in the UK?").
-// ponytail: one fixed band for every niche; split by niche once there is real deal data.
+// An illustrative £5–15 per 1,000 views used to start a pricing conversation.
+// It is a product assumption, not a market benchmark or a fair-fee guarantee.
 export const cpmLow = 5;
 export const cpmHigh = 15;
-export const cpmSource = { label: "Awin UK influencer cost guide", url: "https://www.awin.com/gb/sector-insights/uk-influencer-marketing-cost" };
 
 export type ProofInput = { views: number[]; bestUrl?: string; bestHook?: string };
 export type Proof = { reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number] };
@@ -27,7 +26,7 @@ export function parseCount(raw: string): number {
   return match ? Math.round(Number(match[1]) * (match[2] === "m" ? 1_000_000 : match[2] === "k" ? 1_000 : 1)) : NaN;
 }
 
-/** The cash ask for one reel: the top of the fair range on the creator's usual views, never below £1. */
+/** An editable opening ask based on the illustrative rate, never below £1. */
 export function askPrice(proof: Proof): number {
   return Math.max(1, proof.usualWorth[1]);
 }

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { getAccount } from "@/lib/auth";
 import { finishAi, reserveAi, structuredAi } from "@/lib/ai";
 import { askPrice, templatePitch } from "@/lib/proof";
-import { proofById } from "@/lib/proof-data";
+import { ownedOrClaimedProof } from "@/lib/proof-data";
 import { apiJson, database, sameOrigin } from "@/lib/server";
 
 const schema = { type: "object", properties: { message: { type: "string" }, followUp: { type: "string" } }, required: ["message", "followUp"], additionalProperties: false };
@@ -12,15 +12,14 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
   const account = await getAccount(request);
   if (!account) return apiJson({ error: "Create a free account to write your pitch." }, 401);
-  const body = await request.json().catch(() => null) as { proofId?: unknown; brand?: unknown; why?: unknown; mode?: unknown; offer?: unknown } | null;
+  const body = await request.json().catch(() => null) as { proofId?: unknown; claimToken?: unknown; brand?: unknown; why?: unknown; mode?: unknown; offer?: unknown } | null;
   const brand = typeof body?.brand === "string" ? body.brand.trim().slice(0, 60) : "";
   const why = typeof body?.why === "string" ? body.why.trim().slice(0, 200) : "";
   const mode = body?.mode === "reply" ? "reply" : "pitch";
   const offer = typeof body?.offer === "string" ? body.offer.trim().slice(0, 160) : "";
-  const proof = typeof body?.proofId === "string" && /^[0-9a-f-]{36}$/.test(body.proofId) ? await proofById(body.proofId) : null;
-  if (!proof || brand.length < 2) return apiJson({ error: "Pick a brand and make your proof card first." }, 400);
-
-  await database().prepare("UPDATE proof_cards SET account_id = ? WHERE id = ? AND account_id IS NULL").bind(account.id, proof.id).run();
+  if (brand.length < 2) return apiJson({ error: "Pick a brand first." }, 400);
+  const proof = typeof body?.proofId === "string" && /^[0-9a-f-]{36}$/.test(body.proofId) ? await ownedOrClaimedProof(body.proofId, account.id, body.claimToken) : null;
+  if (!proof) return apiJson({ error: "Make a proof card you own first." }, 403);
   let pitch = templatePitch(proof.handle, brand, proof, proof.bestHook, why, mode, offer), source = "template";
   const reservation = env.ANTHROPIC_API_KEY?.trim() ? await reserveAi(account.id, "brand_pitch") : null;
   if (reservation) {

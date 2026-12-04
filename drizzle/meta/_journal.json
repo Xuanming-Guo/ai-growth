@@ -183,6 +183,13 @@
       "when": 1796405899222,
       "tag": "0025_dark_morlocks",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796419922599,
+      "tag": "0026_funny_exiles",
+      "breakpoints": true
     }
   ]
 }

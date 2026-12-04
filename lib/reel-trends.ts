@@ -43,4 +43,3 @@ export function reelsToTrends(niche: string, reels: ApifyReel[], now = Date.now(
   }
   return rows;
 }
-

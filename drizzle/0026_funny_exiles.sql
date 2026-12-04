@@ -1,0 +1,1 @@
+ALTER TABLE `proof_cards` ADD `claim_token_hash` text;

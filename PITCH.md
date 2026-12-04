@@ -1,6 +1,6 @@
 # Sendwise: the pitch
 
-**Making money from social media should be fun and easy. Sendwise makes local businesses pay local creators for real results, not free meals.**
+**Sendwise helps small creators show their reach and pitch paid work. Local businesses can test creator campaigns and track submitted posts.**
 
 ## The problem
 
@@ -31,24 +31,24 @@ Threads were found through search snippets; Reddit blocked full-page reads, so t
 
 ## What Sendwise does
 
-1. **Creators prove their reach.** Paste your @ and get a proof card: your usual views, your best breakout, real engagement, and a fair price per post (UK paid-social range £5–15 per 1,000 views, [Awin](https://www.awin.com/gb/sector-insights/uk-influencer-marketing-cost)).
+1. **Creators show their recent reach.** Paste an Instagram handle and get a proof card from public views when available, or clearly labelled self-entered counts. The £5–15 per 1,000 view range is a Sendwise starting assumption for a price conversation, not a validated market benchmark.
 2. **A business sets a campaign in two minutes.** What to post, an offer for viewers with a till code, a rate per 1,000 views, a budget cap. One link to share.
-3. **Creators join, post and paste the link.** Views are read from public data.
+3. **Creators apply, post and paste the link.** Creator-entered views stay labelled as such. Public view checks require an Apify token and can fail.
 4. **The business swipes to pick creators.** Applicants arrive as proof cards; right to approve, left to pass. Only approved creators post, so the café never gets another blind free-meal DM.
-5. **Creators compete.** Every campaign has a public leaderboard (views and money earned), and the homepage shows the month's top earners and the week's biggest breakouts.
-6. **The business sees one report.** Posts, verified views, what it owes each creator, and how many customers showed the code at the till. It pays creators directly; Sendwise never holds the money.
+5. **Creators compare outcomes.** Campaign leaderboards show views, verification state, and conditional payment estimates; they do not show confirmed earnings.
+6. **The business sees one report.** Posts, checked views when available, estimated amounts under the stated budget, and staff-recorded code redemptions. It arranges payment directly; Sendwise does not confirm payments.
 
 That is the "pay once the influence has worked" deal the threads ask for, made cheap enough for a café.
 
 ## Business model
 
 - Creators use it free.
-- Businesses pay per verified result. Our fee comes on top of what they pay creators (later; free during the pilot).
+- A future business fee could be charged for verified results. The pilot has no payment collection or recorded revenue yet.
 - Free-product offers become small cash deals: a 2,000-view local reel at £10 per 1,000 costs £20, about the price of the free meal it replaces, but only if the views are real.
 
 ## How we get traction (5 December)
 
-- Walk into 10 businesses near the venue and ask each to set a £50 budget. Every campaign created is a letter of intent with a number attached.
+- Walk into 10 businesses near the venue and ask each to set a £50 proposed budget. Record explicit commitment or actual payment separately; a submitted campaign is not a letter of intent or a payment.
 - Pitch Housr (event partner, student housing): student creators, student audience.
 - Get local creators to make proof cards and join the first campaigns.
 - Count it all at `/api/traction`: proof cards, campaigns and their budgets, posts submitted, till redemptions.
@@ -56,5 +56,6 @@ That is the "pay once the influence has worked" deal the threads ask for, made c
 ## Risks we know about
 
 - Will a café pay cash instead of food? That is the one assumption to test tomorrow.
-- Views without the Apify token are what creators type, clearly labelled until checked.
+- Without an Apify token, view checking is unavailable and entered counts remain self-reported.
+- Business names, emails, and budgets are self-submitted. Verify the business and payment terms directly before asking creators to post.
 - Local creator platforms may already exist in Manchester; not yet checked.

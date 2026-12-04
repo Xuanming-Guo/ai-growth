@@ -19,28 +19,34 @@ export default function CampaignReport() {
   const key = typeof window === "undefined" ? "" : window.location.hash.slice(1);
 
   const load = useCallback(async () => {
-    const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/report`, { headers: { "x-owner-key": key } });
-    const data = await response.json().catch(() => ({})) as Report & { error?: string };
-    if (response.ok) setReport(data); else setError(data.error || "Couldn't load the report.");
-    const applicants = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants`, { headers: { "x-owner-key": key } });
-    if (applicants.ok) setDeck(await applicants.json() as { waiting: Applicant[]; approved: number; passed: number });
+    try {
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/report`, { headers: { "x-owner-key": key } });
+      const data = await response.json().catch(() => ({})) as Report & { error?: string };
+      if (response.ok) setReport(data); else { setError(data.error || "Couldn't load the report."); return; }
+      const applicants = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants`, { headers: { "x-owner-key": key } });
+      if (applicants.ok) setDeck(await applicants.json() as { waiting: Applicant[]; approved: number; passed: number });
+    } catch { setError("Couldn't connect. Check your connection and refresh."); }
   }, [id, key]);
 
   async function decide(appId: string, decision: "approved" | "passed") {
-    const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants/${appId}`, { method: "POST", headers: { "content-type": "application/json", "x-owner-key": key }, body: JSON.stringify({ decision }) });
-    if (!response.ok) { setError("Couldn't save that. Try again."); return; }
-    setDeck((current) => current && { waiting: current.waiting.filter((item) => item.id !== appId), approved: current.approved + (decision === "approved" ? 1 : 0), passed: current.passed + (decision === "passed" ? 1 : 0) });
+    try {
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants/${appId}`, { method: "POST", headers: { "content-type": "application/json", "x-owner-key": key }, body: JSON.stringify({ decision }) });
+      if (!response.ok) { setError("Couldn't save that. Try again."); return; }
+      setDeck((current) => current && { waiting: current.waiting.filter((item) => item.id !== appId), approved: current.approved + (decision === "approved" ? 1 : 0), passed: current.passed + (decision === "passed" ? 1 : 0) });
+    } catch { setError("Couldn't connect. Check your connection and try again."); }
   }
   useEffect(() => { void load(); }, [load]);
 
   async function act(path: "redeem" | "verify") {
     if (busy) return;
     setBusy(path); setError("");
-    const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/${path}`, { method: "POST", headers: { "x-owner-key": key } });
-    const data = await response.json().catch(() => ({})) as { error?: string };
-    setBusy("");
-    if (!response.ok) setError(data.error || "That didn't work. Try again.");
-    await load();
+    try {
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/${path}`, { method: "POST", headers: { "x-owner-key": key } });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) setError(data.error || "That didn't work. Try again.");
+      else await load();
+    } catch { setError("Couldn't connect. Check your connection and try again."); }
+    finally { setBusy(""); }
   }
 
   return <div className={styles.page}>
@@ -50,9 +56,9 @@ export default function CampaignReport() {
         <h1>{report.campaign.business}</h1>
         <div className={styles.stats}>
           <div><strong>{report.totals.posts}</strong><span>posts</span></div>
-          <div><strong>{report.totals.views.toLocaleString("en-GB")}</strong><span>views</span></div>
+          <div><strong>{report.totals.views.toLocaleString("en-GB")}</strong><span>views recorded, including self-reported</span></div>
           <div><strong>{report.totals.redemptions}</strong><span>came in with {report.campaign.code}</span></div>
-          <div><strong>{pounds(report.totals.owedPence)}</strong><span>owed of {pounds(report.campaign.budgetPence)}</span></div>
+          <div><strong>{pounds(report.totals.owedPence)}</strong><span>estimated due of {pounds(report.campaign.budgetPence)} stated budget</span></div>
         </div>
         {deck && <div className={styles.pick}>
           <h2 className={styles.subhead}>Pick your creators <small>{deck.approved} approved · {deck.passed} passed</small></h2>
@@ -62,15 +68,15 @@ export default function CampaignReport() {
           <button className={styles.primary} disabled={busy !== ""} onClick={() => void act("redeem")}>{busy === "redeem" ? "Adding…" : `+1 customer showed ${report.campaign.code}`}</button>
           <button className={styles.secondary} disabled={busy !== ""} onClick={() => void act("verify")}>{busy === "verify" ? "Checking views…" : "Check views now"}</button>
         </div>
-        {report.entries.length ? <table className={styles.table}>
-          <thead><tr><th scope="col">Creator</th><th scope="col">Views</th><th scope="col">You owe</th></tr></thead>
+        {report.entries.length ? <div className={styles.tableScroll}><table className={styles.table}>
+          <thead><tr><th scope="col">Creator</th><th scope="col">Views</th><th scope="col">Estimated due</th></tr></thead>
           <tbody>{report.entries.map((entry) => <tr key={entry.id}>
             <th scope="row"><a href={entry.postUrl} target="_blank" rel="noreferrer">@{entry.handle}</a></th>
             <td>{entry.views === null ? "–" : entry.views.toLocaleString("en-GB")}<small>{label[entry.viewsSource] || entry.viewsSource}</small></td>
             <td>{pounds(entry.owedPence)}</td>
           </tr>)}</tbody>
-        </table> : <p className={styles.lede}>No posts yet. Share your creator link: {typeof window === "undefined" ? "" : `${window.location.origin}/c/${id}`}</p>}
-        <p className={styles.small}>Pay each creator directly. Amounts use {pounds(report.campaign.ratePence)} per 1,000 views, in the order creators joined, capped at your budget.</p>
+        </table></div> : <p className={styles.lede}>No posts yet. Share your creator link: {typeof window === "undefined" ? "" : `${window.location.origin}/c/${id}`}</p>}
+        <p className={styles.small}>Estimated amounts use publicly checked views at {pounds(report.campaign.ratePence)} per 1,000, in submission order, capped at your stated budget. Self-reported counts do not create an amount due here. Confirm terms and pay creators directly; Sendwise does not track payments.</p>
       </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}
     </main>

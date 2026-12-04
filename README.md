@@ -1,6 +1,8 @@
 # Sendwise
 
-The public homepage now offers two creator paths: **launch a new account** and **grow an existing account**. Both lead to `/growth`, where a creator saves a content strategy, acts on briefs, links published posts, records results, and can review an uploaded raw or edited video. The prior Reel maker remains at `/studio` as an optional tool. The email waitlist remains on the homepage for early-access updates. See [STRATEGY.md](STRATEGY.md) for the new product architecture and [START_HERE.md](START_HERE.md) for the hackathon walkthrough.
+The public homepage now follows Micky's proof-card flow: a creator enters an Instagram handle and either reads public reel counts (when Apify is configured) or enters recent view counts. They receive a shareable reach card and can sign in to create a brand pitch. A private claim token prevents someone who only has the public card link from using it as their own. Local businesses can submit a campaign at `/local`, review applicants from a private report link, and record posts and code redemptions. Campaigns and budgets are self-submitted; Sendwise does not verify businesses, reserve funds, process payments, or confirm creator earnings.
+
+The previous tools remain available: `/growth` for launch and growth strategies, `/studio` for the Reel maker, and `/waitlist` for email-only early-access updates. See [STRATEGY.md](STRATEGY.md) for the strategy architecture and [START_HERE.md](START_HERE.md) for the original hackathon walkthrough.
 
 Waitlist emails are normalized and deduplicated in `pilot_interest`. `POST /api/interest` accepts a small JSON body and is subject to the shared same-origin policy plus a signup-specific limit of 120 attempts per client address per hour. `/api/traction` and `/live` report distinct waitlist emails separately from product activity; the emails are self-entered and unverified. No public endpoint returns the addresses.
 
@@ -63,6 +65,7 @@ Optional server-side runtime variables:
 | `ANTHROPIC_API_KEY` | Enables tailored plans, clip-aware edit recipes, coaching, and outcome analysis through Claude |
 | `ANTHROPIC_MODEL` | Defaults to `claude-haiku-5-5`; must accept images and structured JSON output |
 | `ANTHROPIC_WORKSPACE_ID` | Required only if the Anthropic API key is scoped to an organization rather than a workspace |
+| `APIFY_TOKEN` | Optional paid Apify credential for public Instagram reel scans and campaign view checks. Without it, proof cards require manual view entry and campaign views remain self-reported. |
 | `YOUTUBE_API_KEY` | Optional server-side YouTube Data API key for public examples and public video counts in the strategy area |
 | `OPENAI_TRANSCRIPTION_API_KEY` | Optional, separate OpenAI key for server voice transcription when browser speech recognition is unavailable |
 | `PAYMENT_LINK_URL` | A real `https://buy.stripe.com/...` link, shown as a founding offer after Reel creation |
@@ -91,4 +94,3 @@ Scored posts live in `trend_items` (migration `0021`). Each post's score is its 
 - **Hand-run scan:** open `/trends/entry`, paste rows (`link, format, views, creator's usual views, creator, note`), and save. Needs the `SCAN_ADMIN_TOKEN` secret (16+ characters) set in Sites; the page asks for it.
 - **Instagram creator scan:** on `/trends/entry`, list creators in a niche and press Scan. Sendwise reads each one's last 12 public reels through an Apify actor (`APIFY_TOKEN`, optional `APIFY_REELS_ACTOR`, default `scrapesmith~instagram-reels-scraper`, roughly $0.45-5 per 1,000 reels) and saves reels at 1.5x or more of that creator's median, with likes and comments. No Instagram login is used.
 - **YouTube Shorts scan:** set `YOUTUBE_API_KEY`. The first request for a niche each day searches last week's most-viewed Shorts and scores each against its channel's last 10 uploads (about 100 + 3 per channel quota units), capped at 30 scans a day.
-
