@@ -1,0 +1,1 @@
+ALTER TABLE `proof_cards` ADD `engagement_per_thousand` integer;

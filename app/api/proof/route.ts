@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { getAccount } from "@/lib/auth";
 import { fetchReels } from "@/lib/apify-scan";
 import { buildProof, parseCount } from "@/lib/proof";
+import { median } from "@/lib/trend-score";
 import { recentPublicProof, saveProof } from "@/lib/proof-data";
 import { captionHook, cleanHandle } from "@/lib/reel-trends";
 import { apiJson, database, sameOrigin } from "@/lib/server";
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
     if (!proof) return apiJson({ error: "Add the views from at least 3 of your recent posts." }, 400);
     const bestUrl = typeof body?.bestUrl === "string" && /^https:\/\/(www\.)?instagram\.com\//.test(body.bestUrl.trim()) ? body.bestUrl.trim().slice(0, 250) : "";
     const bestHook = typeof body?.bestHook === "string" ? body.bestHook.trim().slice(0, 120) : "";
-    return apiJson(await saveProof({ ...proof, handle, source: "self_reported", bestUrl, bestHook }, account?.id || null), 201);
+    return apiJson(await saveProof({ ...proof, handle, source: "self_reported", bestUrl, bestHook, engagementPerThousand: null }, account?.id || null), 201);
   }
 
   if (!env.APIFY_TOKEN?.trim()) return apiJson({ needViews: true, error: "Type the views from your last few posts and we'll do the rest." }, 200);
@@ -37,7 +38,10 @@ export async function POST(request: Request) {
     if (!proof) return apiJson({ needViews: true, error: "We couldn't read enough public reels for that account. Type your views instead." }, 200);
     const best = reels.reduce((top, item) => (item.views > top.views ? item : top));
     const bestUrl = best.reel.url || (best.reel.shortCode ? `https://www.instagram.com/reel/${best.reel.shortCode}/` : "");
-    return apiJson(await saveProof({ ...proof, handle, source: "instagram_public", bestUrl, bestHook: captionHook(best.reel.caption) }, account?.id || null), 201);
+    // Real human interaction: median likes + comments per 1,000 views across the reels read.
+    const engagement = reels.filter((item) => item.views > 0 && (item.reel.likesCount != null || item.reel.commentsCount != null)).map((item) => ((item.reel.likesCount || 0) + (item.reel.commentsCount || 0)) / item.views * 1000);
+    const engagementPerThousand = engagement.length >= 3 ? Math.round(median(engagement)) : null;
+    return apiJson(await saveProof({ ...proof, handle, source: "instagram_public", bestUrl, bestHook: captionHook(best.reel.caption), engagementPerThousand }, account?.id || null), 201);
   } catch (cause) {
     console.warn("Proof scan failed:", cause instanceof Error ? cause.message : "unknown error");
     return apiJson({ needViews: true, error: "We couldn't reach Instagram data right now. Type your views instead." }, 200);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildProof, parseCount, templatePitch } from "../lib/proof.ts";
+import { askPrice, buildProof, parseCount, templatePitch } from "../lib/proof.ts";
 
 test("proof card: usual is the median, best is the top post, worth uses the £5-15 per 1,000 band", () => {
   const proof = buildProof([1200, 1300, 1400, 48000, 1100]);
@@ -27,4 +27,14 @@ test("template pitch leads with real numbers and asks for one test post", () => 
   assert.match(message, /13,000, 11\.3x my normal/);
   assert.match(message, /single paid post/);
   assert.match(followUp, /Myprotein/);
+});
+
+test("every message asks for one paid reel at the top of the fair range; replies counter a free-product offer", () => {
+  const proof = buildProof([1000, 1100, 1200, 13000]);
+  assert.equal(askPrice(proof), 17);
+  assert.match(templatePitch("a", "Gymshark", proof, "").message, /one reel for Gymshark in that same format, for £17/);
+  const reply = templatePitch("a", "Gymshark", proof, "", "", "reply", "a free hoodie for 2 posts.");
+  assert.match(reply.message, /thanks so much for reaching out/);
+  assert.match(reply.message, /offer of a free hoodie for 2 posts\. /);
+  assert.match(reply.message, /For one reel my rate is £17/);
 });

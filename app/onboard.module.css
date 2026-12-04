@@ -76,3 +76,7 @@
   .footer { flex-direction: column; }
 }
 .score span { margin-left: 4px; font-family: var(--sans); font-weight: 800; font-size: 0.6em; vertical-align: 0.35em; }
+.toggle { display: inline-flex; gap: 4px; margin: 0 0 22px; padding: 4px; border: 1px solid var(--hair); border-radius: 999px; background: var(--card); }
+.toggle button { padding: 10px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: 700 14px var(--sans); cursor: pointer; }
+.toggle button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+@media (max-width: 560px) { .toggle { display: flex; } .toggle button { flex: 1; padding: 10px 8px; } }

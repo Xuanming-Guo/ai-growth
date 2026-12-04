@@ -218,6 +218,8 @@ export const proofCards = sqliteTable("proof_cards", {
   bestViews: integer("best_views").notNull(),
   bestUrl: text("best_url").notNull(),
   bestHook: text("best_hook").notNull(),
+  // Median (likes + comments) per 1,000 views across the reels read; null when the creator typed their numbers.
+  engagementPerThousand: integer("engagement_per_thousand"),
   accountId: text("account_id"),
   createdAt: integer("created_at").notNull(),
 }, (table) => [index("proof_cards_handle_time_idx").on(table.handle, table.createdAt)]);

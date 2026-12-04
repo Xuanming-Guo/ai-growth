@@ -5,7 +5,7 @@ import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
 import styles from "./onboard.module.css";
 
-type Card = { id: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string };
+type Card = { id: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
 type Pitch = { brand: string; message: string; followUp: string };
 type Step = "handle" | "views" | "card" | "brand" | "account" | "pitch";
 
@@ -26,6 +26,8 @@ export default function Home() {
   const [card, setCard] = useState<Card | null>(null);
   const [brand, setBrand] = useState("");
   const [why, setWhy] = useState("");
+  const [mode, setMode] = useState<"pitch" | "reply">("pitch");
+  const [offer, setOffer] = useState("");
   const [pitch, setPitch] = useState<Pitch | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ export default function Home() {
     if (!card || busy) return;
     if (!signedIn) { go("account"); return; }
     setBusy(true); setError("");
-    const { ok, data } = await postJson<Pitch>("/api/pitch", { proofId: card.id, brand, why });
+    const { ok, data } = await postJson<Pitch>("/api/pitch", { proofId: card.id, brand, why, mode, offer });
     setBusy(false);
     if (ok) { setPitch(data); go("pitch"); }
     else if (data.error?.includes("account")) go("account");
@@ -103,6 +105,7 @@ export default function Home() {
           <dl>
             <div><dt>Your usual</dt><dd>{n(card.usualViews)} views</dd></div>
             <div><dt>Your best</dt><dd>{n(card.bestViews)} views{card.bestHook ? ` · ${card.bestHook}` : ""}</dd></div>
+            {card.engagementPerThousand !== null && <div><dt>Real engagement</dt><dd>{(card.engagementPerThousand / 10).toFixed(1)}% of viewers liked or commented</dd></div>}
             <div><dt>A fair price per post</dt><dd>{money(card.usualWorth)}</dd></div>
             <div><dt>What your best post&apos;s views were worth</dt><dd>{money(card.bestWorth)}</dd></div>
           </dl>
@@ -110,21 +113,27 @@ export default function Home() {
         </article>
         <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. That's proof you can reach people a brand can't reach on its own, and it's what gets small creators paid.` : "Your posts are steady. Brands pay for steady reach too, and one breakout post will change this card."}</p>
         <div className={styles.actions}>
-          <button className={styles.primary} onClick={() => go("brand")}>Pitch a brand with this</button>
+          <button className={styles.primary} onClick={() => go("brand")}>Use this to get paid</button>
           <button className={styles.secondary} onClick={() => void copy(shareUrl, "card")}>{copied === "card" ? "Link copied" : "Share my card"}</button>
         </div>
       </section>}
 
       {step === "brand" && card && <section className={styles.screen}>
         <button className={styles.back} onClick={() => go("card")}>Back</button>
-        <h1>A brand you already use.</h1>
-        <p className={styles.lede}>Brands care more about fit than follower count. Pick one you actually buy, wear or eat, and say why in a few words.</p>
+        <div className={styles.toggle} role="group" aria-label="What do you need">
+          <button type="button" aria-pressed={mode === "pitch"} onClick={() => setMode("pitch")}>Pitch a brand I love</button>
+          <button type="button" aria-pressed={mode === "reply"} onClick={() => setMode("reply")}>A brand messaged me</button>
+        </div>
+        <h1>{mode === "pitch" ? "A brand you already use." : "Turn free stuff into paid."}</h1>
+        <p className={styles.lede}>{mode === "pitch" ? "Brands care more about fit than follower count. Pick one you actually buy, wear or eat, and say why in a few words." : "Most brands offer small creators free product. Reply with your proof and a fair cash price for one reel instead."}</p>
         <form onSubmit={(event) => { event.preventDefault(); void writePitch(); }}>
           <label className={styles.label} htmlFor="brand">Brand</label>
           <input id="brand" className={styles.input} value={brand} maxLength={60} onChange={(event) => setBrand(event.target.value)} placeholder="e.g. Gymshark, Gail's, Lush, a local café" required />
+          {mode === "reply" && <><label className={styles.label} htmlFor="offer">What did they offer?</label>
+          <input id="offer" className={styles.input} value={offer} maxLength={160} onChange={(event) => setOffer(event.target.value)} placeholder="e.g. a free hoodie for 2 posts and a story" /></>}
           <label className={styles.label} htmlFor="why">Why you like it <small>optional</small></label>
           <input id="why" className={styles.input} value={why} maxLength={200} onChange={(event) => setWhy(event.target.value)} placeholder="e.g. I train in their leggings every morning" />
-          <button className={styles.primary} disabled={busy || brand.trim().length < 2}>{busy ? "Writing your pitch…" : "Write my pitch"}</button>
+          <button className={styles.primary} disabled={busy || brand.trim().length < 2}>{busy ? "Writing it…" : mode === "pitch" ? "Write my pitch" : "Write my reply"}</button>
         </form>
       </section>}
 
@@ -136,7 +145,7 @@ export default function Home() {
       </section>}
 
       {step === "pitch" && pitch && card && <section className={styles.screen}>
-        <h1>Your pitch to {pitch.brand}.</h1>
+        <h1>{mode === "pitch" ? "Your pitch" : "Your reply"} to {pitch.brand}.</h1>
         <p className={styles.lede}>Edit anything that doesn&apos;t sound like you. Send it as a DM to their Instagram or to their partnerships email. A short, personal message beats a long one.</p>
         <textarea className={styles.message} rows={7} value={pitch.message} onChange={(event) => setPitch({ ...pitch, message: event.target.value })} aria-label="Your pitch" />
         <div className={styles.actions}>
