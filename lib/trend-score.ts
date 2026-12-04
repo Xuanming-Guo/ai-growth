@@ -41,11 +41,23 @@ export function scoreTrends(items: TrendItem[]): ScoredTrend[] {
     .sort((a, b) => b.score - a.score);
 }
 
-/** A scan niche matches a creator's topic when either contains the other ("gym" ~ "student gym routines"). */
+// Words that place a free-text topic in a scanned niche. ponytail: a short hand list; extend as new niches get scanned.
+const nicheWords: Record<string, string[]> = {
+  fashion: ["fashion", "outfit", "outfits", "fits", "fit", "style", "styling", "clothes", "ootd", "grwm", "wardrobe", "thrift", "haul", "streetwear", "going-out", "dress"],
+  beauty: ["beauty", "makeup", "skincare", "skin", "hair", "nails", "lashes", "glow", "grwm"],
+  fitness: ["fitness", "gym", "workout", "workouts", "lifting", "training", "pilates", "running", "glutes"],
+  food: ["food", "recipe", "recipes", "cooking", "meal", "meals", "eat", "baking"],
+  study: ["study", "studying", "uni", "revision", "exam", "exams", "student"],
+};
+
+/** A scan niche matches a creator's topic when either contains the other, or the topic uses one of that niche's words. */
 export function nicheMatches(niche: string, topic: string): boolean {
   const a = normalizeNiche(niche), b = normalizeNiche(topic);
   if (!a || !b) return false;
-  return b.includes(a) || a.includes(b) || a.split(" ").some((word) => word.length > 3 && b.split(" ").includes(word));
+  if (b.includes(a) || a.includes(b)) return true;
+  const topicWords = new Set(topic.toLowerCase().split(/[^a-z-]+/).flatMap((word) => [word, ...word.split("-")]));
+  const keywords = [...a.split(" "), ...Object.entries(nicheWords).filter(([name]) => a.split(" ").includes(name)).flatMap(([, words]) => words)];
+  return keywords.some((word) => word.length > 2 && topicWords.has(word));
 }
 
 const count = z.number().int().min(0).max(5_000_000_000);

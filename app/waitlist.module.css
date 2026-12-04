@@ -166,3 +166,4 @@
   .listings tbody th { font-size: 16px; }
   .listings td { font-size: 19px; }
 }
+.fine a { color: var(--hot); font-weight: 700; text-decoration: underline; }

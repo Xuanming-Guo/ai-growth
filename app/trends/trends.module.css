@@ -1,0 +1,33 @@
+.page { min-height: 100dvh; background: #f7efe9; color: #151012; font-family: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif; }
+.page ::selection { background: #f2b8c6; }
+.header, .main { width: min(900px, calc(100% - 32px)); margin: 0 auto; }
+.header { display: flex; justify-content: space-between; align-items: center; min-height: 72px; border-bottom: 1px solid #151012; font-weight: 700; }
+.header a:last-child:hover { color: #b3123d; }
+.brand { font-family: "Bodoni Moda", Didot, Georgia, serif; font-weight: 800; font-size: 32px; letter-spacing: -0.035em; }
+.brand span { color: #b3123d; }
+.main { padding: 44px 0 80px; }
+.main h1 { margin: 0 0 14px; font-family: "Bodoni Moda", Didot, Georgia, serif; font-weight: 700; font-size: clamp(36px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+.main h1 em { color: #b3123d; font-weight: 500; }
+.lede { max-width: 60ch; margin: 0 0 30px; color: #4d4247; font-size: 18px; line-height: 1.55; }
+.list { margin: 0; padding: 0; list-style: none; border-top: 1.5px solid #151012; }
+.list li { display: grid; grid-template-columns: 86px 1fr auto; gap: 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid #dcc8c0; }
+.score { font: 600 24px "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; color: #6b6166; }
+.list li[data-move="up"] .score { color: #b3123d; }
+.list a { font-size: 17px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.list small { display: block; margin-top: 3px; color: #6b6166; font-size: 14px; }
+.counts { text-align: right; color: #4d4247; font: 500 13px "IBM Plex Mono", ui-monospace, monospace; line-height: 1.5; }
+.next { margin-top: 36px; padding: 28px 30px; border-radius: 22px; background: #151012; color: #f7efe9; }
+.next h2 { margin: 0 0 8px; font-family: "Bodoni Moda", Didot, Georgia, serif; font-size: clamp(26px, 3vw, 36px); letter-spacing: -0.02em; }
+.next p { margin: 0 0 20px; color: #d9cdd1; line-height: 1.5; }
+.cta { display: inline-flex; align-items: center; min-height: 50px; padding: 0 26px; border-radius: 999px; background: #b3123d; color: #fff; font-weight: 800; }
+.cta:hover { background: #d0184a; }
+.niches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.niches a { padding: 8px 14px; border: 1px solid #dcc8c0; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.niches a:hover { border-color: #151012; }
+.empty { padding: 40px 0; color: #4d4247; }
+.empty h1 { font-size: 40px; }
+@media (max-width: 560px) {
+  .list li { grid-template-columns: 64px 1fr; }
+  .counts { grid-column: 2; text-align: left; }
+  .score { font-size: 20px; }
+}

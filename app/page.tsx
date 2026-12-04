@@ -104,7 +104,7 @@ export default function HomePage() {
                 </tr>)}
               </tbody>
             </table>
-            <p className={styles.fine}>{scan ? "Real posts. Each score is that post's views divided by its creator's usual views." : "Sample data. 4.1× means those posts got four times the views their creator normally gets."}</p>
+            <p className={styles.fine}>{scan ? <>Real posts, each scored as views divided by its creator&apos;s usual views. <a href={`/trends?niche=${encodeURIComponent(scan.niche)}`}>See the full scan</a></> : "Sample data. 4.1× means those posts got four times the views their creator normally gets."}</p>
           </figure>
         </div>
       </section>

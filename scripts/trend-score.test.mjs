@@ -45,4 +45,8 @@ test("free-text topics find their scanned niche", () => {
   assert.ok(nicheMatches("gym", "student gym routines"));
   assert.ok(nicheMatches("fashion", "affordable fashion hauls"));
   assert.ok(!nicheMatches("fashion", "cooking on a budget"));
+  assert.ok(nicheMatches("fashion", "going-out outfits on a budget"));
+  assert.ok(nicheMatches("beauty", "everyday makeup for uni"));
+  assert.ok(nicheMatches("fitness", "home workouts"));
+  assert.ok(!nicheMatches("food", "going-out outfits"));
 });

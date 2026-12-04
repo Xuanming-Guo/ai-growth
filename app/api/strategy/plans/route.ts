@@ -46,7 +46,12 @@ export async function POST(request: Request) {
   let output = starterStrategy(input);
   // Without AI, still point the first briefs at the formats the scan shows rising.
   trendScan.items.filter((item) => item.move === "up").slice(0, 2).forEach((item, index) => {
-    output.briefs[index] = { ...output.briefs[index], format: item.format.slice(0, 160), basedOn: `${item.format}, ${item.score}x its creator's usual views`.slice(0, 200) };
+    output.briefs[index] = {
+      ...output.briefs[index],
+      format: item.format.slice(0, 160),
+      basedOn: `${item.format}, ${item.score}x its creator's usual views`.slice(0, 200),
+      shots: [`Open like the top "${item.format}" posts: same framing, your version.`.slice(0, 160), "Keep the middle fast: one idea per cut, no long pauses.", "End on the payoff shot, then point at the caption."],
+    };
   });
   let source: "ai" | "starter" = "starter";
   if (reservation) {

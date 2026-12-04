@@ -92,3 +92,14 @@
 .trend_up td:last-child{color:#b3123d}
 .trend_flat td:last-child,.trend_down td:last-child{color:#6b6166}
 @media(max-width:650px){.trendTable thead th:nth-child(2),.trendTable thead th:nth-child(3),.trendTable td:nth-child(2),.trendTable td:nth-child(3){display:none}}
+
+/* Trial offer, shown right after the briefs while intent is highest */
+.offer{display:flex;align-items:center;justify-content:space-between;gap:28px;margin-top:26px;padding:26px 30px;border-radius:22px;background:#151012;color:#f7efe9}
+.offer h2{margin:0 0 6px;font-family:"Bodoni Moda",Didot,Georgia,serif;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.02em}
+.offer p{margin:0;max-width:60ch;color:#d9cdd1;font-size:15px;line-height:1.5}
+.offer .primary{flex:none;background:#b3123d;border-color:#b3123d;color:#fff}
+.offer .primary:hover:not(:disabled){background:#d0184a;border-color:#d0184a}
+@media(max-width:650px){.offer{flex-direction:column;align-items:flex-start;padding:22px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.chips button{padding:8px 14px;border:1px solid #dcc8c0;border-radius:999px;background:#fffaf7;color:#151012;font-size:13px;font-weight:700}
+.chips button:hover{border-color:#151012}

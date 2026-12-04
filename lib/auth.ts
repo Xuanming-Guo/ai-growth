@@ -25,7 +25,7 @@ export function validEmail(value: unknown): string | null {
 }
 
 export function validPassword(value: unknown): value is string {
-  return typeof value === "string" && value.length >= 12 && value.length <= 128;
+  return typeof value === "string" && value.length >= 8 && value.length <= 128;
 }
 
 export async function passwordHash(password: string, salt: string): Promise<string> {

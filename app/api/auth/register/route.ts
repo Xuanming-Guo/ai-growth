@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as { name?: unknown; email?: unknown; password?: unknown } | null;
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const email = validEmail(body?.email);
-  if (!name || name.length > 60 || !email || !validPassword(body?.password)) return apiJson({ error: "Enter your name, a valid email and a password of 12–128 characters." }, 400);
+  if (!name || name.length > 60 || !email || !validPassword(body?.password)) return apiJson({ error: "Enter your name, a valid email and a password of 8–128 characters." }, 400);
   if (!(await allowAuthAttempt(request, email, "register"))) return apiJson({ error: "Too many attempts. Try again later." }, 429);
   const salt = randomHex(16);
   const account = { id: crypto.randomUUID(), name, email };
