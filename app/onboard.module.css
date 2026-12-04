@@ -80,3 +80,21 @@
 .toggle button { padding: 10px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: 700 14px var(--sans); cursor: pointer; }
 .toggle button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 @media (max-width: 560px) { .toggle { display: flex; } .toggle button { flex: 1; padding: 10px 8px; } }
+.twoUp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.copyRow { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+.copyRow code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 500 13px var(--mono); }
+.brief { margin: 0 0 24px; padding: 20px 22px; border: 1px solid var(--hair); border-radius: 22px; background: var(--card); }
+.brief h2 { margin: 0 0 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--soft); }
+.brief p { margin: 0 0 14px; font-size: 17px; line-height: 1.5; }
+.brief p:last-child { margin-bottom: 0; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 10px 0 8px; }
+.stats div { padding: 14px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card); }
+.stats strong { display: block; font: 600 24px var(--mono); }
+.stats span { font-size: 13px; color: var(--soft); }
+.table { width: 100%; margin-top: 24px; border-collapse: collapse; background: var(--card); border: 1px solid var(--hair); }
+.table th, .table td { padding: 12px 14px; border-bottom: 1px solid var(--deep); text-align: left; font-size: 15px; }
+.table thead th { font-size: 12px; color: var(--soft); }
+.table td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.table td small { display: block; font-family: var(--sans); font-size: 12px; color: var(--soft); }
+.table a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr; } .twoUp { grid-template-columns: 1fr; } }

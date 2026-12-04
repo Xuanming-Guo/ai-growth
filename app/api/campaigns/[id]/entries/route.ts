@@ -1,0 +1,25 @@
+import { getAccount } from "@/lib/auth";
+import { instagramShortcode } from "@/lib/campaign";
+import { campaignById, publicCampaign } from "@/lib/campaign-data";
+import { cleanHandle } from "@/lib/reel-trends";
+import { apiJson, database, sameOrigin } from "@/lib/server";
+
+/** A creator joins with their posted reel. Views they type are labelled self-reported until the business verifies them. */
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
+  const account = await getAccount(request);
+  if (!account) return apiJson({ error: "Create a free account to join." }, 401);
+  const campaign = await campaignById((await context.params).id);
+  if (!campaign) return apiJson({ error: "Campaign not found." }, 404);
+  if ((await publicCampaign(campaign)).budgetLeftPence <= 0) return apiJson({ error: "This campaign's budget has run out." }, 409);
+  const body = await request.json().catch(() => null) as { handle?: unknown; postUrl?: unknown; views?: unknown } | null;
+  const handle = typeof body?.handle === "string" ? cleanHandle(body.handle) : null;
+  const postUrl = typeof body?.postUrl === "string" ? body.postUrl.trim().slice(0, 250) : "";
+  const code = instagramShortcode(postUrl);
+  if (!handle || !code) return apiJson({ error: "Add your @ and the link to your Instagram post or reel." }, 400);
+  const views = typeof body?.views === "number" && Number.isSafeInteger(body.views) && body.views >= 0 ? body.views : null;
+  const result = await database().prepare("INSERT INTO campaign_entries (id, campaign_id, account_id, handle, post_url, views, views_source, checked_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT(campaign_id, post_url) DO NOTHING")
+    .bind(crypto.randomUUID(), campaign.id, account.id, handle, `https://www.instagram.com/reel/${code}/`, views, views === null ? "pending" : "self_reported", Date.now()).run();
+  if (!result.meta.changes) return apiJson({ error: "That post is already in this campaign." }, 409);
+  return apiJson({ ok: true }, 201);
+}

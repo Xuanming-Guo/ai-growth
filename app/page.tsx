@@ -33,9 +33,11 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
+  const [openCampaigns, setOpenCampaigns] = useState<Array<{ id: string; business: string; area: string; ratePence: number; budgetLeftPence: number }>>([]);
 
   useEffect(() => {
     void fetch("/api/auth/me").then((response) => response.ok ? response.json() as Promise<{ account?: Account | null }> : null).then((data: { account?: Account | null } | null) => setAccount(data?.account || null)).catch(() => {});
+    void fetch("/api/campaigns").then((response) => response.ok ? response.json() as Promise<{ campaigns: typeof openCampaigns }> : null).then((data) => setOpenCampaigns(data?.campaigns || [])).catch(() => {});
   }, []);
 
   function go(next: Step) { setError(""); setStep(next); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -116,6 +118,10 @@ export default function Home() {
           <button className={styles.primary} onClick={() => go("brand")}>Use this to get paid</button>
           <button className={styles.secondary} onClick={() => void copy(shareUrl, "card")}>{copied === "card" ? "Link copied" : "Share my card"}</button>
         </div>
+        {openCampaigns.length > 0 && <div className={styles.followUp}>
+          <h2>Paid local campaigns</h2>
+          {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}`}>{campaign.business}, {campaign.area}</a>: £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} left</p>)}
+        </div>}
       </section>}
 
       {step === "brand" && card && <section className={styles.screen}>
@@ -166,6 +172,6 @@ export default function Home() {
       {error && <p className={styles.error} role="alert">{error}</p>}
     </main>
 
-    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/brands">Brands: run a paid creator challenge</a></footer>
+    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/local">Local business? Get paid local creators</a></footer>
   </div>;
 }

@@ -245,3 +245,31 @@ export const brandInterest = sqliteTable("brand_interest", {
   note: text("note").notNull(),
   createdAt: integer("created_at").notNull(),
 });
+
+// A local business's creator campaign. Money never passes through Sendwise: the business pays creators directly from the report.
+export const campaigns = sqliteTable("campaigns", {
+  id: text("id").primaryKey(),
+  business: text("business").notNull(),
+  area: text("area").notNull(),
+  brief: text("brief").notNull(),
+  offer: text("offer").notNull(),
+  code: text("code").notNull(),
+  ratePence: integer("rate_pence").notNull(),
+  budgetPence: integer("budget_pence").notNull(),
+  contactEmail: text("contact_email").notNull(),
+  ownerKeyHash: text("owner_key_hash").notNull(),
+  redemptions: integer("redemptions").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const campaignEntries = sqliteTable("campaign_entries", {
+  id: text("id").primaryKey(),
+  campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  handle: text("handle").notNull(),
+  postUrl: text("post_url").notNull(),
+  views: integer("views"),
+  viewsSource: text("views_source").notNull(),
+  checkedAt: integer("checked_at"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [uniqueIndex("campaign_entries_post_unique").on(table.campaignId, table.postUrl), index("campaign_entries_campaign_idx").on(table.campaignId, table.createdAt)]);

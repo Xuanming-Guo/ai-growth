@@ -51,8 +51,12 @@ export async function GET(request: Request) {
     (SELECT COUNT(DISTINCT handle) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofHandles,
     (SELECT COUNT(*) FROM pitches WHERE created_at >= ?1 AND created_at < ?2) AS pitchesWritten,
     (SELECT COUNT(DISTINCT account_id) FROM pitches WHERE created_at >= ?1 AND created_at < ?2) AS creatorsPitching,
-    (SELECT COUNT(*) FROM brand_interest WHERE created_at >= ?1 AND created_at < ?2 AND email NOT LIKE '%@example.%') AS brandLettersOfIntent`)
-    .bind(from, to).first<{ proofCards: number; proofHandles: number; pitchesWritten: number; creatorsPitching: number; brandLettersOfIntent: number }>();
+    (SELECT COUNT(*) FROM brand_interest WHERE created_at >= ?1 AND created_at < ?2 AND email NOT LIKE '%@example.%') AS brandLettersOfIntent,
+    (SELECT COUNT(*) FROM campaigns WHERE created_at >= ?1 AND created_at < ?2 AND contact_email NOT LIKE '%@example.%') AS localCampaigns,
+    (SELECT COALESCE(SUM(budget_pence), 0) FROM campaigns WHERE created_at >= ?1 AND created_at < ?2 AND contact_email NOT LIKE '%@example.%') AS campaignBudgetPence,
+    (SELECT COUNT(*) FROM campaign_entries WHERE created_at >= ?1 AND created_at < ?2) AS campaignPosts,
+    (SELECT COALESCE(SUM(redemptions), 0) FROM campaigns WHERE created_at >= ?1 AND created_at < ?2) AS tillRedemptions`)
+    .bind(from, to).first<{ proofCards: number; proofHandles: number; pitchesWritten: number; creatorsPitching: number; brandLettersOfIntent: number; localCampaigns: number; campaignBudgetPence: number; campaignPosts: number; tillRedemptions: number }>();
   return apiJson({
     window: { from: fromInput, to: toInput },
     ...funnel,

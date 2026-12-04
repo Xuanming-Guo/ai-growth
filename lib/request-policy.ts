@@ -27,6 +27,8 @@ export function writeLimits(request: Request): Limit[] {
   }
   if (request.method === "POST" && pathname === "/api/proof") limits.push({ scope: "proof-hour", max: 30, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/brands") limits.push({ scope: "brand-hour", max: 20, windowMs: hour });
+  if (request.method === "POST" && pathname === "/api/campaigns") limits.push({ scope: "campaign-create", max: 10, windowMs: hour });
+  if (request.method === "POST" && /^\/api\/campaigns\/[^/]+\/(entries|verify)$/.test(pathname)) limits.push({ scope: "campaign-write", max: 30, windowMs: hour });
   // Token-guarded scan entry: a low cap keeps token guessing pointless.
   if (request.method === "POST" && pathname.startsWith("/api/trends")) limits.push({ scope: "trend-entry", max: 20, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/strategy/plans") limits.push({ scope: "strategy-create", max: 30, windowMs: hour });
