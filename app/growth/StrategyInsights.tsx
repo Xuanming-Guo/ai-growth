@@ -60,7 +60,7 @@ export default function StrategyInsights({ input, output, posts, source, revisio
   const research = output.research?.web;
 
   return <section className={styles.insightsSection} aria-labelledby="insights-title">
-    <div className={styles.sectionHead}><div><p className={styles.kicker}>YOUR GROWTH PICTURE</p><h2 id="insights-title">Results and timing</h2><p className={styles.insightIntro}>{input.topic} · {input.audience}</p></div></div>
+    <div className={styles.sectionHead}><div><h2 id="insights-title">Results and timing</h2><p className={styles.insightIntro}>{input.topic} · {input.audience}</p></div></div>
     {ownBars.length || publicBars.length ? <>
       <div className={styles.dataGrid}>
         {ownBars.length > 0 ? <ViewChart title="Your post results" bars={ownBars} /> : <div className={styles.dataCard}><h3>Your post results</h3><p className={styles.dataEmpty}>Your first view chart starts when you record a published post.</p><a className={styles.chartLink} href="#track-post">Track a post</a></div>}
@@ -73,7 +73,7 @@ export default function StrategyInsights({ input, output, posts, source, revisio
     </div>}
 
     <div className={styles.scheduleCard}>
-      <div className={styles.sectionHead}><div><p className={styles.kicker}>PUBLISHING EXPERIMENT</p><h2>When to try posting</h2></div><span className={styles.muted}>{input.timeZone}</span></div>
+      <div className={styles.sectionHead}><div><h2>When to try posting</h2></div><span className={styles.muted}>{input.timeZone}</span></div>
       <p className={styles.scheduleLead}>{tailoredSchedule ? "Suggested slots for your niche and time budget" : "Starter slots based on when you can post"}. These are experiments, not measured best times for your audience.</p>
       <div className={styles.schedulePlot} aria-label="Suggested posting days and local times">
         <div className={styles.plotAxis}><span></span><div><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><span></span></div>
