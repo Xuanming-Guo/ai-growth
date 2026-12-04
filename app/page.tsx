@@ -20,6 +20,10 @@ const sampleShots = [
   "Outfit three, walking out the door",
 ];
 
+const getJson = <T,>(url: string): Promise<T | null> => fetch(url).then((response) => (response.ok ? response.json() as Promise<T> : null)).catch(() => null);
+
+type LiveScan = { niche: string; items: Array<{ format: string; note: string; creator: string; url: string; score: number; move: Move; source: string; observedAt: number }> };
+
 function Arrow({ move }: { move: Move }) {
   if (move === "flat") return <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" /></svg>;
   return <svg viewBox="0 0 12 12" aria-hidden="true"><path d={move === "up" ? "M6 10V2M2.5 5.5 6 2l3.5 3.5" : "M6 2v8M2.5 6.5 6 10l3.5-3.5"} /></svg>;
@@ -33,17 +37,17 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [paymentEnabled, setPaymentEnabled] = useState(false);
   const [plansBuilt, setPlansBuilt] = useState<number | null>(null);
+  const [scan, setScan] = useState<LiveScan | null>(null);
 
   useEffect(() => {
-    fetch("/api/config")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { paymentEnabled?: boolean } | null) => setPaymentEnabled(Boolean(data?.paymentEnabled)))
-      .catch(() => setPaymentEnabled(false));
-    fetch("/api/traction")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { strategiesCreated?: number } | null) => setPlansBuilt(typeof data?.strategiesCreated === "number" ? data.strategiesCreated : null))
-      .catch(() => setPlansBuilt(null));
+    void getJson<{ paymentEnabled?: boolean }>("/api/config").then((data) => setPaymentEnabled(Boolean(data?.paymentEnabled)));
+    void getJson<{ strategiesCreated?: number }>("/api/traction").then((data) => setPlansBuilt(typeof data?.strategiesCreated === "number" ? data.strategiesCreated : null));
+    void getJson<LiveScan>("/api/trends").then((data) => setScan(data?.items?.length ? data : null));
   }, []);
+
+  // Real scan rows when the team or YouTube has scanned a niche; clearly-labelled sample rows otherwise.
+  const rows = scan ? scan.items.slice(0, 5).map((item) => ({ format: item.format, note: [item.creator, item.note].filter(Boolean).join(" · "), score: String(item.score), move: item.move, url: item.url })) : trending.map((row) => ({ ...row, url: "" }));
+  const scanLabel = scan ? `${scan.niche} · ${scan.items[0].source === "hand_run" ? "hand-run scan" : "YouTube scan"}, ${new Date(Math.max(...scan.items.map((item) => item.observedAt))).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Fashion · sample";
 
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,7 +71,7 @@ export default function HomePage() {
   return <div className={styles.page}>
     <header className={styles.masthead}>
       <div className={styles.rail}>
-        <span>The weekly plan for growing on Instagram</span>
+        <span>Your plan for growing on Instagram</span>
         <nav aria-label="Main navigation"><a href="#plan">The plan</a><a href="#proof">Proof</a><a href="#pricing">Pricing</a><a href="/growth">Sign in</a></nav>
       </div>
       <a className={styles.brand} href="/" aria-label="Sendwise home">sendwise<span>.</span></a>
@@ -78,7 +82,7 @@ export default function HomePage() {
         <h1 id="home-title">Make content <em>that pays.</em></h1>
         <div className={styles.columns}>
           <div className={styles.lead}>
-            <p className={styles.standfirst}>Every week you get what&apos;s blowing up in your niche, exactly what to film, the caption, and when to post it. Then we track every post, so you can see what&apos;s working instead of guessing.</p>
+            <p className={styles.standfirst}>Tell us your niche and get three posts built from what&apos;s working in it right now: the shots to film, the sound, the caption and when to post. Then log your results, so you can see what&apos;s working instead of guessing.</p>
             <form className={styles.startForm} onSubmit={start}>
               <label htmlFor="niche">Your niche</label>
               <div>
@@ -90,17 +94,17 @@ export default function HomePage() {
           </div>
 
           <figure className={styles.listings}>
-            <figcaption><strong>Trending this week</strong><span>Fashion · sample</span></figcaption>
+            <figcaption><strong>What&apos;s working now</strong><span>{scanLabel}</span></figcaption>
             <table>
               <thead><tr><th scope="col">Format</th><th scope="col">vs usual views</th></tr></thead>
               <tbody>
-                {trending.map((row) => <tr key={row.format} className={styles[row.move]}>
-                  <th scope="row">{row.format}<small>{row.note}</small></th>
+                {rows.map((row) => <tr key={row.url || row.format} className={styles[row.move]}>
+                  <th scope="row">{row.url ? <a href={row.url} target="_blank" rel="noreferrer">{row.format}</a> : row.format}<small>{row.note}</small></th>
                   <td><Arrow move={row.move} />{row.score}×</td>
                 </tr>)}
               </tbody>
             </table>
-            <p className={styles.fine}>Sample data. 4.1× means those posts got four times the views their creator normally gets.</p>
+            <p className={styles.fine}>{scan ? "Real posts. Each score is that post's views divided by its creator's usual views." : "Sample data. 4.1× means those posts got four times the views their creator normally gets."}</p>
           </figure>
         </div>
       </section>
@@ -108,7 +112,7 @@ export default function HomePage() {
       <section id="plan" className={styles.plan} aria-labelledby="plan-title">
         <div className={styles.planIntro}>
           <h2 id="plan-title">Your plan, down to the shot.</h2>
-          <p>Three of these every week, built from what&apos;s working in your niche right now. Film it on your phone in ten minutes. Our Reel maker can cut it for you.</p>
+          <p>You get three of these, built from the formats rising in your niche. Film it on your phone. Our Reel maker can cut it for you. Post it, log the numbers, and ask for the next three.</p>
         </div>
         <article className={styles.brief} aria-label="Sample brief">
           <header><span>Post 1 of 3</span><span>Sample brief</span></header>
@@ -126,9 +130,9 @@ export default function HomePage() {
       <section id="proof" className={styles.proof} aria-labelledby="proof-title">
         <h2 id="proof-title">Proof, not vibes.</h2>
         <div className={styles.proofGrid}>
-          <p><strong>Your own baseline.</strong> We work out your normal views from your recent posts, so every result is measured against you, not against a celebrity.</p>
+          <p><strong>Your own baseline.</strong> Add your last few posts and their views. Every new post is measured against your normal, not against a celebrity.</p>
           <p><strong>Every post scored.</strong> Each post gets a score like 2.3× your usual, logged with the date. Good weeks and bad weeks both stay on the record.</p>
-          <p><strong>Results in public.</strong> Posts made with Sendwise go on <a href="/leaderboard">the results board</a> with their views and where the number came from.</p>
+          <p><strong>Results in public.</strong> Reels made with Sendwise can go on <a href="/leaderboard">the results board</a>, with their views and where the number came from.</p>
         </div>
         <p className={styles.formula} aria-label="post views divided by your usual views">
           <span>post views</span><span className={styles.op}>÷</span><span>your usual views</span>
@@ -139,7 +143,7 @@ export default function HomePage() {
       <section id="pricing" className={styles.pricing} aria-labelledby="pricing-title">
         <div className={styles.ad}>
           <h2 id="pricing-title">£2 for your first week.</h2>
-          <p>Then £20 a month for the weekly trend scan, three new briefs and your results page. Cancel any time.</p>
+          <p>Then £20 a month for fresh trend scans in your niche, new briefs whenever you post, and your results page. Cancel any time.</p>
           <a href={paymentEnabled ? "/api/checkout" : "/growth?mode=grow"}>{paymentEnabled ? "Start my £2 week" : "Build my free plan"}</a>
         </div>
         <div className={styles.paths}>
@@ -149,7 +153,7 @@ export default function HomePage() {
       </section>
 
       <section className={styles.subscribe} aria-labelledby="subscribe-title">
-        <h2 id="subscribe-title">Trend scans in your inbox.</h2>
+        <h2 id="subscribe-title">Hear when your niche gets scanned.</h2>
         {joined ? <p className={styles.success} role="status">You&apos;re on the list. First scan soon.</p> : <form onSubmit={join}>
           <label htmlFor="waitlist-email" className={styles.srOnly}>Email address</label>
           <div><input id="waitlist-email" type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder="you@example.com" required value={email} onChange={(event) => setEmail(event.target.value)} /><button disabled={busy}>{busy ? "Subscribing…" : "Subscribe"}</button></div>

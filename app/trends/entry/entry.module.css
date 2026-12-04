@@ -1,0 +1,24 @@
+.page { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 80px; color: #151012; font-family: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif; }
+:global(body):has(.page) { background: #f7efe9; }
+.brand { font-family: "Bodoni Moda", Didot, Georgia, serif; font-weight: 800; font-size: 32px; letter-spacing: -0.035em; }
+.brand span { color: #b3123d; }
+.page h1 { margin: 28px 0 10px; font-family: "Bodoni Moda", Didot, Georgia, serif; font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.03em; line-height: 1.05; }
+.lede { max-width: 68ch; margin: 0 0 26px; color: #4d4247; font-size: 16px; line-height: 1.55; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.page label { display: block; margin-bottom: 16px; font-size: 14px; font-weight: 700; }
+.page input, .page textarea { display: block; width: 100%; margin-top: 7px; padding: 12px 14px; border: 1px solid #dcc8c0; border-radius: 12px; background: #fffaf7; color: #151012; font: 500 15px "Hanken Grotesk", sans-serif; outline: none; }
+.page textarea { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; line-height: 1.5; resize: vertical; }
+.page input:focus, .page textarea:focus { border-color: #151012; box-shadow: 0 0 0 3px #f2b8c6; }
+.errors { margin: 0 0 16px; padding: 12px 14px 12px 32px; border: 1px solid #b3123d; border-radius: 12px; color: #b3123d; font-size: 14px; }
+.table { width: 100%; margin-bottom: 18px; border-collapse: collapse; background: #fffaf7; border: 1px solid #dcc8c0; }
+.table th, .table td { padding: 10px 14px; border-bottom: 1px solid #efe0d8; text-align: left; font-size: 14px; }
+.table thead th { font-size: 12px; color: #4d4247; }
+.table td { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.table small { display: block; color: #6b6166; font-weight: 400; }
+.table tr[data-move="up"] td:last-child { color: #b3123d; font-weight: 600; }
+.page button { min-height: 50px; padding: 0 26px; border: 0; border-radius: 999px; background: #151012; color: #f7efe9; font: 800 15px "Hanken Grotesk", sans-serif; cursor: pointer; }
+.page button:hover:not(:disabled) { background: #b3123d; }
+.page button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ok { margin-top: 14px; color: #0c6a3c; font-weight: 700; }
+.error { margin-top: 14px; color: #b3123d; font-weight: 700; }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; } }

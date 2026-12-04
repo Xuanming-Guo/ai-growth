@@ -53,6 +53,10 @@ const briefSchema = z.object({
   caption: z.string().trim().min(10).max(500),
   callToAction: short,
   distribution: short,
+  // Added Dec 2026; optional so older saved plans still parse.
+  shots: z.array(short).length(3).optional(),
+  sound: short.optional(),
+  basedOn: z.string().trim().max(200).optional(),
 });
 const weekDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 const weeklySlotSchema = z.object({
@@ -80,7 +84,7 @@ export type StrategyOutput = z.infer<typeof strategyOutputSchema>;
 const outputCaps: Record<string, number> = {
   accountPromise: 220, bio: 180, positioning: 300,
   name: 160, angle: 160, title: 160, format: 160, hook: 160, talkingPoints: 160,
-  caption: 500, callToAction: 160, distribution: 160,
+  caption: 500, callToAction: 160, distribution: 160, shots: 160, sound: 160, basedOn: 200,
   action: 160, growthHypothesis: 350, nextTest: 350,
   suggestion: 160, reason: 160, marketObservation: 350,
   summary: 350, whatWorks: 350, biggestGap: 350, observation: 220, nextVersion: 350, limitation: 250,
@@ -104,10 +108,13 @@ export function compactStrategyOutput(value: unknown, field = ""): unknown {
 const text = { type: "string" };
 const object = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 const array = (item: unknown) => ({ type: "array", items: item });
+/** Shared prompt rules for the brief fields that turn a plan into something filmable. */
+export const briefFieldRules = "Each brief also needs: shots = exactly 3 filmable shots in order, saying what is on screen (under 140 characters each); sound = the kind of audio to use, such as a trending track with a beat drop on the first cut or a voiceover, never a specific song you cannot verify; basedOn = when trendScan.items exist, the scanned format this brief copies with its score, for example 'Get ready with me, 4.1x its creator's usual views', otherwise an empty string. When trendScan has items with move=up, base at least two briefs on them and avoid move=down formats. trendScan rows are real posts scored as views divided by that creator's median views: hand_run rows were entered by the Sendwise team, youtube_api rows come from the YouTube Data API. Do not invent scan rows or scores.";
+
 export const strategyAiSchema = object({
   accountPromise: text, bio: text, positioning: text,
   themes: array(object({ name: text, angle: text })),
-  briefs: array(object({ title: text, format: text, hook: text, talkingPoints: array(text), caption: text, callToAction: text, distribution: text })),
+  briefs: array(object({ title: text, format: text, hook: text, talkingPoints: array(text), caption: text, callToAction: text, distribution: text, shots: array(text), sound: text, basedOn: text })),
   checklist: array(object({ day: { type: "integer" }, action: text })),
   growthHypothesis: text, nextTest: text,
   timing: object({ suggestion: text, reason: text }), marketObservation: text,
@@ -143,9 +150,9 @@ export function starterStrategy(input: StrategyInput): StrategyOutput {
     ? `You supplied ${input.pastPosts.length} past post${input.pastPosts.length === 1 ? "" : "s"}${reported.length ? ` (${reported.join(", ")})` : ""}. These counts are self-reported and post ages are unknown, so they do not show which creative choice caused reach.`
     : "No past post results were supplied yet. Start with one brief and collect a dated reading before drawing a growth conclusion.";
   const briefs: StrategyOutput["briefs"] = [
-    { title: `The first thing I learned about ${topic}`, format: "Short talking-head video", hook: `I wish I knew this before I started ${topic}.`, talkingPoints: ["Show the problem in one concrete example.", "Explain the one step you changed.", "Show or describe the result honestly."], caption: `One useful lesson from my experience with ${topic}. What would you add?`, callToAction: "Ask viewers what they have tried.", distribution: "Send it to one relevant community where sharing is welcome." },
-    { title: `A useful mistake in ${topic}`, format: "Demonstration or screen recording", hook: `This common ${topic} mistake cost me time.`, talkingPoints: ["Show the mistake or a representative example.", "Demonstrate the better approach.", "Explain who this advice is for."], caption: `A practical correction for people working on ${topic}. Save this if it helps.`, callToAction: "Invite a question for a follow-up.", distribution: "Reply to every relevant comment with a useful answer." },
-    { title: `A simple starting point for ${audience}`, format: "Step-by-step short video", hook: `If you're starting ${topic}, try this first.`, talkingPoints: ["Name the starting point.", "Show the smallest possible action.", "Explain what to look for next."], caption: `A small first step for ${audience} interested in ${topic}.`, callToAction: "Ask viewers to share their first step.", distribution: "Share with one person who matches the audience, without mass messaging." },
+    { title: `The first thing I learned about ${topic}`, format: "Short talking-head video", hook: `I wish I knew this before I started ${topic}.`, talkingPoints: ["Show the problem in one concrete example.", "Explain the one step you changed.", "Show or describe the result honestly."], caption: `One useful lesson from my experience with ${topic}. What would you add?`, callToAction: "Ask viewers what they have tried.", distribution: "Send it to one relevant community where sharing is welcome.", shots: ["Face to camera, say the hook in the first second.", "Show the one thing you changed, close up.", "Show the result, then point at the caption."], sound: "Your own voice; add a quiet trending track under it in Instagram.", basedOn: "" },
+    { title: `A useful mistake in ${topic}`, format: "Demonstration or screen recording", hook: `This common ${topic} mistake cost me time.`, talkingPoints: ["Show the mistake or a representative example.", "Demonstrate the better approach.", "Explain who this advice is for."], caption: `A practical correction for people working on ${topic}. Save this if it helps.`, callToAction: "Invite a question for a follow-up.", distribution: "Reply to every relevant comment with a useful answer.", shots: ["The mistake, shown in one quick clip.", "The better way, same angle and lighting.", "Side by side, then the takeaway on screen."], sound: "A trending track with a clear beat to cut the before and after on.", basedOn: "" },
+    { title: `A simple starting point for ${audience}`, format: "Step-by-step short video", hook: `If you're starting ${topic}, try this first.`, talkingPoints: ["Name the starting point.", "Show the smallest possible action.", "Explain what to look for next."], caption: `A small first step for ${audience} interested in ${topic}.`, callToAction: "Ask viewers to share their first step.", distribution: "Share with one person who matches the audience, without mass messaging.", shots: ["Name the starting point on screen.", "Do the smallest first action on camera.", "Show what to look for next, then end on your face."], sound: "Calm trending audio; keep the text on screen readable.", basedOn: "" },
   ];
   return {
     accountPromise: `Practical, honest ${topic} ideas for ${audience}.`,

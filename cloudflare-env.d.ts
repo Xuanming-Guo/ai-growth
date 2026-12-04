@@ -11,5 +11,6 @@ declare namespace Cloudflare {
     INSTAGRAM_APP_SECRET?: string;
     INSTAGRAM_REDIRECT_URI?: string;
     YOUTUBE_API_KEY?: string;
+    SCAN_ADMIN_TOKEN?: string;
   }
 }

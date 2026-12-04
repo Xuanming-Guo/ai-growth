@@ -25,6 +25,8 @@ export function writeLimits(request: Request): Limit[] {
     // A generous IP cap leaves room for attendees sharing venue Wi-Fi.
     limits.push({ scope: "waitlist-hour", max: 120, windowMs: hour });
   }
+  // Token-guarded scan entry: a low cap keeps token guessing pointless.
+  if (request.method === "POST" && pathname === "/api/trends") limits.push({ scope: "trend-entry", max: 20, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/strategy/plans") limits.push({ scope: "strategy-create", max: 30, windowMs: hour });
   if (request.method === "POST" && /^\/api\/strategy\/plans\/[^/]+\/videos$/.test(pathname)) limits.push({ scope: "strategy-video", max: 12, windowMs: hour });
   return limits;

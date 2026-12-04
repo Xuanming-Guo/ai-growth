@@ -192,3 +192,18 @@ export const strategyResearchCache = sqliteTable("strategy_research_cache", {
   resultsJson: text("results_json").notNull(),
   fetchedAt: integer("fetched_at").notNull(),
 });
+
+// One row per scanned post. score = views / creatorMedianViews, so a post is judged against its own creator's normal reach.
+export const trendItems = sqliteTable("trend_items", {
+  id: text("id").primaryKey(),
+  niche: text("niche").notNull(),
+  platform: text("platform").notNull(),
+  url: text("url").notNull(),
+  format: text("format").notNull(),
+  note: text("note").notNull(),
+  creator: text("creator").notNull(),
+  views: integer("views").notNull(),
+  creatorMedianViews: integer("creator_median_views").notNull(),
+  source: text("source").notNull(),
+  observedAt: integer("observed_at").notNull(),
+}, (table) => [index("trend_items_niche_time_idx").on(table.niche, table.observedAt), uniqueIndex("trend_items_niche_url_unique").on(table.niche, table.url)]);

@@ -148,6 +148,13 @@
       "when": 1796319027909,
       "tag": "0020_cool_outlaw_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796401690095,
+      "tag": "0021_loud_infant_terrible",
+      "breakpoints": true
     }
   ]
 }

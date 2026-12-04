@@ -83,3 +83,11 @@ Meta grants Standard Access for professional accounts the app owns or manages an
 - For revenue, count only successful payments visible in Stripe. A configured Payment Link and a click are not a sale.
 
 See [PLAN.md](PLAN.md) for the event plan, product decisions, failure modes, and next integrations. Legacy duel routes remain reachable for earlier tests; they are not part of the current home workflow.
+
+## Trend scan
+
+Scored posts live in `trend_items` (migration `0021`). Each post's score is its views divided by its creator's median views, so a small account's breakout counts and a celebrity's normal post doesn't. `GET /api/trends?niche=` or `?topic=` returns the scan; the homepage shows the latest scanned niche and new plans feed matching rows into the briefs (`basedOn`, `shots`, `sound`).
+
+- **Hand-run scan:** open `/trends/entry`, paste rows (`link, format, views, creator's usual views, creator, note`), and save. Needs the `SCAN_ADMIN_TOKEN` secret (16+ characters) set in Sites; the page asks for it.
+- **YouTube Shorts scan:** set `YOUTUBE_API_KEY`. The first request for a niche each day searches last week's most-viewed Shorts and scores each against its channel's last 10 uploads (about 100 + 3 per channel quota units), capped at 30 scans a day.
+
