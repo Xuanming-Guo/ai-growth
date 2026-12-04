@@ -36,5 +36,14 @@ export async function publicCampaign(campaign: Campaign) {
   const earned = allocateEarnings(entries, campaign.ratePence, campaign.budgetPence);
   const spent = [...earned.values()].reduce((sum, value) => sum + value, 0);
   const { contactEmail: _email, ...rest } = campaign;
-  return { ...rest, entries: entries.length, budgetLeftPence: Math.max(0, campaign.budgetPence - spent) };
+  // Public leaderboard: the competition creators see before they apply.
+  const leaderboard = entries.filter((entry) => entry.views !== null).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 10)
+    .map((entry) => ({ handle: entry.handle, views: entry.views || 0, earnedPence: earned.get(entry.id) || 0, verified: entry.viewsSource === "instagram_public" }));
+  return { ...rest, entries: entries.length, budgetLeftPence: Math.max(0, campaign.budgetPence - spent), leaderboard };
+}
+
+export type Application = { id: string; accountId: string; handle: string; status: "applied" | "approved" | "passed"; createdAt: number };
+
+export async function applicationFor(campaignId: string, accountId: string): Promise<Application | null> {
+  return database().prepare("SELECT id, account_id AS accountId, handle, status, created_at AS createdAt FROM campaign_applications WHERE campaign_id = ? AND account_id = ?").bind(campaignId, accountId).first<Application>();
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import styles from "../../../onboard.module.css";
+import SwipeDeck, { type Applicant } from "./SwipeDeck";
 
 type Entry = { id: string; handle: string; postUrl: string; views: number | null; viewsSource: string; owedPence: number };
 type Report = { campaign: { business: string; code: string; ratePence: number; budgetPence: number; offer: string }; entries: Entry[]; totals: { posts: number; views: number; owedPence: number; redemptions: number } };
@@ -13,6 +14,7 @@ export default function CampaignReport() {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [deck, setDeck] = useState<{ waiting: Applicant[]; approved: number; passed: number } | null>(null);
   const id = typeof window === "undefined" ? "" : window.location.pathname.split("/")[2] || "";
   const key = typeof window === "undefined" ? "" : window.location.hash.slice(1);
 
@@ -20,7 +22,15 @@ export default function CampaignReport() {
     const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/report`, { headers: { "x-owner-key": key } });
     const data = await response.json().catch(() => ({})) as Report & { error?: string };
     if (response.ok) setReport(data); else setError(data.error || "Couldn't load the report.");
+    const applicants = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants`, { headers: { "x-owner-key": key } });
+    if (applicants.ok) setDeck(await applicants.json() as { waiting: Applicant[]; approved: number; passed: number });
   }, [id, key]);
+
+  async function decide(appId: string, decision: "approved" | "passed") {
+    const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants/${appId}`, { method: "POST", headers: { "content-type": "application/json", "x-owner-key": key }, body: JSON.stringify({ decision }) });
+    if (!response.ok) { setError("Couldn't save that. Try again."); return; }
+    setDeck((current) => current && { waiting: current.waiting.filter((item) => item.id !== appId), approved: current.approved + (decision === "approved" ? 1 : 0), passed: current.passed + (decision === "passed" ? 1 : 0) });
+  }
   useEffect(() => { void load(); }, [load]);
 
   async function act(path: "redeem" | "verify") {
@@ -44,6 +54,10 @@ export default function CampaignReport() {
           <div><strong>{report.totals.redemptions}</strong><span>came in with {report.campaign.code}</span></div>
           <div><strong>{pounds(report.totals.owedPence)}</strong><span>owed of {pounds(report.campaign.budgetPence)}</span></div>
         </div>
+        {deck && <div className={styles.pick}>
+          <h2 className={styles.subhead}>Pick your creators <small>{deck.approved} approved · {deck.passed} passed</small></h2>
+          <SwipeDeck applicants={deck.waiting} onDecide={decide} />
+        </div>}
         <div className={styles.actions}>
           <button className={styles.primary} disabled={busy !== ""} onClick={() => void act("redeem")}>{busy === "redeem" ? "Adding…" : `+1 customer showed ${report.campaign.code}`}</button>
           <button className={styles.secondary} disabled={busy !== ""} onClick={() => void act("verify")}>{busy === "verify" ? "Checking views…" : "Check views now"}</button>

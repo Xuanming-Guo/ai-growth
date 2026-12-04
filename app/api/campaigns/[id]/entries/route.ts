@@ -1,6 +1,6 @@
 import { getAccount } from "@/lib/auth";
 import { instagramShortcode } from "@/lib/campaign";
-import { campaignById, publicCampaign } from "@/lib/campaign-data";
+import { applicationFor, campaignById, publicCampaign } from "@/lib/campaign-data";
 import { cleanHandle } from "@/lib/reel-trends";
 import { apiJson, database, sameOrigin } from "@/lib/server";
 
@@ -11,6 +11,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!account) return apiJson({ error: "Create a free account to join." }, 401);
   const campaign = await campaignById((await context.params).id);
   if (!campaign) return apiJson({ error: "Campaign not found." }, 404);
+  if ((await applicationFor(campaign.id, account.id))?.status !== "approved") return apiJson({ error: "Wait until the business approves you, then post." }, 403);
   if ((await publicCampaign(campaign)).budgetLeftPence <= 0) return apiJson({ error: "This campaign's budget has run out." }, 409);
   const body = await request.json().catch(() => null) as { handle?: unknown; postUrl?: unknown; views?: unknown } | null;
   const handle = typeof body?.handle === "string" ? cleanHandle(body.handle) : null;

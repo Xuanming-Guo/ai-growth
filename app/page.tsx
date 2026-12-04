@@ -33,10 +33,12 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
+  const [board, setBoard] = useState<{ topEarners: Array<{ handle: string; earnedPence: number }>; topBreakouts: Array<{ handle: string; score: number }> } | null>(null);
   const [openCampaigns, setOpenCampaigns] = useState<Array<{ id: string; business: string; area: string; ratePence: number; budgetLeftPence: number }>>([]);
 
   useEffect(() => {
     void fetch("/api/auth/me").then((response) => response.ok ? response.json() as Promise<{ account?: Account | null }> : null).then((data: { account?: Account | null } | null) => setAccount(data?.account || null)).catch(() => {});
+    void fetch("/api/creators/leaderboard").then((response) => response.ok ? response.json() as Promise<NonNullable<typeof board>> : null).then(setBoard).catch(() => {});
     void fetch("/api/campaigns").then((response) => response.ok ? response.json() as Promise<{ campaigns: typeof openCampaigns }> : null).then((data) => setOpenCampaigns(data?.campaigns || [])).catch(() => {});
   }, []);
 
@@ -85,6 +87,12 @@ export default function Home() {
           <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Checking…" : "See my worth"}</button></div>
         </form>
         <p className={styles.small}>Free. We only read public numbers. Nothing is posted to your account.</p>
+        {board && (board.topEarners.length > 0 || board.topBreakouts.length > 0) && <div className={styles.board}>
+          {board.topEarners.length > 0 && <><h2 className={styles.subhead}>Top earners this month</h2>
+          <ol>{board.topEarners.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>from local campaigns</em><b>£{(row.earnedPence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}</b></li>)}</ol></>}
+          {board.topBreakouts.length > 0 && <><h2 className={styles.subhead}>Biggest breakouts this week</h2>
+          <ol>{board.topBreakouts.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>best post vs usual</em><b>{row.score}×</b></li>)}</ol></>}
+        </div>}
       </section>}
 
       {step === "views" && <section className={styles.screen}>
@@ -120,7 +128,7 @@ export default function Home() {
         </div>
         {openCampaigns.length > 0 && <div className={styles.followUp}>
           <h2>Paid local campaigns</h2>
-          {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}`}>{campaign.business}, {campaign.area}</a>: £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} left</p>)}
+          {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}?proof=${card.id}`}>{campaign.business}, {campaign.area}</a>: £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} left</p>)}
         </div>}
       </section>}
 

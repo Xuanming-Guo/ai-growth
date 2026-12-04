@@ -20,6 +20,7 @@ export async function POST(request: Request) {
   const proof = typeof body?.proofId === "string" && /^[0-9a-f-]{36}$/.test(body.proofId) ? await proofById(body.proofId) : null;
   if (!proof || brand.length < 2) return apiJson({ error: "Pick a brand and make your proof card first." }, 400);
 
+  await database().prepare("UPDATE proof_cards SET account_id = ? WHERE id = ? AND account_id IS NULL").bind(account.id, proof.id).run();
   let pitch = templatePitch(proof.handle, brand, proof, proof.bestHook, why, mode, offer), source = "template";
   const reservation = env.ANTHROPIC_API_KEY?.trim() ? await reserveAi(account.id, "brand_pitch") : null;
   if (reservation) {

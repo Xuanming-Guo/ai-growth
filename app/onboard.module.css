@@ -98,3 +98,23 @@
 .table td small { display: block; font-family: var(--sans); font-size: 12px; color: var(--soft); }
 .table a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr; } .twoUp { grid-template-columns: 1fr; } }
+.subhead { margin: 26px 0 10px; font-family: var(--serif); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.subhead small { margin-left: 8px; font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--soft); letter-spacing: 0; }
+.pick { margin: 8px 0 22px; }
+.deck { position: relative; user-select: none; }
+.deck .card { margin-bottom: 14px; }
+.stamp { position: absolute; top: 22px; right: 22px; padding: 6px 12px; border: 2px solid transparent; border-radius: 10px; font: 800 14px var(--sans); text-transform: uppercase; letter-spacing: 0.1em; opacity: 0; transition: opacity 0.15s; }
+.stamp[data-side="yes"] { opacity: 1; color: #7ee0a6; border-color: #7ee0a6; }
+.stamp[data-side="no"] { opacity: 1; color: #ff8aa6; border-color: #ff8aa6; }
+.swipeButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.swipeButtons button { min-height: 54px; border-radius: 999px; font: 800 16px var(--sans); cursor: pointer; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); }
+.swipeButtons button:last-child { background: var(--ink); color: var(--paper); }
+.swipeButtons button:last-child:hover { background: var(--hot); border-color: var(--hot); }
+.board { margin-top: 30px; }
+.board ol { margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--ink); }
+.board li { display: grid; grid-template-columns: 28px 1fr auto auto; gap: 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.board li span { font: 600 14px var(--mono); color: var(--soft); }
+.board li:first-child span { color: var(--hot); }
+.board li strong { font-weight: 800; }
+.board li em { font-style: normal; font: 500 13px var(--mono); color: var(--soft); }
+.board li b { font: 700 15px var(--mono); }

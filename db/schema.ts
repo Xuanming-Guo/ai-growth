@@ -273,3 +273,15 @@ export const campaignEntries = sqliteTable("campaign_entries", {
   checkedAt: integer("checked_at"),
   createdAt: integer("created_at").notNull(),
 }, (table) => [uniqueIndex("campaign_entries_post_unique").on(table.campaignId, table.postUrl), index("campaign_entries_campaign_idx").on(table.campaignId, table.createdAt)]);
+
+// Creators apply with their proof card; the business swipes to approve or pass. Only approved creators submit posts.
+export const campaignApplications = sqliteTable("campaign_applications", {
+  id: text("id").primaryKey(),
+  campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  proofId: text("proof_id").notNull().references(() => proofCards.id, { onDelete: "cascade" }),
+  handle: text("handle").notNull(),
+  status: text("status").notNull(),
+  createdAt: integer("created_at").notNull(),
+  decidedAt: integer("decided_at"),
+}, (table) => [uniqueIndex("campaign_applications_unique").on(table.campaignId, table.accountId), index("campaign_applications_status_idx").on(table.campaignId, table.status)]);

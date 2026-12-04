@@ -1,6 +1,6 @@
 # Sendwise: the pitch
 
-**Local businesses pay local creators for real results, not free meals.**
+**Making money from social media should be fun and easy. Sendwise makes local businesses pay local creators for real results, not free meals.**
 
 ## The problem
 
@@ -34,7 +34,9 @@ Threads were found through search snippets; Reddit blocked full-page reads, so t
 1. **Creators prove their reach.** Paste your @ and get a proof card: your usual views, your best breakout, real engagement, and a fair price per post (UK paid-social range £5–15 per 1,000 views, [Awin](https://www.awin.com/gb/sector-insights/uk-influencer-marketing-cost)).
 2. **A business sets a campaign in two minutes.** What to post, an offer for viewers with a till code, a rate per 1,000 views, a budget cap. One link to share.
 3. **Creators join, post and paste the link.** Views are read from public data.
-4. **The business sees one report.** Posts, verified views, what it owes each creator, and how many customers showed the code at the till. It pays creators directly; Sendwise never holds the money.
+4. **The business swipes to pick creators.** Applicants arrive as proof cards; right to approve, left to pass. Only approved creators post, so the café never gets another blind free-meal DM.
+5. **Creators compete.** Every campaign has a public leaderboard (views and money earned), and the homepage shows the month's top earners and the week's biggest breakouts.
+6. **The business sees one report.** Posts, verified views, what it owes each creator, and how many customers showed the code at the till. It pays creators directly; Sendwise never holds the money.
 
 That is the "pay once the influence has worked" deal the threads ask for, made cheap enough for a café.
 
