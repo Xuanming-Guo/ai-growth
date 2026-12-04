@@ -34,7 +34,7 @@ export default function AuthForm({ onAuthenticated, initialMode = "register" }: 
     <form onSubmit={(event) => void submit(event)}>
       {mode === "register" && <><label htmlFor="auth-name">Your name</label><input id="auth-name" name="name" autoComplete="name" maxLength={60} required value={name} onChange={(event) => setName(event.target.value)} /></>}
       <label htmlFor="auth-email">Email</label><input id="auth-email" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
-      <label htmlFor="auth-password">Password</label><input id="auth-password" name="password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} minLength={mode === "register" ? 12 : undefined} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} />
+      <label htmlFor="auth-password">Password</label><input id="auth-password" name="password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} minLength={mode === "register" ? 8 : undefined} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} />
       {mode === "register" && <p className="studio-footnote">At least 8 characters. Save it somewhere: there is no email reset yet.</p>}
       {error && <p className="studio-error" role="alert">{error}</p>}
       <button className="studio-secondary" disabled={busy} type="submit">{busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}</button>
