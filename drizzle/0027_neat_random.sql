@@ -1,0 +1,1 @@
+ALTER TABLE `pilot_interest` ADD `social_profile` text;

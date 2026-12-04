@@ -2,9 +2,9 @@
 
 The public homepage now follows Micky's proof-card flow: a creator enters an Instagram handle and either reads public reel counts (when Apify is configured) or enters recent view counts. They receive a shareable reach card and can sign in to create a brand pitch. A private claim token prevents someone who only has the public card link from using it as their own. Local businesses can submit a campaign at `/local`, review applicants from a private report link, and record posts and code redemptions. Campaigns and budgets are self-submitted; Sendwise does not verify businesses, reserve funds, process payments, or confirm creator earnings.
 
-The previous tools remain available: `/growth` for launch and growth strategies, `/studio` for the Reel maker, and `/waitlist` for email-only early-access updates. See [STRATEGY.md](STRATEGY.md) for the strategy architecture and [START_HERE.md](START_HERE.md) for the original hackathon walkthrough.
+The previous tools remain available: `/growth` for launch and growth strategies, `/studio` for the Reel maker, and `/waitlist` for early-access updates. See [STRATEGY.md](STRATEGY.md) for the strategy architecture and [START_HERE.md](START_HERE.md) for the original hackathon walkthrough.
 
-Waitlist emails are normalized and deduplicated in `pilot_interest`. `POST /api/interest` accepts a small JSON body and is subject to the shared same-origin policy plus a signup-specific limit of 120 attempts per client address per hour. `/api/traction` and `/live` report distinct waitlist emails separately from product activity; the emails are self-entered and unverified. No public endpoint returns the addresses.
+Waitlist emails are normalized and deduplicated in `pilot_interest`. The form also accepts an optional social handle or HTTPS profile link, stored in `social_profile`; an existing signup can fill an empty profile on a later submission. `POST /api/interest` accepts a small JSON body and is subject to the shared same-origin policy plus a signup-specific limit of 120 attempts per client address per hour. `/api/traction` and `/live` report distinct waitlist emails separately from product activity; the emails are self-entered and unverified. No public endpoint returns the addresses or profiles.
 
 ## Optional Reel tool journey
 

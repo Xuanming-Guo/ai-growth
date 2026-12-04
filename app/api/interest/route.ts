@@ -1,7 +1,8 @@
 import { validEmail } from "@/lib/auth";
 import { apiJson, database, sameOrigin } from "@/lib/server";
+import { normalizeWaitlistProfile } from "@/lib/waitlist-profile";
 
-const maxBodyBytes = 512;
+const maxBodyBytes = 1024;
 
 async function limitedJson(request: Request): Promise<unknown> {
   if (!request.body) return null;
@@ -36,10 +37,13 @@ export async function POST(request: Request) {
     if (cause instanceof RangeError) return apiJson({ error: "Request too large." }, 413);
     return apiJson({ error: "Could not read your request. Try again." }, 400);
   }
-  const email = validEmail(body && typeof body === "object" && !Array.isArray(body) ? (body as { email?: unknown }).email : null);
+  const fields = body && typeof body === "object" && !Array.isArray(body) ? body as { email?: unknown; socialProfile?: unknown } : null;
+  const email = validEmail(fields?.email);
   if (!email) return apiJson({ error: "Enter a valid email." }, 400);
+  const socialProfile = normalizeWaitlistProfile(fields?.socialProfile);
+  if (socialProfile === undefined) return apiJson({ error: "Enter a valid social handle or HTTPS profile link." }, 400);
   try {
-    await database().prepare("INSERT OR IGNORE INTO pilot_interest (email, created_at) VALUES (?, ?)").bind(email, Date.now()).run();
+    await database().prepare("INSERT INTO pilot_interest (email, created_at, social_profile) VALUES (?, ?, ?) ON CONFLICT(email) DO UPDATE SET social_profile = COALESCE(pilot_interest.social_profile, excluded.social_profile)").bind(email, Date.now(), socialProfile).run();
   } catch {
     console.warn("Waitlist signup database unavailable.");
     return apiJson({ error: "We couldn't save your email. Please try again soon." }, 503);

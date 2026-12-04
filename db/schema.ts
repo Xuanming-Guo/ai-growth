@@ -38,6 +38,7 @@ export const votes = sqliteTable("votes", {
 export const pilotInterest = sqliteTable("pilot_interest", {
   email: text("email").primaryKey(),
   createdAt: integer("created_at").notNull(),
+  socialProfile: text("social_profile"),
 });
 
 export const coachRequests = sqliteTable("coach_requests", {
