@@ -82,7 +82,8 @@ export default function GrowthPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
-    if (mode === "launch" || mode === "grow") { setInput((current) => ({ ...current, mode })); setStep("audience"); }
+    const topic = (params.get("topic") || "").trim().slice(0, 120);
+    if (mode === "launch" || mode === "grow") { setInput((current) => ({ ...current, mode, topic: topic || current.topic })); setStep("audience"); }
     void json<{ account: Account | null }>("/api/auth/me").then(async ({ account }) => {
       setAccount(account);
       if (account) {
