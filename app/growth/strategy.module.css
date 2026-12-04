@@ -11,3 +11,32 @@
 @media(max-width:850px){.dataGrid{grid-template-columns:1fr}.weekChart{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:650px){.firstSection .sectionHead{display:block}.firstSection .secondary{margin-top:18px}.insightsSection{margin-top:52px}.dataCard,.scheduleCard{padding:21px}.weekChart{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.weekDay{min-height:92px;padding:10px 8px}.weekDay span{font-size:17px}.slotReasons{grid-template-columns:1fr}.scheduleCard .muted{text-align:left}.barHeading{font-size:13px}.barHeading strong{font-size:13px}}
 .researchSources{margin-top:24px;padding:20px;border-radius:10px;background:#f3f8f3;border:1px solid #e1ebe1}.researchSources>strong{font-size:14px;color:#244d37}.researchSources p{font-size:14px;line-height:1.5;color:#496957;margin:9px 0 12px;white-space:pre-wrap}.researchSources div{display:flex;flex-wrap:wrap;gap:8px 16px}.researchSources a{font-size:13px;color:#236349;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+.chartTop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:20px}
+.chartTop h3{margin:0}
+.chartTop>span{font-size:11px;font-weight:800;letter-spacing:.12em;color:#7c9883}
+.barScale{display:flex;justify-content:space-between;margin-top:17px;font-size:11px;color:#78917d}
+.chartLink{display:inline-flex;margin-top:10px;color:#236349;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.dataCard .dataEmpty{min-height:0;max-width:330px;display:block;margin:0;font-size:14px}
+.noDataPanel{display:grid;grid-template-columns:minmax(230px, .75fr) 1.25fr;gap:28px;align-items:center;background:#fff;border:1px solid #d5e2d6;border-radius:16px;padding:24px 28px}
+.noDataNumbers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.noDataNumbers>div{min-height:96px;padding:14px 16px;background:#f1f7f1;border-radius:10px;display:flex;flex-direction:column;justify-content:center}
+.noDataNumbers strong{font-size:32px;line-height:1;letter-spacing:-.05em;color:#285f43}
+.noDataNumbers span{font-size:12px;line-height:1.3;color:#67826e;margin-top:7px}
+.noDataMessage h3{font-size:20px;letter-spacing:-.04em;margin:0 0 6px}
+.noDataMessage p{color:#627b69;font-size:14px;line-height:1.45;margin:0}
+.schedulePlot{border:1px solid #dce8dd;border-radius:12px;overflow:hidden;background:#fff}
+.plotAxis,.plotRow{display:grid;grid-template-columns:54px minmax(0,1fr) 62px;align-items:center;column-gap:12px;padding:0 17px}
+.plotAxis{min-height:43px;border-bottom:1px solid #dce8dd;background:#f4f8f4;color:#79917c;font-size:11px;font-weight:700}
+.plotAxis div{display:flex;justify-content:space-between}
+.plotRow{min-height:48px;border-bottom:1px solid #e9efe9}
+.plotRow:last-child{border-bottom:0}
+.plotRow>strong{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7c9381}
+.plotRowActive>strong,.plotRowActive .plotTime{color:#205b3d;font-weight:800}
+.plotTrack{position:relative;height:22px;border-left:1px solid #dce8dd;border-right:1px solid #dce8dd;background-image:linear-gradient(to right,#dce8dd 1px,transparent 1px);background-size:25% 100%}
+.plotRowActive .plotTrack{background-color:#f3f9f2}
+.plotPoint{position:absolute;top:50%;width:16px;height:16px;border:3px solid #fff;border-radius:50%;background:#e8805b;box-shadow:0 0 0 1px #d16b46,0 2px 7px #275c3825;transform:translate(-50%,-50%)}
+.plotTime{text-align:right;color:#90a295;font-size:13px;font-variant-numeric:tabular-nums}
+.researchSources>strong{display:block}
+.researchSources div{margin-top:10px}
+@media(max-width:650px){.noDataPanel{grid-template-columns:1fr;gap:17px;padding:19px}.noDataNumbers>div{min-height:72px;padding:11px 13px}.noDataNumbers strong{font-size:27px}.plotAxis,.plotRow{grid-template-columns:34px minmax(0,1fr) 44px;column-gap:8px;padding:0 9px}.plotAxis{font-size:9px}.plotRow{min-height:45px}.plotPoint{width:15px;height:15px}.plotTime{font-size:12px}}

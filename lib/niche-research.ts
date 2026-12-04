@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import type { StrategyInput } from "@/lib/strategy";
 import { database } from "@/lib/server";
+import { parseCitedResearch } from "@/lib/niche-research-wire";
 
 type Source = { url: string; title: string };
 export type NicheResearch = {
@@ -17,7 +18,7 @@ export async function nicheWebResearch(input: StrategyInput): Promise<NicheResea
   if (!secret) return empty("not_connected");
   const query = JSON.stringify({ platform: input.platform, topic: input.topic.toLowerCase(), audience: input.audience.toLowerCase() }).slice(0, 300);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(query)));
-  const cacheKey = `web:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  const cacheKey = `web:v2:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
   const db = database();
   const cached = await db.prepare("SELECT results_json AS resultsJson, fetched_at AS fetchedAt FROM strategy_research_cache WHERE query_key = ?").bind(cacheKey).first<{ resultsJson: string; fetchedAt: number }>();
   if (cached && cached.fetchedAt > Date.now() - 86_400_000) return JSON.parse(cached.resultsJson) as NicheResearch;
@@ -51,11 +52,9 @@ export async function nicheWebResearch(input: StrategyInput): Promise<NicheResea
       throw new Error(`Claude web research did not finish (${body.stop_reason || "unknown"}).`);
     }
     if (body?.stop_reason !== "end_turn") return empty("unavailable");
-    const cited = (body.content || []).filter((block) => block.type === "text" && block.text?.trim() && block.citations?.some((citation) => citation.type === "web_search_result_location" && citation.url?.startsWith("https://")));
-    const sources = [...new Map(cited.flatMap((block) => block.citations || []).filter((citation) => citation.type === "web_search_result_location" && citation.url?.startsWith("https://")).map((citation) => [citation.url!, { url: citation.url!, title: (citation.title || citation.url!.replace(/^https:\/\//, "").split("/")[0]).slice(0, 120) }])).values()].slice(0, 4);
-    const note = cited.map((block) => block.text!.trim()).join(" ").slice(0, 900);
-    if (!note || !sources.length) return empty("unavailable");
-    const result: NicheResearch = { status: "available", note, sources };
+    const parsed = parseCitedResearch(body);
+    if (!parsed) return empty("unavailable");
+    const result: NicheResearch = { status: "available", ...parsed };
     await db.prepare("INSERT INTO strategy_research_cache (query_key, results_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT(query_key) DO UPDATE SET results_json = excluded.results_json, fetched_at = excluded.fetched_at")
       .bind(cacheKey, JSON.stringify(result), Date.now()).run();
     return result;
