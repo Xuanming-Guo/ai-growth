@@ -207,3 +207,39 @@ export const trendItems = sqliteTable("trend_items", {
   source: text("source").notNull(),
   observedAt: integer("observed_at").notNull(),
 }, (table) => [index("trend_items_niche_time_idx").on(table.niche, table.observedAt), uniqueIndex("trend_items_niche_url_unique").on(table.niche, table.url)]);
+
+// A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
+export const proofCards = sqliteTable("proof_cards", {
+  id: text("id").primaryKey(),
+  handle: text("handle").notNull(),
+  source: text("source").notNull(),
+  reelsCount: integer("reels_count").notNull(),
+  usualViews: integer("usual_views").notNull(),
+  bestViews: integer("best_views").notNull(),
+  bestUrl: text("best_url").notNull(),
+  bestHook: text("best_hook").notNull(),
+  accountId: text("account_id"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("proof_cards_handle_time_idx").on(table.handle, table.createdAt)]);
+
+export const pitches = sqliteTable("pitches", {
+  id: text("id").primaryKey(),
+  proofId: text("proof_id").notNull().references(() => proofCards.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  brand: text("brand").notNull(),
+  message: text("message").notNull(),
+  followUp: text("follow_up").notNull(),
+  source: text("source").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("pitches_account_time_idx").on(table.accountId, table.createdAt)]);
+
+// Brands that want to run a paid challenge: the letters of intent.
+export const brandInterest = sqliteTable("brand_interest", {
+  id: text("id").primaryKey(),
+  company: text("company").notNull(),
+  email: text("email").notNull(),
+  niche: text("niche").notNull(),
+  budget: text("budget").notNull(),
+  note: text("note").notNull(),
+  createdAt: integer("created_at").notNull(),
+});

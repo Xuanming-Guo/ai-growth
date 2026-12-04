@@ -45,8 +45,17 @@ export async function GET(request: Request) {
     .bind(from, to).first<{ strategyVideoReviews: number; creatorsReviewingVideo: number }>();
   const strategyReturns = await db.prepare("SELECT COUNT(DISTINCT p.account_id) AS creatorsReturningToAct FROM strategy_plans p WHERE p.created_at >= ? AND p.created_at < ? AND (EXISTS (SELECT 1 FROM strategy_actions a WHERE a.plan_id = p.id AND a.completed_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_posts s WHERE s.plan_id = p.id AND s.kind = 'published' AND s.created_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_videos v WHERE v.plan_id = p.id AND v.created_at >= p.created_at + 21600000))")
     .bind(from, to).first<{ creatorsReturningToAct: number }>();
+  // The main funnel: proof cards (distinct handles), creators who wrote a pitch, and brands asking to run a challenge.
+  const funnel = await db.prepare(`SELECT
+    (SELECT COUNT(*) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofCards,
+    (SELECT COUNT(DISTINCT handle) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofHandles,
+    (SELECT COUNT(*) FROM pitches WHERE created_at >= ?1 AND created_at < ?2) AS pitchesWritten,
+    (SELECT COUNT(DISTINCT account_id) FROM pitches WHERE created_at >= ?1 AND created_at < ?2) AS creatorsPitching,
+    (SELECT COUNT(*) FROM brand_interest WHERE created_at >= ?1 AND created_at < ?2 AND email NOT LIKE '%@example.%') AS brandLettersOfIntent`)
+    .bind(from, to).first<{ proofCards: number; proofHandles: number; pitchesWritten: number; creatorsPitching: number; brandLettersOfIntent: number }>();
   return apiJson({
     window: { from: fromInput, to: toInput },
+    ...funnel,
     ...plans,
     ...exports,
     ...firstPlans,

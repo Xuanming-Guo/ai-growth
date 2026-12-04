@@ -15,7 +15,7 @@ export function writeLimits(request: Request): Limit[] {
   if (!pathname.startsWith("/api/") || ["GET", "HEAD", "OPTIONS"].includes(request.method)) return [];
 
   const limits: Limit[] = [{ scope: "write", max: 300, windowMs: minute }];
-  if (["/api/plan", "/api/edit-plan", "/api/coach", "/api/transcribe", "/api/strategy/plans"].includes(pathname) || /^\/api\/projects\/[^/]+\/analyze$/.test(pathname) || /^\/api\/strategy\/plans\/[^/]+\/(revise|videos)$/.test(pathname)) {
+  if (["/api/plan", "/api/edit-plan", "/api/coach", "/api/transcribe", "/api/strategy/plans", "/api/pitch"].includes(pathname) || /^\/api\/projects\/[^/]+\/analyze$/.test(pathname) || /^\/api\/strategy\/plans\/[^/]+\/(revise|videos)$/.test(pathname)) {
     limits.push({ scope: "ai", max: 40, windowMs: minute });
   }
   if (request.method === "POST" && (pathname === "/api/projects" || pathname === "/api/duels" || /^\/api\/duels\/[^/]+\/join$/.test(pathname))) {
@@ -25,6 +25,8 @@ export function writeLimits(request: Request): Limit[] {
     // A generous IP cap leaves room for attendees sharing venue Wi-Fi.
     limits.push({ scope: "waitlist-hour", max: 120, windowMs: hour });
   }
+  if (request.method === "POST" && pathname === "/api/proof") limits.push({ scope: "proof-hour", max: 30, windowMs: hour });
+  if (request.method === "POST" && pathname === "/api/brands") limits.push({ scope: "brand-hour", max: 20, windowMs: hour });
   // Token-guarded scan entry: a low cap keeps token guessing pointless.
   if (request.method === "POST" && pathname.startsWith("/api/trends")) limits.push({ scope: "trend-entry", max: 20, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/strategy/plans") limits.push({ scope: "strategy-create", max: 30, windowMs: hour });
