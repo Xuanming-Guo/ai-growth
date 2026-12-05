@@ -59,9 +59,10 @@ export function parseTikTokList(value: unknown): { posts: EdgeTikTokPost[]; hasM
   return { posts, hasMore, cursor };
 }
 
-/** A recent public listing, not a For You feed or complete account history. */
+/** A bounded public listing; complete only when TikTok explicitly reaches its end. */
 export async function scanTikTokAtEdge(handle: string): Promise<EdgeTikTokScan> {
   if (!/^[a-zA-Z0-9._]{2,24}$/.test(handle)) throw new Error("Invalid TikTok handle");
+  const deadline = Date.now() + 25_000;
   const profile = await fetch(`https://www.tiktok.com/@${handle}`, {
     headers: { "user-agent": userAgent, accept: "text/html,application/xhtml+xml", "accept-language": "en-GB,en;q=0.9" },
     redirect: "manual", signal: AbortSignal.timeout(6_000),
@@ -70,7 +71,7 @@ export async function scanTikTokAtEdge(handle: string): Promise<EdgeTikTokScan> 
   if (!uid) throw new Error("TikTok profile listing unavailable");
   const posts = new Map<string, EdgeTikTokPost>();
   let cursor = Date.now(), listingFinished = false;
-  for (let page = 0; page < 2; page++) {
+  for (let page = 0; page < 8 && Date.now() < deadline; page++) {
     const query = new URLSearchParams({
       aid: "1988", app_name: "tiktok_web", browser_language: "en-US", browser_name: "Mozilla", browser_platform: "Win32",
       count: "15", cursor: String(cursor), device_id: String(7250000000000000000 + Math.floor(Math.random() * 1_000_000_000)),
@@ -79,13 +80,14 @@ export async function scanTikTokAtEdge(handle: string): Promise<EdgeTikTokScan> 
     try {
       const response = await fetch(`https://www.tiktok.com/api/creator/item_list/?${query}`, {
         headers: { "user-agent": userAgent, accept: "application/json", referer: `https://www.tiktok.com/@${handle}` },
-        redirect: "manual", signal: AbortSignal.timeout(6_000),
+        redirect: "manual", signal: AbortSignal.timeout(Math.max(1, Math.min(6_000, deadline - Date.now()))),
       });
       if (!(response.headers.get("content-type") || "").includes("json")) throw new Error("TikTok listing is not JSON");
       const pageData = parseTikTokList(JSON.parse(await boundedBody(response, 500_000)));
+      const previousCount = posts.size;
       for (const post of pageData.posts) posts.set(post.videoId, post);
       if (!pageData.hasMore) { listingFinished = true; break; }
-      if (!pageData.cursor || pageData.cursor === cursor || pageData.posts.length === 0) break;
+      if (!pageData.cursor || pageData.cursor === cursor || posts.size === previousCount) break;
       cursor = pageData.cursor;
     } catch (cause) {
       if (posts.size === 0) throw cause;

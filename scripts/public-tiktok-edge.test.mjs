@@ -23,21 +23,44 @@ test("extracts only the expected profile identity and bounded post metrics", () 
   assert.throws(() => parseTikTokList({ statusCode: 1, itemList: [] }), /unavailable/);
 });
 
-test("scans at most two public listing pages and marks a partial snapshot", async () => {
+test("scans at most eight public listing pages and marks a partial snapshot", async () => {
   const original = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url) => {
     calls.push(String(url));
     if (calls.length === 1) return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
     const first = calls.length === 2;
-    return Response.json({ statusCode: 0, itemList: first ? [item("7654631671010004246", 1270), item("7654191775359307030", 850), item("7652044869669539094", 400)] : [item("7649000000000000000", 300)], hasMore: true, cursor: first ? 1796470000000 : 1796460000000 });
+    return Response.json({ statusCode: 0, itemList: first ? [item("7654631671010004246", 1270), item("7654191775359307030", 850), item("7652044869669539094", 400)] : [item(`764900000000000000${calls.length}`, 300)], hasMore: true, cursor: 1796470000000 - calls.length * 1000 });
   };
   try {
     const result = await scanTikTokAtEdge("mouse_house06");
-    assert.equal(calls.length, 3);
-    assert.equal(result.posts.length, 4);
+    assert.equal(calls.length, 9);
+    assert.equal(result.posts.length, 10);
     assert.equal(result.listingFinished, false);
   } finally { globalThis.fetch = original; }
+});
+
+test("repeated pages stop without claiming complete history", async (context) => {
+  let calls = 0;
+  context.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    if (calls === 1) return new Response(html);
+    return Response.json({ statusCode: 0, itemList: [item("7654631671010004246", 1270), item("7654191775359307030", 850), item("7652044869669539094", 400)], hasMore: true, cursor: 1796470000000 - calls * 1000 });
+  });
+  const result = await scanTikTokAtEdge("mouse_house06");
+  assert.equal(calls, 3);
+  assert.equal(result.posts.length, 3);
+  assert.equal(result.listingFinished, false);
+});
+
+test("a listing is complete only when the upstream explicitly reaches its end", async (context) => {
+  let calls = 0;
+  context.mock.method(globalThis, "fetch", async () => {
+    if (++calls === 1) return new Response(html);
+    return Response.json({ statusCode: 0, itemList: [item("7654631671010004246", 1270), item("7654191775359307030", 850), item("7652044869669539094", 400)], hasMore: false });
+  });
+  assert.equal((await scanTikTokAtEdge("mouse_house06")).listingFinished, true);
+  assert.equal(calls, 2);
 });
 
 test("rejects an unusable first page and keeps a useful first page if page two fails", async () => {

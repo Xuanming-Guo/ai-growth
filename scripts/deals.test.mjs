@@ -4,6 +4,7 @@ import test from "node:test";
 
 registerHooks({ resolve(specifier, context, nextResolve) {
   if (specifier === "@/lib/monitor") return { url: new URL("../lib/monitor.ts", import.meta.url).href, shortCircuit: true };
+  if (specifier === "@/lib/outreach-access") return { url: new URL("../lib/outreach-preview.ts", import.meta.url).href, shortCircuit: true };
   if (specifier === "@/lib/server") return { url: "data:text/javascript,export const safeId = id => /^[a-f0-9-]{36}$/.test(id)", shortCircuit: true };
   return nextResolve(specifier, context);
 } });

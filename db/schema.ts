@@ -467,12 +467,20 @@ export const billingCustomers = sqliteTable("billing_customers", {
   createdAt: integer("created_at").notNull(),
 });
 
+export const billingCustomerModes = sqliteTable("billing_customer_modes", {
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  livemode: integer("livemode").notNull(),
+  stripeCustomerId: text("stripe_customer_id").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.accountId, table.livemode] }), uniqueIndex("billing_customer_modes_customer_unique").on(table.stripeCustomerId, table.livemode)]);
+
 export const billingSubscriptions = sqliteTable("billing_subscriptions", {
   stripeSubscriptionId: text("stripe_subscription_id").primaryKey(),
   accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
   stripeCustomerId: text("stripe_customer_id").notNull(),
   status: text("status").notNull(),
   priceId: text("price_id").notNull(),
+  livemode: integer("livemode"),
   cancelAtPeriodEnd: integer("cancel_at_period_end").notNull().default(0),
   lastEventCreated: integer("last_event_created").notNull(),
   lastEventId: text("last_event_id").notNull(),
@@ -485,6 +493,7 @@ export const billingCheckoutSessions = sqliteTable("billing_checkout_sessions", 
   accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
   stripeCustomerId: text("stripe_customer_id").notNull(),
   checkoutUrl: text("checkout_url").notNull(),
+  livemode: integer("livemode"),
   expiresAt: integer("expires_at").notNull(),
   createdAt: integer("created_at").notNull(),
 }, (table) => [index("billing_checkout_sessions_account_idx").on(table.accountId, table.expiresAt)]);

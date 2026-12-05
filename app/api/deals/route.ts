@@ -25,13 +25,20 @@ export async function POST(request: Request) {
   const input = raw && parseNewDeal(raw);
   if (!input) return apiJson({ error: "Check the business, website, handle, email source, and pitch." }, 400);
   try {
+    // A checkout-return retry must reuse its existing draft before consuming quota.
+    const existing = await db.prepare(`${dealSelect} WHERE account_id = ? AND platform = ? AND website = ? AND creator_handle = ? AND status = 'draft' AND created_at > ? ORDER BY created_at DESC LIMIT 1`)
+      .bind(account.id, input.platform, input.website, input.creatorHandle, Date.now() - 86_400_000).first<DealRow>();
+    if (existing) {
+      await db.prepare("UPDATE creator_deals SET business = ?, contact_email = ?, contact_source_url = ?, pitch = ?, updated_at = ? WHERE id = ? AND account_id = ? AND status = 'draft'")
+        .bind(input.business, input.contactEmail, input.contactSourceUrl, input.pitch, Date.now(), existing.id, account.id).run();
+      const updated = await db.prepare(`${dealSelect} WHERE id = ? AND account_id = ?`).bind(existing.id, account.id).first<DealRow>();
+      if (!updated || updated.status !== "draft") return apiJson({ error: "This deal has changed. Refresh your deals before editing it." }, 409);
+      return apiJson({ deal: dealResponse(updated, access.fullDraftAccess) });
+    }
     if (!await allowAuthAttempt(request, account.id, "deals_create")) return apiJson({ error: "Too many deal drafts. Try again later." }, 429);
     const recent = await db.prepare("SELECT COUNT(*) AS count FROM creator_deals WHERE account_id = ? AND created_at > ?")
       .bind(account.id, Date.now() - 86_400_000).first<{ count: number }>();
     if ((recent?.count || 0) >= 20) return apiJson({ error: "You've saved 20 deal drafts today. Come back tomorrow." }, 429);
-    const existing = await db.prepare(`${dealSelect} WHERE account_id = ? AND website = ? AND creator_handle = ? AND status = 'draft' AND created_at > ? ORDER BY created_at DESC LIMIT 1`)
-      .bind(account.id, input.website, input.creatorHandle, Date.now() - 86_400_000).first<DealRow>();
-    if (existing) return apiJson({ deal: dealResponse(existing, access.fullDraftAccess) });
     const id = crypto.randomUUID(), now = Date.now();
     await db.prepare("INSERT INTO creator_deals (id, account_id, platform, creator_handle, business, website, contact_email, contact_source_url, pitch, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)")
       .bind(id, account.id, input.platform, input.creatorHandle, input.business, input.website, input.contactEmail, input.contactSourceUrl, input.pitch, now, now).run();
