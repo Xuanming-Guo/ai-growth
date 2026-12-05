@@ -14,5 +14,9 @@ declare namespace Cloudflare {
     SCAN_ADMIN_TOKEN?: string;
     APIFY_TOKEN?: string;
     APIFY_REELS_ACTOR?: string;
+    APIFY_IG_PROFILE_ACTOR?: string;
+    APIFY_TIKTOK_ACTOR?: string;
+    APIFY_IG_HASHTAG_ACTOR?: string;
+    APIFY_MOCK?: string;
   }
 }

@@ -1,10 +1,10 @@
 {
-  "name": "Sendwise — Post with a plan",
-  "short_name": "Sendwise",
-  "description": "Join the early-access list for Sendwise, a launch and growth coach for personal creators.",
+  "name": "ABG: automated brand growth",
+  "short_name": "ABG",
+  "description": "Turn your recent posts into a clear next move and a proof card for brands.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fbfcfa",
-  "theme_color": "#154d3f",
+  "background_color": "#07060a",
+  "theme_color": "#07060a",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

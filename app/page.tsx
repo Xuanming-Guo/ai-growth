@@ -1,192 +1,98 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import AuthForm from "@/components/AuthForm";
-import type { Account } from "@/lib/auth";
-import { readProofClaim, saveProofClaim } from "@/lib/proof-client";
-import styles from "./onboard.module.css";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { scroll } from "./landing/progress";
+import { PlatformIcon } from "@/lib/platform-icons";
+import styles from "./landing.module.css";
 
-type Card = { id: string; claimToken?: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
-type Pitch = { brand: string; message: string; followUp: string };
-type Step = "handle" | "views" | "card" | "brand" | "account" | "pitch";
+// The 3D scene is the heaviest part of the page; load it after the words are on screen.
+const Scene = lazy(() => import("./landing/Scene"));
 
-const n = (value: number) => value.toLocaleString("en-GB");
-const money = ([low, high]: [number, number]) => `£${n(low)}–£${n(high)}`;
+const chapters = [
+  { kicker: "01 · Start", title: "Start with your account.", body: "Paste your Instagram handle. When public scanning is available, ABG reads recent posts across linked platforms. Otherwise, add your own recent view counts." },
+  { kicker: "02 · Compare", title: "Find your usual reach.", body: "See your best post beside a baseline from recent views. Public counts and the numbers you enter are clearly labelled so you know what the evidence can support." },
+  { kicker: "03 · Learn", title: "Study what already worked.", body: "A breakout is a clue. Open the original, note its hook and format, then choose one thing to test in your next post." },
+  { kicker: "04 · Make", title: "Make the next post easier.", body: "Use your best idea as a starting point for a new brief, or build a growth plan for a new account. You decide what to film and publish." },
+  { kicker: "05 · Pitch", title: "Show your work to a brand.", body: "Create a shareable proof card, find an open campaign, or draft a pitch to a business you choose. You approve every message." },
+];
 
-async function postJson<T>(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: T & { error?: string; needViews?: boolean } }> {
-  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  return { ok: response.ok, status: response.status, data: await response.json().catch(() => ({})) as T & { error?: string; needViews?: boolean } };
-}
-
-/** The whole product in one guided flow: prove what your posts are worth, then pitch a brand with that proof. */
-export default function Home() {
-  const [step, setStep] = useState<Step>("handle");
+export default function Landing() {
+  const root = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState("");
-  const [views, setViews] = useState(["", "", "", "", ""]);
-  const [bestHook, setBestHook] = useState("");
-  const [card, setCard] = useState<Card | null>(null);
-  const [brand, setBrand] = useState("");
-  const [why, setWhy] = useState("");
-  const [mode, setMode] = useState<"pitch" | "reply">("pitch");
-  const [offer, setOffer] = useState("");
-  const [pitch, setPitch] = useState<Pitch | null>(null);
-  const [account, setAccount] = useState<Account | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [copied, setCopied] = useState("");
-  const [board, setBoard] = useState<{ topEstimatedOwed: Array<{ handle: string; estimatedOwedPence: number }>; topBreakouts: Array<{ handle: string; score: number }> } | null>(null);
-  const [openCampaigns, setOpenCampaigns] = useState<Array<{ id: string; business: string; area: string; ratePence: number; budgetLeftPence: number }>>([]);
+  const [show3d, setShow3d] = useState(false);
 
   useEffect(() => {
-    void fetch("/api/auth/me").then((response) => response.ok ? response.json() as Promise<{ account?: Account | null }> : null).then((data: { account?: Account | null } | null) => setAccount(data?.account || null)).catch(() => {});
-    void fetch("/api/creators/leaderboard").then((response) => response.ok ? response.json() as Promise<NonNullable<typeof board>> : null).then(setBoard).catch(() => {});
-    void fetch("/api/campaigns").then((response) => response.ok ? response.json() as Promise<{ campaigns: typeof openCampaigns }> : null).then((data) => setOpenCampaigns(data?.campaigns || [])).catch(() => {});
+    gsap.registerPlugin(ScrollTrigger);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Only mount WebGL where it exists; everything still reads fine without it.
+    const canvas = document.createElement("canvas");
+    setShow3d(Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl")));
+
+    const lenis = reduce ? null : new Lenis({ lerp: 0.09 });
+    const raf = (time: number) => lenis?.raf(time * 1000);
+    if (lenis) { lenis.on("scroll", ScrollTrigger.update); gsap.ticker.add(raf); gsap.ticker.lagSmoothing(0); }
+
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({ trigger: root.current, start: "top top", end: "bottom bottom", onUpdate: (self) => { scroll.progress = self.progress; } });
+      if (!reduce) {
+        gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
+          gsap.from(el.children, { y: 48, opacity: 0, filter: "blur(6px)", duration: 1, ease: "expo.out", stagger: 0.08, scrollTrigger: { trigger: el, start: "top 78%" } });
+        });
+        gsap.from("[data-hero] > *", { y: 40, opacity: 0, duration: 1.2, ease: "expo.out", stagger: 0.1, delay: 0.15 });
+      }
+    }, root);
+
+    return () => { ctx.revert(); if (lenis) { gsap.ticker.remove(raf); lenis.destroy(); } };
   }, []);
 
-  function go(next: Step) { setError(""); setStep(next); window.scrollTo({ top: 0, behavior: "smooth" }); }
-
-  async function makeCard(event?: FormEvent, typed?: string[]) {
-    event?.preventDefault(); if (busy) return;
-    setBusy(true); setError("");
-    try {
-      const { ok, data } = await postJson<Card>("/api/proof", { handle, ...(typed ? { views: typed, bestHook } : {}) });
-      if (data.needViews) { go("views"); if (typed) setError(data.error || ""); return; }
-      if (ok) { saveProofClaim(data.id, data.claimToken); setCard(data); go("card"); return; }
-      setError(data.error || "Something went wrong. Try again.");
-    } catch { setError("Couldn't connect. Check your connection and try again."); }
-    finally { setBusy(false); }
+  function start(event: FormEvent) {
+    event.preventDefault();
+    const clean = handle.trim().replace(/^@/, "");
+    window.location.href = clean ? `/start?handle=${encodeURIComponent(clean)}` : "/start";
   }
 
-  async function writePitch(signedIn = account) {
-    if (!card || busy) return;
-    if (!signedIn) { go("account"); return; }
-    setBusy(true); setError("");
-    try {
-      const { ok, data } = await postJson<Pitch>("/api/pitch", { proofId: card.id, claimToken: card.claimToken || readProofClaim(card.id), brand, why, mode, offer });
-      if (ok) { setPitch(data); go("pitch"); }
-      else if (data.error?.includes("account")) go("account");
-      else setError(data.error || "Couldn't write the pitch. Try again.");
-    } catch { setError("Couldn't connect. Check your connection and try again."); }
-    finally { setBusy(false); }
-  }
+  const form = (id: string) => <form className={styles.cta} onSubmit={start}>
+    <label htmlFor={id} className={styles.srOnly}>Your Instagram handle</label>
+    <span>@</span>
+    <input id={id} value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" autoComplete="off" autoCapitalize="none" maxLength={40} />
+    <button>Get started</button>
+  </form>;
 
-  async function copy(text: string, label: string) {
-    try { await navigator.clipboard.writeText(text); setCopied(label); setTimeout(() => setCopied(""), 2000); } catch { setCopied(""); }
-  }
+  return <div ref={root} className={styles.page}>
+    <div className={styles.stage} aria-hidden="true">{show3d && <Suspense fallback={null}><Scene /></Suspense>}</div>
+    <div className={styles.grain} aria-hidden="true" />
 
-  const shareUrl = card ? `${typeof window === "undefined" ? "" : window.location.origin}/p/${card.id}` : "";
-  const progress = { handle: 1, views: 1, card: 2, brand: 3, account: 3, pitch: 4 }[step];
-
-  return <div className={styles.page}>
     <header className={styles.header}>
-      <a className={styles.brand} href="/">sendwise<span>.</span></a>
-      <span className={styles.progress} aria-label={`Step ${progress} of 4`}>{[1, 2, 3, 4].map((dot) => <i key={dot} data-on={dot <= progress} />)}</span>
+      <a href="/" className={styles.brand}>ABG<span>.</span></a>
+      <nav><a href="/local">For businesses</a><a href="/start" className={styles.navCta}>Start</a></nav>
     </header>
 
-    <main className={styles.main}>
-      {step === "handle" && <section className={styles.screen}>
-        <h1>Get paid for what you <em>post.</em></h1>
-        <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see your recent reach and a starting rate to discuss with a brand you already love.</p>
-        <form className={styles.field} onSubmit={(event) => void makeCard(event)}>
-          <label htmlFor="handle">Your Instagram</label>
-          <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Checking…" : "See my worth"}</button></div>
-        </form>
-        <p className={styles.small}>Free. Public data is used when available; otherwise we ask you to enter recent views. Nothing is posted to your account.</p>
-        {board && (board.topEstimatedOwed.length > 0 || board.topBreakouts.length > 0) && <div className={styles.board}>
-          {board.topEstimatedOwed.length > 0 && <><h2 className={styles.subhead}>Estimated value from verified campaign views</h2>
-          <p className={styles.small}>These are estimates under business-submitted rates, not confirmed payments.</p>
-          <ol>{board.topEstimatedOwed.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>estimated</em><b>£{(row.estimatedOwedPence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}</b></li>)}</ol></>}
-          {board.topBreakouts.length > 0 && <><h2 className={styles.subhead}>Biggest public-reel breakouts this week</h2>
-          <ol>{board.topBreakouts.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>best post vs usual</em><b>{row.score}×</b></li>)}</ol></>}
-        </div>}
-      </section>}
+    <section className={styles.hero} data-hero>
+      <h1>Your growth team.<br /><em>In your pocket.</em></h1>
+      <p className={styles.lede}>Turn your recent posts into a clear next move and a proof card for brands. Start with your Instagram handle. Public scans are available when connected; entering your own views always works.</p>
+      {form("handle-top")}
+      <p className={styles.sources}>Plan for <PlatformIcon platform="instagram" size={18} /> Instagram <PlatformIcon platform="tiktok" size={18} /> TikTok <PlatformIcon platform="youtube" size={18} /> YouTube</p>
+      <p className={styles.scrollHint}>Scroll to watch it work</p>
+    </section>
 
-      {step === "views" && <section className={styles.screen}>
-        <button className={styles.back} onClick={() => go("handle")}>Back</button>
-        <h1>Your last 5 posts.</h1>
-        <p className={styles.lede}>Open your profile and type the view counts under your last 5 reels. 12k and 1.2m work.</p>
-        <form onSubmit={(event) => { event.preventDefault(); void makeCard(undefined, views.filter((value) => value.trim())); }}>
-          <div className={styles.viewsGrid}>{views.map((value, index) => <input key={index} aria-label={`Views on post ${index + 1}`} inputMode="decimal" placeholder={["2.1k", "980", "1.4k", "12k", "1.1k"][index]} value={value} onChange={(event) => setViews(views.map((old, i) => i === index ? event.target.value : old))} />)}</div>
-          <label className={styles.label} htmlFor="hook">What was your best one about? <small>optional</small></label>
-          <input id="hook" className={styles.input} value={bestHook} maxLength={120} onChange={(event) => setBestHook(event.target.value)} placeholder="e.g. my 5am gym routine" />
-          <button className={styles.primary} disabled={busy || views.filter((value) => value.trim()).length < 3}>{busy ? "Working it out…" : "Show my worth"}</button>
-        </form>
-      </section>}
+    {chapters.map((chapter, index) => <section key={chapter.kicker} className={`${styles.chapter} ${index % 2 ? styles.right : ""}`}>
+      <div className={styles.copy} data-reveal>
+        <p className={styles.kicker}>{chapter.kicker}</p>
+        <h2>{chapter.title}</h2>
+        <p>{chapter.body}</p>
+      </div>
+    </section>)}
 
-      {step === "card" && card && <section className={styles.screen}>
-        <article className={styles.card} aria-label="Your proof card">
-          <p className={styles.cardHandle}>@{card.handle}</p>
-          <p className={styles.score}>{card.score}<span>×</span></p>
-          <p className={styles.scoreLabel}>your best post vs your usual</p>
-          <dl>
-            <div><dt>Your usual</dt><dd>{n(card.usualViews)} views</dd></div>
-            <div><dt>Your best</dt><dd>{n(card.bestViews)} views{card.bestHook ? ` · ${card.bestHook}` : ""}</dd></div>
-            {card.engagementPerThousand !== null && <div><dt>Real engagement</dt><dd>{(card.engagementPerThousand / 10).toFixed(1)}% of viewers liked or commented</dd></div>}
-            <div><dt>Starting rate to discuss</dt><dd>{money(card.usualWorth)}</dd></div>
-            <div><dt>Range at your best post&apos;s reach</dt><dd>{money(card.bestWorth)}</dd></div>
-          </dl>
-          <p className={styles.fine}>{card.source === "instagram_public" ? `From your last ${card.reelsCount} public reels.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a Sendwise starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
-        </article>
-        <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. Show that result when you propose a collaboration.` : "Your recent posts have steady reach. Use this as a starting point when you propose a collaboration."}</p>
-        <div className={styles.actions}>
-          <button className={styles.primary} onClick={() => go("brand")}>Use this to get paid</button>
-          <button className={styles.secondary} onClick={() => void copy(shareUrl, "card")}>{copied === "card" ? "Link copied" : "Share my card"}</button>
-        </div>
-        {openCampaigns.length > 0 && <div className={styles.followUp}>
-          <h2>Business-submitted campaigns</h2>
-          <p className={styles.small}>Businesses enter their own details and proposed budgets. Sendwise has not verified their identity or reserved funds.</p>
-          {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}?proof=${card.id}`}>{campaign.business}, {campaign.area}</a>: proposed £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} estimated budget remaining</p>)}
-        </div>}
-      </section>}
+    <section className={styles.final} data-reveal>
+      <h2>Making money from posting should be <em>easy.</em></h2>
+      <p className={styles.lede}>Free for creators. Takes about a minute.</p>
+      {form("handle-bottom")}
+      <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
+    </section>
 
-      {step === "brand" && card && <section className={styles.screen}>
-        <button className={styles.back} onClick={() => go("card")}>Back</button>
-        <div className={styles.toggle} role="group" aria-label="What do you need">
-          <button type="button" aria-pressed={mode === "pitch"} onClick={() => setMode("pitch")}>Pitch a brand I love</button>
-          <button type="button" aria-pressed={mode === "reply"} onClick={() => setMode("reply")}>A brand messaged me</button>
-        </div>
-        <h1>{mode === "pitch" ? "A brand you already use." : "Turn free stuff into paid."}</h1>
-        <p className={styles.lede}>{mode === "pitch" ? "Brands care more about fit than follower count. Pick one you actually buy, wear or eat, and say why in a few words." : "Most brands offer small creators free product. Reply with your proof and a fair cash price for one reel instead."}</p>
-        <form onSubmit={(event) => { event.preventDefault(); void writePitch(); }}>
-          <label className={styles.label} htmlFor="brand">Brand</label>
-          <input id="brand" className={styles.input} value={brand} maxLength={60} onChange={(event) => setBrand(event.target.value)} placeholder="e.g. Gymshark, Gail's, Lush, a local café" required />
-          {mode === "reply" && <><label className={styles.label} htmlFor="offer">What did they offer?</label>
-          <input id="offer" className={styles.input} value={offer} maxLength={160} onChange={(event) => setOffer(event.target.value)} placeholder="e.g. a free hoodie for 2 posts and a story" /></>}
-          <label className={styles.label} htmlFor="why">Why you like it <small>optional</small></label>
-          <input id="why" className={styles.input} value={why} maxLength={200} onChange={(event) => setWhy(event.target.value)} placeholder="e.g. I train in their leggings every morning" />
-          <button className={styles.primary} disabled={busy || brand.trim().length < 2}>{busy ? "Writing it…" : mode === "pitch" ? "Write my pitch" : "Write my reply"}</button>
-        </form>
-      </section>}
-
-      {step === "account" && <section className={styles.screen}>
-        <button className={styles.back} onClick={() => go("brand")}>Back</button>
-        <h1>Save your card.</h1>
-        <p className={styles.lede}>Create a free account so your card and pitches stay yours. Then we write the pitch.</p>
-        <div className={styles.auth}><AuthForm onAuthenticated={(next) => { setAccount(next); void writePitch(next); }} /></div>
-      </section>}
-
-      {step === "pitch" && pitch && card && <section className={styles.screen}>
-        <h1>{mode === "pitch" ? "Your pitch" : "Your reply"} to {pitch.brand}.</h1>
-        <p className={styles.lede}>Edit anything that doesn&apos;t sound like you. Send it as a DM to their Instagram or to their partnerships email. A short, personal message beats a long one.</p>
-        <textarea className={styles.message} rows={7} value={pitch.message} onChange={(event) => setPitch({ ...pitch, message: event.target.value })} aria-label="Your pitch" />
-        <div className={styles.actions}>
-          <button className={styles.primary} onClick={() => void copy(pitch.message, "pitch")}>{copied === "pitch" ? "Copied" : "Copy for DM"}</button>
-          <a className={styles.secondary} href={`mailto:?subject=${encodeURIComponent(`Post idea from @${card.handle}`)}&body=${encodeURIComponent(pitch.message)}`}>Open in email</a>
-        </div>
-        <div className={styles.followUp}>
-          <h2>In 4 days, if they haven&apos;t replied</h2>
-          <p>{pitch.followUp}</p>
-          <button className={styles.textButton} onClick={() => void copy(pitch.followUp, "follow")}>{copied === "follow" ? "Copied" : "Copy follow-up"}</button>
-        </div>
-        <div className={styles.next}>
-          <button className={styles.secondary} onClick={() => { setBrand(""); setWhy(""); setPitch(null); go("brand"); }}>Pitch another brand</button>
-          <a className={styles.textButton} href={`/growth?mode=grow&topic=${encodeURIComponent(card.bestHook || "")}`}>Get 3 posts to beat your {card.score}×</a>
-        </div>
-      </section>}
-
-      {error && <p className={styles.error} role="alert">{error}</p>}
-    </main>
-
-    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/growth">Growth strategy</a><a href="/monitor">Monitor your niche</a><a href="/waitlist">Early access</a><a href="/studio">Reel maker</a><a href="/local">Local business?</a></footer>
+    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
   </div>;
 }

@@ -17,7 +17,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const object = await storage.get(row.videoKey, range ? { range } : undefined);
   if (!object) return new Response("Not found", { status: 404 });
   const headers = new Headers({ "content-type": row.videoType, "content-length": String(range?.length ?? head.size), "accept-ranges": "bytes", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" });
-  if (new URL(request.url).searchParams.get("download") === "1") headers.set("content-disposition", `attachment; filename="sendwise-reel.${row.videoType === "video/webm" ? "webm" : row.videoType === "video/quicktime" ? "mov" : "mp4"}"`);
+  if (new URL(request.url).searchParams.get("download") === "1") headers.set("content-disposition", `attachment; filename="abg-reel.${row.videoType === "video/webm" ? "webm" : row.videoType === "video/quicktime" ? "mov" : "mp4"}"`);
   if (range) headers.set("content-range", `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}`);
   return new Response(object.body, { status: range ? 206 : 200, headers });
 }

@@ -1,4 +1,4 @@
-"""Poll opted-in public TikTok profiles from GitHub Actions and send metadata to Sendwise."""
+"""Poll opted-in public TikTok profiles from GitHub Actions and send metadata to ABG."""
 import json
 import os
 import subprocess
@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-SITE_URL = "https://sendwise.brawnyflour32.chatgpt.site"
+SITE_URL = "https://abg.brawnyflour32.chatgpt.site"
 ENDPOINT = f"{SITE_URL}/api/monitor/tiktok-discovery"
 AUDIENCE = "sendwise-tiktok-monitor"
 

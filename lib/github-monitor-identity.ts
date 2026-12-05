@@ -3,6 +3,19 @@ const issuer = "https://token.actions.githubusercontent.com";
 const audience = "sendwise-tiktok-monitor";
 const repository = "Xuanming-Guo/ai-growth";
 const workflowRef = `${repository}/.github/workflows/tiktok-monitor.yml@refs/heads/main`;
+let cachedKeys: (JsonWebKey & { kid?: string; alg?: string; use?: string })[] = [];
+let keysExpireAt = 0;
+
+async function signingKeys() {
+  if (Date.now() < keysExpireAt) return cachedKeys;
+  const response = await fetch(`${issuer}/.well-known/jwks`, { signal: AbortSignal.timeout(4000) });
+  if (!response.ok) throw new Error("GitHub identity keys unavailable");
+  const data = await response.json() as { keys?: (JsonWebKey & { kid?: string; alg?: string; use?: string })[] };
+  if (!Array.isArray(data.keys)) throw new Error("GitHub identity keys malformed");
+  cachedKeys = data.keys;
+  keysExpireAt = Date.now() + 5 * 60_000;
+  return cachedKeys;
+}
 
 function decodeJson(part: string): Record<string, unknown> | null {
   try {
@@ -30,10 +43,8 @@ export async function authorizedMonitorRun(request: Request): Promise<boolean> {
     typeof claims.iat !== "number" || claims.iat > now + 60 || claims.iat < now - 900 ||
     (typeof claims.nbf === "number" && claims.nbf > now + 60)) return false;
   try {
-    const response = await fetch(`${issuer}/.well-known/jwks`, { signal: AbortSignal.timeout(4000) });
-    if (!response.ok) return false;
-    const data = await response.json() as { keys?: (JsonWebKey & { kid?: string; alg?: string; use?: string })[] };
-    const jwk = data.keys?.find((key) => key.kid === header.kid && key.kty === "RSA" && key.alg === "RS256" && key.use === "sig");
+    const keys = await signingKeys();
+    const jwk = keys.find((key) => key.kid === header.kid && key.kty === "RSA" && key.alg === "RS256" && key.use === "sig");
     if (!jwk) return false;
     const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(parts[2].length / 4) * 4, "=")), (char) => char.charCodeAt(0));

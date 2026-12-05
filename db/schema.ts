@@ -325,7 +325,7 @@ export const brandInterest = sqliteTable("brand_interest", {
   createdAt: integer("created_at").notNull(),
 });
 
-// A local business's creator campaign. Money never passes through Sendwise: the business pays creators directly from the report.
+// A local business's creator campaign. Money never passes through ABG: the business pays creators directly from the report.
 export const campaigns = sqliteTable("campaigns", {
   id: text("id").primaryKey(),
   business: text("business").notNull(),
@@ -364,3 +364,12 @@ export const campaignApplications = sqliteTable("campaign_applications", {
   createdAt: integer("created_at").notNull(),
   decidedAt: integer("decided_at"),
 }, (table) => [uniqueIndex("campaign_applications_unique").on(table.campaignId, table.accountId), index("campaign_applications_status_idx").on(table.campaignId, table.status)]);
+
+// One growth-agent run per handle: everything it found, cached so re-opening the report costs no scraper credit.
+export const agentScans = sqliteTable("agent_scans", {
+  id: text("id").primaryKey(),
+  handle: text("handle").notNull(),
+  resultJson: text("result_json").notNull(),
+  proofId: text("proof_id"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("agent_scans_handle_time_idx").on(table.handle, table.createdAt)]);

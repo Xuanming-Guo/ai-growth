@@ -50,7 +50,7 @@ export default function CampaignReport() {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a></header>
     <main className={styles.main}>
       {report && <section className={styles.screen}>
         <h1>{report.campaign.business}</h1>
@@ -76,7 +76,7 @@ export default function CampaignReport() {
             <td>{pounds(entry.owedPence)}</td>
           </tr>)}</tbody>
         </table></div> : <p className={styles.lede}>No posts yet. Share your creator link: {typeof window === "undefined" ? "" : `${window.location.origin}/c/${id}`}</p>}
-        <p className={styles.small}>Estimated amounts use publicly checked views at {pounds(report.campaign.ratePence)} per 1,000, in submission order, capped at your stated budget. Self-reported counts do not create an amount due here. Confirm terms and pay creators directly; Sendwise does not track payments.</p>
+        <p className={styles.small}>Estimated amounts use publicly checked views at {pounds(report.campaign.ratePence)} per 1,000, in submission order, capped at your stated budget. Self-reported counts do not create an amount due here. Confirm terms and pay creators directly; ABG does not track payments.</p>
       </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}
     </main>

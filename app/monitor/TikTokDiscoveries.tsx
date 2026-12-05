@@ -31,6 +31,6 @@ export default function TikTokDiscoveries({ discoveries, lastCheckedAt }: { disc
         <p className={styles.meta}>Posted {when(video.postedAt)} · Found {when(video.firstSeenAt)} · Updated {when(video.lastSeenAt)}</p>
       </article>;
     })}</div> : <div className={styles.empty}><strong>Waiting for the first profile scan.</strong><p>Your saved TikTok handles will appear here when the scheduled job succeeds. If it has run, check the GitHub Actions log for blocked or unavailable profiles.</p></div>}
-    <p className={styles.watchHint}>“Recent sample” compares a video's views with the median of up to 20 posts returned in the same scan. It is a discovery cue, not a prediction or a claim about your audience. Sendwise does not inspect the video's visuals or send notifications outside this page.</p>
+    <p className={styles.watchHint}>“Recent sample” compares a video's views with the median of up to 20 posts returned in the same scan. It is a discovery cue, not a prediction or a claim about your audience. ABG does not inspect the video's visuals or send notifications outside this page.</p>
   </section>;
 }

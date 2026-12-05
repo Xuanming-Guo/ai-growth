@@ -43,7 +43,7 @@ try {
   assert.equal(await status(`/duel/${id}`), 200);
   assert.equal(await status(`/api/video/${id}/a`), 200);
   const download = await request(`/api/video/${id}/a?download=1`);
-  assert.match(download.headers.get("content-disposition") || "", /attachment; filename="sendwise-reel\.mp4"/);
+  assert.match(download.headers.get("content-disposition") || "", /attachment; filename="abg-reel\.mp4"/);
   await download.body?.cancel();
   assert.equal(await status(`/api/video/${id}/a`, { headers: { range: "bytes=0-3" } }), 206);
 

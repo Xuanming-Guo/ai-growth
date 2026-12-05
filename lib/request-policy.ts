@@ -25,6 +25,7 @@ export function writeLimits(request: Request): Limit[] {
     // A generous IP cap leaves room for attendees sharing venue Wi-Fi.
     limits.push({ scope: "waitlist-hour", max: 120, windowMs: hour });
   }
+  if (request.method === "POST" && pathname === "/api/agent/scan") limits.push({ scope: "agent-scan-hour", max: 6, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/proof") limits.push({ scope: "proof-hour", max: 30, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/brands") limits.push({ scope: "brand-hour", max: 20, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/campaigns") limits.push({ scope: "campaign-create", max: 10, windowMs: hour });

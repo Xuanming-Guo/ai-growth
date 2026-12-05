@@ -5,7 +5,7 @@ import { campaignById, entriesFor, isOwner } from "@/lib/campaign-data";
 import { cleanHandle } from "@/lib/reel-trends";
 import { apiJson, database, sameOrigin } from "@/lib/server";
 
-/** Business asks Sendwise to read each entry's public view count. Needs APIFY_TOKEN; one call covers every creator. */
+/** Business asks ABG to read each entry's public view count. Needs APIFY_TOKEN; one call covers every creator. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
   const id = (await context.params).id;

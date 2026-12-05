@@ -78,13 +78,13 @@ export default function JoinCampaign() {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a></header>
     <main className={styles.main}>
-      {missing && <section className={styles.screen}><h1>This campaign has ended.</h1><a className={styles.primary} href="/">See what your posts are worth</a></section>}
+      {missing && <section className={styles.screen}><h1>This campaign has ended.</h1><a className={styles.primary} href="/start">See what your posts are worth</a></section>}
       {campaign && <section className={styles.screen}>
         <h1>{campaign.business} proposes <em>{pounds(campaign.ratePence)}</em> per 1,000 views.</h1>
         <p className={styles.lede}>{campaign.area}. {pounds(campaign.budgetLeftPence)} estimated budget remaining{campaign.entries ? `, ${campaign.entries} post${campaign.entries === 1 ? "" : "s"} in so far` : ""}.</p>
-        <p className={styles.small}>Business details and budget are self-submitted. Sendwise has not verified this business or collected its funds. Agree terms directly before posting.</p>
+        <p className={styles.small}>Business details and budget are self-submitted. ABG has not verified this business or collected its funds. Agree terms directly before posting.</p>
         <article className={styles.brief}>
           <h2>What to post</h2><p>{campaign.brief}</p>
           <h2>Your viewers get</h2><p>{campaign.offer}, with code <strong>{campaign.code}</strong> at the till. Put the code in your caption.</p>
@@ -102,8 +102,8 @@ export default function JoinCampaign() {
         </form>}
         {needsAccount && <div className={styles.auth}><p className={styles.lede}>Create a free account so {campaign.business} can approve you.</p><AuthForm onAuthenticated={(next) => { setAccount(next); void apply(undefined, next); }} /></div>}
         {status === "applied" && <div className={styles.followUp}><h2>You&apos;ve applied.</h2><p>{campaign.business} is picking creators now. Come back to this link: once you&apos;re approved, you post and paste your link here.</p></div>}
-        {status === "passed" && <div className={styles.followUp}><h2>Not this one.</h2><p>{campaign.business} picked other creators this time. <a className={styles.textButton} href="/">See other campaigns</a></p></div>}
-        {status === "approved" && (posted ? <div className={styles.followUp}><h2>Your post link is saved.</h2><p>Views you enter are estimates until independently checked. Confirm payment terms directly with {campaign.business}; Sendwise does not process or confirm payments.</p></div> : <form onSubmit={(event) => void submitPost(event)}>
+        {status === "passed" && <div className={styles.followUp}><h2>Not this one.</h2><p>{campaign.business} picked other creators this time. <a className={styles.textButton} href="/start">See other campaigns</a></p></div>}
+        {status === "approved" && (posted ? <div className={styles.followUp}><h2>Your post link is saved.</h2><p>Views you enter are estimates until independently checked. Confirm payment terms directly with {campaign.business}; ABG does not process or confirm payments.</p></div> : <form onSubmit={(event) => void submitPost(event)}>
           <h2 className={styles.subhead}>You&apos;re approved. Post, then paste your link.</h2>
           <label className={styles.label} htmlFor="handle2">Your Instagram</label><input id="handle2" className={styles.input} value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@yourname" required />
           <label className={styles.label} htmlFor="post">Link to your post</label><input id="post" className={styles.input} value={postUrl} onChange={(event) => setPostUrl(event.target.value)} placeholder="https://www.instagram.com/reel/…" required />

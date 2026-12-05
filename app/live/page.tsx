@@ -106,7 +106,7 @@ export default function LiveProgress() {
   }, [refreshNow, period]);
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><a className="studio-logo" href="/">sendwise<span>.</span></a><nav><a href="/leaderboard">Leaderboard</a></nav></div></header>
+    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span></a><nav><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main"><section className="studio-live">
       <a className="studio-back" href="/growth"><ArrowLeft size={16} /> Back to strategy</a>
       <div className="studio-eyebrow">CREATOR ACTIVITY</div>
@@ -139,7 +139,7 @@ export default function LiveProgress() {
           <div><strong>{traction?.outreachDrafts ?? "—"}</strong><span>Outreach drafts created</span></div>
           <div><strong>{traction?.selfReportedBrandReplies ?? "—"}</strong><span>Replies reported by creators</span></div>
         </div>
-        <p className="studio-footnote">Monitoring is opt-in. Public posts are data points, not Sendwise users. Drafts do not prove outreach happened; reported replies are unverified and are not paid deals.</p>
+        <p className="studio-footnote">Monitoring is opt-in. Public posts are data points, not ABG users. Drafts do not prove outreach happened; reported replies are unverified and are not paid deals.</p>
         <h2>Waitlist and Reel tool</h2>
         <div className="studio-live-counts">
           <div><strong>{traction?.waitlistEmails ?? "—"}</strong><span>Distinct waitlist emails</span></div>
@@ -158,6 +158,6 @@ export default function LiveProgress() {
         </li>)}</ol> : <p className="studio-muted">No Instagram links in this window yet.</p>}
         <p className="studio-footnote">Only public Reel details appear here. Compare these counts with your own outreach notes before presenting traction to judges.</p>
       </>}
-    </section></main><footer className="studio-footer">Sendwise · Made in Manchester</footer>
+    </section></main><footer className="studio-footer">ABG · Made in Manchester</footer>
   </div>;
 }
