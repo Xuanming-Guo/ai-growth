@@ -26,7 +26,12 @@ function accountEvidence(history: AccountPost[], recent: AccountPost[], best: Ac
     posts: history.filter((post) => theme.pattern.test(`${post.caption} ${post.analysisJson || ""}`)).length,
     recentPosts: inspected.filter((post) => recent.some((row) => row.videoId === post.videoId) && theme.pattern.test(`${post.caption} ${post.visual}`)).length,
     topViewedPosts: inspected.filter((post) => best.some((row) => row.videoId === post.videoId) && theme.pattern.test(`${post.caption} ${post.visual}`)).length,
-  })).filter((theme) => theme.posts > 0).sort((a, b) => b.posts - a.posts);
+  })).filter((theme) => theme.posts > 0)
+    // Repeated hashtags alone can swamp a smaller topic that appears in the
+    // account's best-performing posts. Give recent and top-viewed evidence
+    // more weight when choosing the outreach niche.
+    .sort((a, b) => (Math.min(b.posts, 20) + b.recentPosts * 4 + b.topViewedPosts * 8)
+      - (Math.min(a.posts, 20) + a.recentPosts * 4 + a.topViewedPosts * 8));
   const researchSample = [...new Map([...best.slice(0, 6), ...recent.slice(0, 6)]
     .map((post) => [post.videoId, inspected.find((item) => item.videoId === post.videoId)!])).values()];
   return {
