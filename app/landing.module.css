@@ -72,3 +72,5 @@
 .sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 0 4px; font-size: 14px; font-weight: 600; color: var(--soft); }
 .sources svg { margin-left: 6px; vertical-align: -3px; }
 .eyebrow { margin: 0 0 18px; font-family: var(--display); font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hot); }
+.trust { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 16px 0 0 4px; padding: 0; list-style: none; font-size: 13px; font-weight: 700; color: var(--soft); }
+.trust li::before { content: "✓"; margin-right: 6px; color: var(--hot); }

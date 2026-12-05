@@ -147,7 +147,8 @@ function Phone() {
     g.position.y = THREE.MathUtils.damp(g.position.y, Math.sin(t * 0.8) * 0.06 - away * 0.4, 4, delta);
     const narrow = state.size.width / state.size.height < 0.8;
     g.position.x = THREE.MathUtils.damp(g.position.x, (narrow ? 0 : 1.4 * (1 - intro)) - away * (narrow ? 0 : 3.1), 4, delta);
-    g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, 1 - 0.25 * away, 4, delta));
+    // On phones the hero text fills the screen, so the phone grows in only once scrolling starts.
+    g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, (1 - 0.25 * away) * (narrow ? span(p, 0.02, beat.find) : 1), 4, delta));
   });
 
   return <group ref={ref}>
