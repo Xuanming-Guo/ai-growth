@@ -191,6 +191,12 @@ export default function CreatePage() {
   const ready = activeHandle.length >= 2;
   const proofHref = `/start?platform=${platform}&handle=${encodeURIComponent(activeHandle)}`;
   const preparing = platform === "tiktok" && (scanBusy || scan?.status === "queued" || prepareBusy || Boolean(prepared && ["scan_pending", "planning", "queued", "rendering"].includes(prepared.status)));
+  const activeStage = scanBusy || scan?.status === "queued" || !scan ? 0 : !prepared || ["scan_pending", "planning"].includes(prepared.status) || prepareBusy ? 1 : 2;
+  const preparationStages = [
+    { title: "Read public posts", detail: scan?.status === "ready" ? `${scan.postCount || 0} accessible posts measured` : "Checking the public TikTok listing" },
+    { title: "Plan the cut", detail: prepared?.script ? "Hook and caption prepared" : "Choosing an angle from the measured posts" },
+    { title: "Render MP4", detail: prepared?.status === "rendering" ? "Editing the video now" : "Waiting for the video runner" },
+  ];
   const captionText = prepared?.script?.caption || "";
   return <div className={styles.page}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><a href={ready ? proofHref : "/start"}>Proof cards</a></header>
@@ -203,15 +209,19 @@ export default function CreatePage() {
       </div>
       <form className={styles.handleForm} onSubmit={submit}>
         <fieldset><legend>Choose a platform</legend><div className={styles.platforms}>{(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => { activeRequest.current = ""; setPlatform(item); setActiveHandle(""); setScan(null); setPrepared(null); setLeads(null); preparedRequested.current = ""; leadsRequested.current = ""; }}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}</div></fieldset>
-        <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy || prepareBusy ? "Starting…" : platform === "tiktok" ? "Make my video" : "Continue"}</button></div>
+        <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy ? "Reading posts…" : prepareBusy ? "Preparing…" : platform === "tiktok" ? "Make my video" : "Continue"}</button></div>
         {platform === "tiktok" && <p className={styles.rights}>Some public TikTok posts or footage may not be retrievable.</p>}
       </form>
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {ready && <>
-        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>YOUR VIDEO</span><h2 id="video-title">{prepared?.status === "ready" ? "Ready to review and post" : "Preparing your next video"}</h2></div>
+        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>YOUR VIDEO</span><h2 id="video-title">{prepared?.status === "ready" ? "Ready to review and post" : error && !preparing && !prepared ? "Video not started" : "Preparing your next video"}</h2></div>
           {platform === "instagram" ? <p>Automatic Instagram media access is not connected. TikTok public accounts can use the automatic video flow now. You can still make a post from your own footage in the editor below.</p> : <>
-            {preparing && <div className={styles.progress} role="status"><span className={styles.progressDot} aria-hidden="true" /><div><strong>{scan?.status === "queued" || scanBusy ? "Scanning your public posts" : prepared?.status === "rendering" ? "Editing your video" : "Choosing an angle and preparing the cut"}</strong><p>{scan?.status === "queued" ? "The public profile scan runs on a schedule and can take several minutes. Keep this page open; we check automatically." : "Your MP4 and caption will appear here automatically. This may take a few minutes."}</p></div></div>}
+            {error && !preparing && !prepared && <p>The request stopped before a video was queued. See the message above, or use your own footage below.</p>}
+            {preparing && <div className={styles.preparation}>
+              <ol className={styles.pipeline} aria-label="Video preparation progress">{preparationStages.map((stage, index) => <li key={stage.title} data-state={index < activeStage ? "done" : index === activeStage ? "active" : "waiting"} aria-current={index === activeStage ? "step" : undefined}><span className={styles.stepIcon} aria-hidden="true">{index < activeStage ? "✓" : String(index + 1)}</span><div><strong>{stage.title}</strong><small>{stage.detail}</small></div></li>)}</ol>
+              <p className={styles.progressNote} role="status">{scan?.status === "queued" ? "The live listing was unavailable. The queued public scan will be checked automatically; this can take several minutes." : activeStage === 0 ? "Reading available public posts now. The count will appear when the scan finishes." : activeStage === 1 ? "Using the measured posts to prepare a new hook and caption." : "Your MP4 is queued for rendering. Keep this page open or return later; the result stays in this browser session."}</p>
+            </div>}
             {scan?.status === "unavailable" && <p role="alert">The public profile could not be read this time. <button className={styles.inline} type="button" onClick={() => void begin(activeHandle, platform)}>Try again</button>.</p>}
             {prepared?.status === "failed" && <p role="alert">{prepared.error || "We could not prepare a video from this profile."} <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Try again</button> in a minute, or use footage you own below.</p>}
             {prepared?.status === "scan_pending" && <p role="status">We are waiting for the public scan. <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Check again</button></p>}

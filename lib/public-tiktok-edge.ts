@@ -51,7 +51,9 @@ export function parseTikTokList(value: unknown): { posts: EdgeTikTokPost[]; hasM
     posts.push({ videoId, caption, views, postedAt, mediaKind: post.imagePost && typeof post.imagePost === "object" ? "slideshow" : "video" });
   }
   const rawCursor = listing.cursor;
-  const cursor = (typeof rawCursor === "number" || typeof rawCursor === "string") && /^\d{10,16}$/.test(String(rawCursor)) ? Number(rawCursor) : null;
+  const suppliedCursor = (typeof rawCursor === "number" || typeof rawCursor === "string") && /^\d{10,16}$/.test(String(rawCursor)) ? Number(rawCursor) : null;
+  const oldestPostTime = posts.map((post) => post.postedAt).filter((time): time is number => time !== null).sort((a, b) => a - b)[0];
+  const cursor = suppliedCursor ?? (oldestPostTime ? oldestPostTime - 1 : null);
   const flags = [listing.hasMore, listing.hasMorePrevious];
   const hasMore = flags.some((flag) => flag === true || flag === 1) || !flags.some((flag) => flag === false || flag === 0);
   return { posts, hasMore, cursor };

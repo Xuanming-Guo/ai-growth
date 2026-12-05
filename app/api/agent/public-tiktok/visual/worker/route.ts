@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       FROM public_tiktok_posts p JOIN public_tiktok_scans s ON s.handle = p.handle
       WHERE s.status = 'ready' AND p.observed_at = s.requested_at AND p.analysis_attempts < 2 AND
       (p.analysis_status = 'pending' OR p.analysis_status = 'processing') AND (p.analyzed_at IS NULL OR p.analyzed_at < ?)
-      ORDER BY p.views DESC, p.posted_at DESC LIMIT 6`).bind(Date.now() - 10 * 60_000)
+      ORDER BY s.requested_at DESC, p.views DESC, p.posted_at DESC LIMIT 6`).bind(Date.now() - 10 * 60_000)
       .all<{ handle: string; videoId: string; caption: string; views: number | null; postedAt: number | null }>();
     return apiJson({ posts: rows.results || [] });
   } catch { return apiJson({ error: "Visual queue unavailable." }, 503); }

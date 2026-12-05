@@ -18,6 +18,7 @@ test("extracts only the expected profile identity and bounded post metrics", () 
   assert.equal(parseTikTokList({ statusCode: 0, itemList: [item("7654631671010004246", 10)], hasMorePrevious: 1, cursor: 1796470000000 }).hasMore, true);
   assert.equal(parseTikTokList({ statusCode: 0, itemList: [item("7654631671010004246", 10)], hasMore: 1, cursor: 1796470000000 }).hasMore, true);
   assert.equal(parseTikTokList({ statusCode: 0, itemList: [item("7654631671010004246", 10)] }).hasMore, true);
+  assert.equal(parseTikTokList({ statusCode: 0, itemList: [item("7654631671010004246", 10)], hasMorePrevious: true }).cursor, 1796399999999);
   assert.equal(parseTikTokList({ statusCode: 0, itemList: [item("7654631671010004246", 10)], hasMorePrevious: false }).hasMore, false);
   assert.throws(() => parseTikTokList({ statusCode: 1, itemList: [] }), /unavailable/);
 });
