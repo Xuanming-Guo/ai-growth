@@ -17,7 +17,7 @@ export default function SharedCard() {
   return <div className={styles.page}>
     <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a></header>
     <main className={styles.main}>
-      {missing && <section className={styles.screen}><h1>This card has gone.</h1><a className={styles.primary} href="/">Check your own</a></section>}
+      {missing && <section className={styles.screen}><h1>This card has gone.</h1><a className={styles.primary} href="/start">Check your own</a></section>}
       {card && <section className={styles.screen}>
         <article className={styles.card} aria-label={`@${card.handle}'s proof card`}>
           <p className={styles.cardHandle}>@{card.handle}</p>
@@ -32,7 +32,7 @@ export default function SharedCard() {
         </article>
         <h1>Beat {card.score}×.</h1>
         <p className={styles.lede}>See what your own posts are worth and pitch a brand you love. Takes a minute.</p>
-        <a className={styles.primary} href="/">Check my @</a>
+        <a className={styles.primary} href="/start">Check my @</a>
       </section>}
     </main>
   </div>;
