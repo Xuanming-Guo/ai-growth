@@ -1,97 +1,97 @@
 .duel-page {
-  --ink: #170b1f;
-  --muted: #6d5a74;
-  --line: #170b1f87;
-  --green: #ffe45c;
-  --mint: #fff;
+  --ink: #f7eff3;
+  --muted: #c9bac5;
+  --line: #ffffff2d;
+  --green: #ffd66d;
+  --mint: #2b202b;
   min-height: 100dvh;
-  background: var(--pop-stage);
+  background: radial-gradient(70% 40% at 95% 0%, #331e2e 0%, #0e0b12 75%);
   color: var(--ink);
   font-family: "Hanken Grotesk", system-ui, sans-serif;
 }
-.duel-page :focus-visible { outline: 3px solid #170b1f; outline-offset: 3px; }
-.duel-page .app-header { height: 78px; border-color: var(--line); background: #fff; }
+.duel-page :focus-visible { outline: 3px solid #ffd66d; outline-offset: 3px; }
+.duel-page .app-header { height: 78px; border-color: var(--line); background: #0e0b12; }
 .duel-page .header-inner,
 .duel-page .duel-main { width: min(1120px, calc(100% - 48px)); }
-.duel-page .brand { color: var(--ink); font: 400 25px "Bagel Fat One", system-ui, sans-serif; }
-.duel-page .brand-icon { border-radius: 6px; background: #ff2e93; color: #170b1f; }
-.duel-page .brand .abg-full-name { max-width: 135px; color: var(--muted); font: 400 10px/1.2 "Bagel Fat One", system-ui, sans-serif; letter-spacing: .04em; }
+.duel-page .brand { color: var(--ink); font: 800 25px "Tektur", system-ui, sans-serif; }
+.duel-page .brand-icon { border-radius: 6px; background: #ff3d7f; color: #1c0b14; }
+.duel-page .brand .abg-full-name { max-width: 135px; color: var(--muted); font: 800 10px/1.2 "Hanken Grotesk", system-ui, sans-serif; letter-spacing: .04em; }
 .duel-page .header-link { color: var(--ink); }
-.duel-page .header-link:hover { background: #170b1f0a; color: #805900; }
+.duel-page .header-link:hover { background: #ffffff16; color: var(--green); }
 .duel-page .duel-main { padding: 32px 0 92px; }
 .duel-page .back-button { color: var(--muted); }
-.duel-page .back-button:hover { color: #805900; }
+.duel-page .back-button:hover { color: var(--green); }
 .duel-page .duel-heading { position: relative; margin: 48px 0 35px; }
-.duel-page .duel-heading::after { content: "↗"; position: absolute; top: 0; right: 0; color: #d10068; font: 400 clamp(45px, 8vw, 90px) "Bagel Fat One", system-ui, sans-serif; transform: rotate(-15deg); opacity: .75; pointer-events: none; }
-.duel-page .duel-heading .eyebrow { display: inline-block; padding: 7px 10px; border: 2px solid #170b1f; border-radius: 4px; color: #805900; font: 700 11px "IBM Plex Mono", monospace; letter-spacing: .05em; }
-.duel-page .duel-heading h1 { max-width: 13ch; color: var(--ink); font: 400 clamp(43px, 5.5vw, 70px)/1.03 "Bagel Fat One", "Bagel Fat One", system-ui, sans-serif; letter-spacing: 0; }
+.duel-page .duel-heading::after { content: "↗"; position: absolute; top: 0; right: 0; color: #ff3d7f; font: 800 clamp(45px, 8vw, 90px) "Tektur", system-ui, sans-serif; transform: rotate(-15deg); opacity: .75; pointer-events: none; }
+.duel-page .duel-heading .eyebrow { display: inline-block; padding: 7px 10px; border: 1px solid #ffd66d77; border-radius: 4px; color: var(--green); font: 700 11px "IBM Plex Mono", monospace; letter-spacing: .05em; }
+.duel-page .duel-heading h1 { max-width: 13ch; color: var(--ink); font: 800 clamp(43px, 5.5vw, 70px)/1.03 "Tektur", "Hanken Grotesk", system-ui, sans-serif; letter-spacing: -.05em; }
 .duel-page .lead { color: var(--muted); font-size: clamp(16px, 1.8vw, 19px); }
-.duel-page .prompt-label { border: 1px dashed #170b1f; border-radius: 5px; background: #ffe45c12; color: #805900; font-size: 13px; }
+.duel-page .prompt-label { border: 1px dashed #ffd66d88; border-radius: 5px; background: #ffd66d12; color: var(--green); font-size: 13px; }
 .duel-page .clip-grid { gap: 18px; }
-.duel-page .clip-card { border-color: var(--line); border-radius: 11px; background: #fff; box-shadow: 5px 5px 0 #170b1f; }
+.duel-page .clip-card { border-color: var(--line); border-radius: 11px; background: #1b1520; box-shadow: 5px 5px 0 #08060b; }
 .duel-page .clip-title { padding: 14px 17px; }
-.duel-page .clip-title span { color: #805900; font: 700 11px "IBM Plex Mono", monospace; }
+.duel-page .clip-title span { color: var(--green); font: 700 11px "IBM Plex Mono", monospace; }
 .duel-page .clip-title strong { color: var(--ink); font-size: 15px; }
-.duel-page .clip-video { background: #fff; }
+.duel-page .clip-video { background: #06050a; }
 .duel-page .clip-card p { color: var(--muted); }
-.duel-page .surface { border-color: var(--line); border-radius: 12px; background: #fff; box-shadow: none; }
-.duel-page .feedback-panel { margin-top: 28px; padding: clamp(23px, 3vw, 35px); border-color: #ff2e93; }
+.duel-page .surface { border-color: var(--line); border-radius: 12px; background: #1a151e; box-shadow: none; }
+.duel-page .feedback-panel { margin-top: 28px; padding: clamp(23px, 3vw, 35px); border-color: #ff3d7f73; }
 .duel-page .feedback-panel h2,
 .duel-page .comparison-panel h2,
 .duel-page .post-pack h2 { color: var(--ink); font-size: clamp(24px, 2.8vw, 31px); }
 .duel-page .panel-subtitle,
 .duel-page .result-note,
 .duel-page .vote-fineprint { color: var(--muted); }
-.duel-page .result-track { height: 12px; border-radius: 3px; background: #170b1f0a; }
-.duel-page .result-track span { border-radius: 3px; background: linear-gradient(90deg, #ff2e93, #ffe45c); }
+.duel-page .result-track { height: 12px; border-radius: 3px; background: #ffffff1b; }
+.duel-page .result-track span { border-radius: 3px; background: linear-gradient(90deg, #ff3d7f, #ffd66d); }
 .duel-page .result-row > div:first-child { color: var(--ink); font-size: 14px; }
-.duel-page .result-row > div:first-child span { color: #805900; font-variant-numeric: tabular-nums; }
-.duel-page .voted-note { color: #19613b; }
-.duel-page .primary-button { border-color: #ff2e93; border-radius: 8px; background: #ff2e93; color: #170b1f; }
-.duel-page .primary-button:hover { background: #ff2e93; }
+.duel-page .result-row > div:first-child span { color: var(--green); font-variant-numeric: tabular-nums; }
+.duel-page .voted-note { color: var(--green); }
+.duel-page .primary-button { border-color: #ff3d7f; border-radius: 8px; background: #ff3d7f; color: #1b0812; }
+.duel-page .primary-button:hover { background: #ff78a7; }
 .duel-page .secondary-button,
-.duel-page .quiet-button { border-color: #170b1f; border-radius: 8px; background: #fff; color: var(--ink); }
+.duel-page .quiet-button { border-color: #ffffff54; border-radius: 8px; background: #221a25; color: var(--ink); }
 .duel-page .secondary-button:hover,
-.duel-page .quiet-button:hover { border-color: var(--green); background: #fff; }
+.duel-page .quiet-button:hover { border-color: var(--green); background: #302334; }
 .duel-page .comparison-panel,
 .duel-page .post-pack { padding: clamp(22px, 3vw, 31px); }
-.duel-page .comparison-grid > div { border-color: var(--line); border-radius: 8px; background: #fff; }
-.duel-page .comparison-grid span { color: #805900; }
+.duel-page .comparison-grid > div { border-color: var(--line); border-radius: 8px; background: #100d14; }
+.duel-page .comparison-grid span { color: var(--green); }
 .duel-page .comparison-grid small,
 .duel-page .comparison-panel > p,
 .duel-page .post-pack > p { color: var(--muted); }
 .duel-page .comparison-panel > a,
-.duel-page .duel-footer a { color: #805900; }
-.duel-page .next-card { border: 2px solid #170b1f; border-radius: 12px; background: #fff; }
-.duel-page .next-card strong { color: #805900; font-size: 18px; }
+.duel-page .duel-footer a { color: var(--green); }
+.duel-page .next-card { border: 1px solid #ffd66d77; border-radius: 12px; background: #251d26; }
+.duel-page .next-card strong { color: var(--green); font-size: 18px; }
 .duel-page .next-card p { color: var(--muted); }
 .duel-page .post-caption textarea,
 .duel-page .join-form textarea,
 .duel-page .join-form input:not([type="file"]),
-.duel-page .caption-draft textarea { border-color: #170b1f; background: #fff; color: var(--ink); }
+.duel-page .caption-draft textarea { border-color: #ffffff57; background: #0b0910; color: var(--ink); }
 .duel-page .post-caption textarea:focus,
 .duel-page .join-form textarea:focus,
-.duel-page .join-form input:focus { border-color: var(--green); box-shadow: 5px 5px 0 #170b1f; }
+.duel-page .join-form input:focus { border-color: var(--green); box-shadow: 0 0 0 3px #ffd66d21; }
 .duel-page .post-format-note { color: var(--muted); }
-.duel-page .challenge-toggle { border-color: var(--line); border-radius: 11px; background: #fff; color: var(--ink); }
+.duel-page .challenge-toggle { border-color: var(--line); border-radius: 11px; background: #211922; color: var(--ink); }
 .duel-page .challenge-toggle:hover { border-color: var(--green); }
 .duel-page .challenge-toggle small { color: var(--muted); }
-.duel-page .challenge-toggle svg { color: #805900; }
+.duel-page .challenge-toggle svg { color: var(--green); }
 .duel-page .join-form { margin-top: 10px; padding: clamp(22px, 3vw, 30px); }
 .duel-page .join-form > p:first-child { color: var(--muted); }
-.duel-page .upload-target { border-color: #170b1f; background: #fff; }
+.duel-page .upload-target { border-color: #ffd66d77; background: #130f17; }
 .duel-page .upload-target:hover,
-.duel-page .upload-target:focus-within { border-color: var(--green); background: #fff; }
+.duel-page .upload-target:focus-within { border-color: var(--green); background: #2d1c2a; }
 .duel-page .upload-target strong { color: var(--ink); }
 .duel-page .upload-target span:not(.upload-icon),
 .duel-page .upload-target small { color: var(--muted); }
-.duel-page .upload-icon { background: #ff2e932b; color: #d10068; }
-.duel-page .caption-draft { border-color: var(--line); background: #fff; }
+.duel-page .upload-icon { background: #ff3d7f2b; color: #ff85ae; }
+.duel-page .caption-draft { border-color: var(--line); background: #130f17; }
 .duel-page .caption-draft summary { color: var(--ink); }
 .duel-page .caption-draft summary small { color: var(--muted); }
-.duel-page .error { border-color: #ff2e93; background: #fff; color: #d10068; }
+.duel-page .error { border-color: #ff3d7f; background: #3c152a; color: #ffd8e5; }
 .duel-page .duel-footer { border-color: var(--line); }
-.duel-page .duel-footer button { color: #d10068; }
+.duel-page .duel-footer button { color: #ff9dbd; }
 @media (max-width: 700px) {
   .duel-page .header-inner,
   .duel-page .duel-main { width: calc(100% - 36px); }
