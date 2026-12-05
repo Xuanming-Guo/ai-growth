@@ -29,7 +29,7 @@ export default function LocalCampaign() {
   const views = Math.round(Number(form.budgetPounds) / Math.max(1, Number(form.ratePounds)) * 1000);
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
     <main className={styles.main}>
       {made ? <section className={styles.screen}>
         <h1>Your campaign is listed.</h1>

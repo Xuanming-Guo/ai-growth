@@ -66,7 +66,7 @@ export default function Landing() {
     <div className={styles.grain} aria-hidden="true" />
 
     <header className={styles.header}>
-      <a href="/" className={styles.brand}>ABG<span>.</span><small>Automated Brand Growth</small></a>
+      <a href="/" className={styles.brand}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
       <nav><a href="/local">For businesses</a><a href="/start" className={styles.navCta}>Start</a></nav>
     </header>
 

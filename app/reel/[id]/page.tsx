@@ -205,7 +205,7 @@ export default function ReelPage() {
   }
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span></a><nav><a href="/studio?account=1">My Reels</a><a href="/leaderboard">Leaderboard</a></nav></div></header>
+    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a><nav><a href="/studio?account=1">My Reels</a><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main"><section className="studio-reel-page">
       <a className="studio-back" href="/leaderboard"><ArrowLeft size={16} /> Creator gallery</a>
       {loading ? <p>Loading Reel...</p> : error && !reel ? <p role="alert">{error}</p> : reel && <>

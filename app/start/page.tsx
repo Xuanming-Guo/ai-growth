@@ -108,7 +108,7 @@ export default function Home() {
 
   return <div className={styles.page}>
     <header className={styles.header}>
-      <a className={styles.brand} href="/">ABG<span>.</span></a>
+      <a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
       <span className={styles.progress} aria-label={`Step ${progress} of 4`}>{[1, 2, 3, 4].map((dot) => <i key={dot} data-on={dot <= progress} />)}</span>
     </header>
 

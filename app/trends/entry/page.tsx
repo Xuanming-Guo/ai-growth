@@ -47,7 +47,7 @@ export default function TrendEntryPage() {
   }
 
   return <main className={styles.page}>
-    <a className={styles.brand} href="/">ABG<span>.</span></a>
+    <a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
     <h1>Add to the trend scan</h1>
     <p className={styles.lede}>One post per line: link, format, views, the creator&apos;s usual views, creator, note. Commas or tabs both work, so you can paste straight from a spreadsheet. Usual views = the middle value of that creator&apos;s last 10 posts.</p>
     <form onSubmit={save}>

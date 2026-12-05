@@ -112,7 +112,7 @@ export default function DuelClient({ duel }: { duel: Duel }) {
   }
 
   return <div className="app-shell duel-page">
-    <header className="app-header"><div className="header-inner"><a href="/" className="brand"><span className="brand-icon"><Send size={17} strokeWidth={2.6} /></span><span>ABG</span></a><button type="button" className="header-link" onClick={share}>{copied ? "Copied" : "Share link"} {copied ? <Check size={16} /> : <Send size={16} />}</button></div></header>
+    <header className="app-header"><div className="header-inner"><a href="/" className="brand"><span className="brand-icon"><Send size={17} strokeWidth={2.6} /></span><span>ABG</span><small className="abg-full-name">Automated Brand Growth</small></a><button type="button" className="header-link" onClick={share}>{copied ? "Copied" : "Share link"} {copied ? <Check size={16} /> : <Send size={16} />}</button></div></header>
     <main className="duel-main">
       <a href="/" className="back-button"><ArrowLeft size={17} /> Make your own test</a>
       <div className="duel-heading"><div className="eyebrow">{isCreator ? "YOUR SEND TEST" : "HELP A CREATOR OUT"}</div><h1>{isCreator ? "Here’s the feedback so far." : duel.nameB ? "Which reel would you send?" : `Would you send ${duel.nameA}’s reel?`}</h1><p className="lead">{isCreator ? "Share the link to get more honest votes from people who might follow your account." : duel.nameB ? "Watch both clips. Pick the one you’d actually DM to a friend, or choose neither." : "Watch the clip. Then give a quick, honest answer."}</p><span className="prompt-label">Prompt: {duel.prompt}</span></div>

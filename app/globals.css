@@ -16,6 +16,8 @@ video { max-width:100%; }
 .header-inner { width:min(1060px,calc(100% - 48px)); height:100%; margin:auto; display:flex; align-items:center; justify-content:space-between; }
 .brand { display:inline-flex; align-items:center; gap:9px; border:0; padding:0; background:transparent; color:var(--ink); font-size:21px; font-weight:820; letter-spacing:-.055em; }
 .brand-icon { width:31px; height:31px; border-radius:9px; display:grid; place-items:center; background:var(--green); color:#fff; }
+.abg-full-name { display:inline-block; max-width:146px; margin-left:12px; padding-left:12px; border-left:1px solid currentColor; color:inherit; opacity:.78; font-family:"Hanken Grotesk",Arial,sans-serif; font-size:12px; font-weight:700; line-height:1.25; letter-spacing:.06em; text-align:left; text-transform:uppercase; vertical-align:middle; white-space:normal; }
+.brand .abg-full-name { margin-left:0; }
 .header-link { min-height:42px; border:0; background:transparent; display:inline-flex; align-items:center; gap:7px; color:var(--muted); font-size:14px; font-weight:700; padding:8px 10px; border-radius:8px; }
 .header-link:hover,.header-link.active { color:var(--green); background:var(--mint); }
 .header-link span { display:grid; place-items:center; min-width:20px; height:20px; border-radius:99px; background:var(--mint); color:var(--green); font-size:11px; }
@@ -261,3 +263,9 @@ textarea { resize:vertical; line-height:1.45; }
 @media(max-width:600px) { .revision-banner a { margin-top:3px; } .next-actions { flex-direction:column; } .next-actions .primary-button,.next-actions .secondary-button { width:100%; } .comparison-panel { padding:20px; } }
 @media(max-width:350px) { .comparison-grid { grid-template-columns:1fr; } }
 .editor-fields label,.editor-original,.hook-coach > button,.hook-options button,.review-result p,.review-result button,.brief-panel summary { font-size:14px; }
+@media (max-width:600px) {
+  .abg-full-name { max-width:110px; font-size:11px; }
+  header:has(.abg-full-name):not(.studio-header):not(.app-header) { flex-wrap:wrap; gap:8px 14px; padding-block:10px; }
+  header.studio-header,.app-header { height:auto; min-height:62px; }
+  header.studio-header>div,.header-inner { height:auto; min-height:62px; padding-block:8px; flex-wrap:wrap; gap:6px 12px; }
+}

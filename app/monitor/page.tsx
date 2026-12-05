@@ -113,7 +113,7 @@ export default function MonitorPage() {
 
   return <div className={styles.page}>
     <header className={styles.header}>
-      <a className={styles.brand} href="/">ABG<span>.</span></a>
+      <a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
       <nav aria-label="Main navigation"><a href="/growth">Strategy</a><a href="/">Proof cards</a></nav>
     </header>
     <main className={styles.main}>

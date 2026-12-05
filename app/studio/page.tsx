@@ -468,7 +468,7 @@ export default function Home() {
   }
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><button className="studio-logo" type="button" onClick={() => go("idea")}>ABG<span>.</span></button><nav aria-label="Main"><button type="button" onClick={() => void loadMine()}>{account ? "My Reels" : "Sign in"}</button><a href="/leaderboard">Leaderboard</a></nav></div></header>
+    <header className="studio-header"><div><button className="studio-logo" type="button" onClick={() => go("idea")}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></button><nav aria-label="Main"><button type="button" onClick={() => void loadMine()}>{account ? "My Reels" : "Sign in"}</button><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main">
       {stage !== "mine" && <div className="studio-steps" aria-label="Progress">{["Idea", "Plan", "Clips", "Publish"].map((label, index) => <span className={index === (stage === "idea" ? 0 : stage === "plan" ? 1 : stage === "clips" ? 2 : 3) ? "active" : ""} key={label}>{String(index + 1).padStart(2, "0")} {label}</span>)}</div>}
       {(stage === "idea" || stage === "plan" || stage === "clips") && exportFormat === null && <p className="studio-export-notice studio-export-error" role="alert">This browser cannot export a Reel. Open this link in your phone's full browser before filming.</p>}

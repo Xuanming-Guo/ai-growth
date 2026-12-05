@@ -3,7 +3,7 @@ import "./globals.css";
 import "./studio.css";
 
 export const metadata: Metadata = {
-  title: "ABG: automated brand growth",
+  title: "ABG | Automated Brand Growth",
   description: "The growth engine for creators: what is working in your niche right now, exactly what to film and caption, when to post, and proof of what worked.",
   applicationName: "ABG",
   appleWebApp: { capable: true, title: "ABG", statusBarStyle: "black-translucent" },
