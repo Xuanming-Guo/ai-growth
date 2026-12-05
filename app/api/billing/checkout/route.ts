@@ -4,11 +4,9 @@ import { apiJson, database, sameOrigin } from "@/lib/server";
 import { liveSubscription, ownedCheckout, stripeApi, stripeHostedUrl, stripeId, stripeMode, sessionMatchesMode } from "@/lib/stripe-billing";
 import { acquireCheckoutLock, releaseCheckoutLock } from "@/lib/stripe-checkout-lock";
 import { subscriptionPrice } from "@/lib/stripe-price";
-import { DEMO_ACCESS } from "@/lib/demo-access";
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
-  if (DEMO_ACCESS) return apiJson({ error: "Checkout is paused. Full drafts are free during the demo.", demoAccess: true }, 403);
   const account = await getAccount(request);
   if (!account) return apiJson({ error: "Sign in before subscribing." }, 401);
   const secret = env.STRIPE_SECRET_KEY?.trim();

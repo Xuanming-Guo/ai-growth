@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
-import { DEMO_ACCESS } from "@/lib/demo-access";
-import { canUseOutreachDrafts } from "@/lib/outreach-flow";
 import styles from "./deals.module.css";
 
 type DealStatus = "draft" | "sent" | "replied" | "agreed" | "paid" | "closed";
@@ -56,21 +54,19 @@ export default function DealsPage() {
   const [campaignError, setCampaignError] = useState("");
   const [agreedBusinesses, setAgreedBusinesses] = useState<AgreedBusiness[] | null>(null);
   const [agreedError, setAgreedError] = useState("");
-  const [billing, setBilling] = useState<{ signedIn: boolean; configured: boolean; checkoutReady: boolean; active: boolean; demoAccess?: boolean; pricePence?: number; interval?: string; portalLoginUrl?: string } | null>(null);
+  const [billing, setBilling] = useState<{ signedIn: boolean; configured: boolean; checkoutReady: boolean; active: boolean; pricePence?: number; interval?: string; portalLoginUrl?: string } | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
-  const demoAccess = DEMO_ACCESS || billing?.demoAccess === true;
 
   async function loadBilling() {
     try {
       const response = await fetch("/api/billing/status", { cache: "no-store" });
-      const result = await response.json() as { signedIn?: boolean; configured?: boolean; checkoutReady?: boolean; active?: boolean; demoAccess?: boolean; pricePence?: number; interval?: string; portalLoginUrl?: string; error?: string };
+      const result = await response.json() as { signedIn?: boolean; configured?: boolean; checkoutReady?: boolean; active?: boolean; pricePence?: number; interval?: string; portalLoginUrl?: string; error?: string };
       if (!response.ok || typeof result.signedIn !== "boolean" || typeof result.configured !== "boolean" || typeof result.checkoutReady !== "boolean" || typeof result.active !== "boolean") throw new Error(result.error || "Could not check subscription.");
-      setBilling({ signedIn: result.signedIn, configured: result.configured, checkoutReady: result.checkoutReady, active: result.active, demoAccess: DEMO_ACCESS || result.demoAccess === true, pricePence: result.pricePence, interval: result.interval, portalLoginUrl: result.portalLoginUrl });
+      setBilling({ signedIn: result.signedIn, configured: result.configured, checkoutReady: result.checkoutReady, active: result.active, pricePence: result.pricePence, interval: result.interval, portalLoginUrl: result.portalLoginUrl });
     } catch (cause) { setBilling(null); setError(cause instanceof Error ? cause.message : "Could not check subscription."); }
   }
 
   async function stripeRedirect(endpoint: "checkout" | "portal") {
-    if (demoAccess) return;
     setCheckoutBusy(true); setError("");
     try {
       const response = await fetch(`/api/billing/${endpoint}`, { method: "POST" });
@@ -187,13 +183,13 @@ export default function DealsPage() {
           {error && <p className={styles.error} role="alert">{error}</p>}
           {notice && <p className={styles.notice} role="status">{notice}</p>}
           <div className={styles.billingGate}>
-            {demoAccess ? <><strong>Free demo access</strong><p>Your saved drafts are available to edit, copy and open in your email app. You decide when to send.</p></> : billing?.signedIn === false ? <><strong>Sign in again to use outreach</strong><p>Your account session ended. Refresh this page and sign in before opening email drafts.</p></>
+            {billing?.signedIn === false ? <><strong>Sign in again to use outreach</strong><p>Your account session ended. Refresh this page and sign in before opening email drafts.</p></>
               : billing?.active ? <><strong>Subscription active</strong><p>Your saved email drafts are available. Opening one does not send it.</p><button type="button" disabled={checkoutBusy} onClick={() => void stripeRedirect("portal")}>Manage subscription</button></>
               : billing?.configured === false ? <><strong>Free pilot access</strong><p>Subscriptions are not configured yet, so saved email drafts are open at no charge.</p></>
               : billing?.configured && !billing.checkoutReady ? <><strong>Billing setup is incomplete</strong><p>Your pitches are saved, but checkout is unavailable. Please return when Stripe setup is finished.</p></>
               : billing?.configured ? <><strong>Unlock email drafts</strong><p>{billing.pricePence ? `£${(billing.pricePence / 100).toFixed(2)} per ${billing.interval || "billing period"}. ` : ""}Stripe shows the full terms before payment. Your saved pitches stay here.</p><button type="button" disabled={checkoutBusy} onClick={() => void stripeRedirect("checkout")}>{checkoutBusy ? "Opening Stripe…" : "Continue to Stripe"}</button></>
               : <><strong>Checking subscription</strong><p>Email draft actions are locked while we check payment status.</p><button type="button" onClick={() => void loadBilling()}>Try again</button></>}
-            {!demoAccess && billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ↗</a>}
+            {billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ↗</a>}
           </div>
           {deals.length === 0 ? <section className={styles.empty}><span>YOUR INBOX ORIGIN STORY</span><h2>Let&apos;s make the first hello less awkward.</h2><p>Analyse public posts, find a relevant local business, then save a pitch you can send yourself.</p><Link href="/create">Find a business to pitch <span aria-hidden="true">↗</span></Link></section> :
             <div className={styles.list}>{deals.map((deal) => {
@@ -212,10 +208,10 @@ export default function DealsPage() {
                     {!source && address && <p className={styles.missing}>Contact source unavailable. Verify this address independently.</p>}
                   </div>
                   <div className={styles.pitch}><div className={styles.pitchHeader}><h3>Your pitch</h3><span>{deal.pitchLocked ? "Preview only" : deal.status === "draft" ? "Edit before sending" : "Saved message"}</span></div>
-                    {deal.pitchLocked && demoAccess ? <div role="status"><p>This draft is refreshing. Full drafts are free in this demo.</p><button type="button" onClick={() => void loadDeals()}>Refresh pitches</button></div> : deal.pitchLocked ? <div className={styles.lockedPitch} role="note" aria-label={`Pitch preview for ${deal.business}`}><p>{deal.pitch}</p><strong>Subscribe to unlock the full draft</strong></div> : <><label className={styles.visuallyHidden} htmlFor={`pitch-${deal.id}`}>Pitch to {deal.business}</label><textarea id={`pitch-${deal.id}`} value={text} readOnly={deal.status !== "draft"} onChange={(event) => setDrafts((current) => ({ ...current, [deal.id]: event.target.value }))} rows={7} maxLength={3000} /></>}
+                    {deal.pitchLocked ? <div className={styles.lockedPitch} role="note" aria-label={`Pitch preview for ${deal.business}`}><p>{deal.pitch}</p><strong>Subscribe to unlock the full draft</strong></div> : <><label className={styles.visuallyHidden} htmlFor={`pitch-${deal.id}`}>Pitch to {deal.business}</label><textarea id={`pitch-${deal.id}`} value={text} readOnly={deal.status !== "draft"} onChange={(event) => setDrafts((current) => ({ ...current, [deal.id]: event.target.value }))} rows={7} maxLength={3000} /></>}
                     <div className={styles.actions}>{!deal.pitchLocked && deal.status === "draft" && <button type="button" className={styles.secondary} disabled={!hasChanges || text.trim().length < 20 || busyId === deal.id} onClick={() => void updateDeal(deal, { pitch: text })}>{busyId === deal.id ? "Saving…" : "Save changes"}</button>}
-                      {!deal.pitchLocked && canUseOutreachDrafts(billing, demoAccess) && <button type="button" className={styles.secondary} onClick={() => void copyPitch(deal)}>{copiedId === deal.id ? "Copied" : "Copy pitch"}</button>}
-                      {!deal.pitchLocked && address && canUseOutreachDrafts(billing, demoAccess) && <a className={styles.primary} href={`mailto:${address}?subject=${encodeURIComponent(`Creator collaboration with @${deal.creatorHandle}`)}&body=${encodeURIComponent(text)}`}>Open email draft <span aria-hidden="true">↗</span></a>}
+                      {!deal.pitchLocked && billing?.signedIn && (billing.active || !billing.configured) && <button type="button" className={styles.secondary} onClick={() => void copyPitch(deal)}>{copiedId === deal.id ? "Copied" : "Copy pitch"}</button>}
+                      {!deal.pitchLocked && address && billing?.signedIn && (billing.active || !billing.configured) && <a className={styles.primary} href={`mailto:${address}?subject=${encodeURIComponent(`Creator collaboration with @${deal.creatorHandle}`)}&body=${encodeURIComponent(text)}`}>Open email draft <span aria-hidden="true">↗</span></a>}
                     </div>
                   </div>
                 </div>

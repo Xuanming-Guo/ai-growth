@@ -100,10 +100,6 @@ Put the four Stripe variables in the deployed Site's environment variables, with
 
 Meta grants Standard Access for professional accounts the app owns or manages and adds as testers. Serving other creators' professional accounts requires Advanced Access and Meta App Review. See [Meta's Business Login setup](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login) and [Insights requirements](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media/insights).
 
-### Temporary demo access
-
-`DEMO_ACCESS` in `lib/demo-access.ts` is currently enabled. Business pitches and affiliate applications are fully available without payment or sign-in; saving private deals still requires an account. New Stripe checkout is disabled, and no paid entitlement is fabricated. Existing billing records and secrets are retained. Set this flag to `false` and redeploy to resume the subscription gates.
-
 ## Launch verification
 
 - Use the actual iPhone and Android phones intended for the demo. Record and upload portrait clips for every planned shot, each at least 2 seconds long. Export, play, download, and open the file in Instagram before promoting the site. [Meta's Reel publishing format](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api?entity=request-23987686-44282184-4e45-416a-97df-37f581b8679b) lists MP4/MOV, H.264/HEVC, AAC, and 23–60 fps; passing the in-app codec check does not prove phone import. Browser support for MP4 recording differs; WebM requires another browser for this path.

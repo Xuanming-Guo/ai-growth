@@ -1,13 +1,7 @@
-export type OutreachAccessState = { signedIn: boolean; configured: boolean; active: boolean; demoAccess?: boolean };
-
-/** Server-provided full drafts can be used anonymously during the free demo. */
-export function canUseOutreachDrafts(access: OutreachAccessState | null, demoAccess = false): boolean {
-  return demoAccess || access?.demoAccess === true || Boolean(access?.signedIn && (access.active || !access.configured));
-}
+export type OutreachAccessState = { signedIn: boolean; configured: boolean; active: boolean };
 
 export function outreachNextStep(access: OutreachAccessState): "sign_in" | "subscribe" | "ready" {
   if (!access.signedIn) return "sign_in";
-  if (access.demoAccess) return "ready";
   return access.configured && !access.active ? "subscribe" : "ready";
 }
 
@@ -29,7 +23,7 @@ export function lockedOutreachKinds(
   leads: Array<{ emailDraftLocked?: boolean }> | null,
   programs: Array<{ applicationDraftLocked?: boolean }> | undefined,
 ): Array<"business" | "affiliate"> {
-  if (!canUseOutreachDrafts(access)) return [];
+  if (!access || outreachNextStep(access) !== "ready") return [];
   return [...(leads?.some((lead) => lead.emailDraftLocked) ? ["business" as const] : []),
     ...(programs?.some((program) => program.applicationDraftLocked) ? ["affiliate" as const] : [])];
 }
