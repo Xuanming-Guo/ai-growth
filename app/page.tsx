@@ -187,6 +187,6 @@ export default function Home() {
       {error && <p className={styles.error} role="alert">{error}</p>}
     </main>
 
-    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/growth">Growth strategy</a><a href="/waitlist">Early access</a><a href="/studio">Reel maker</a><a href="/local">Local business?</a></footer>
+    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/growth">Growth strategy</a><a href="/monitor">Monitor your niche</a><a href="/waitlist">Early access</a><a href="/studio">Reel maker</a><a href="/local">Local business?</a></footer>
   </div>;
 }

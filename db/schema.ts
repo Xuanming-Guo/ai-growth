@@ -206,8 +206,48 @@ export const trendItems = sqliteTable("trend_items", {
   views: integer("views").notNull(),
   creatorMedianViews: integer("creator_median_views").notNull(),
   source: text("source").notNull(),
+  publishedAt: integer("published_at"),
   observedAt: integer("observed_at").notNull(),
 }, (table) => [index("trend_items_niche_time_idx").on(table.niche, table.observedAt), uniqueIndex("trend_items_niche_url_unique").on(table.niche, table.url)]);
+
+export const monitorSettings = sqliteTable("monitor_settings", {
+  accountId: text("account_id").primaryKey().references(() => authAccounts.id, { onDelete: "cascade" }),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
+  niche: text("niche").notNull(),
+  area: text("area").notNull(),
+  platform: text("platform").notNull(),
+  instagramHandlesJson: text("instagram_handles_json").notNull().default("[]"),
+  youtubeChannelsJson: text("youtube_channels_json").notNull().default("[]"),
+  lastCheckedAt: integer("last_checked_at"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const monitorAlerts = sqliteTable("monitor_alerts", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  title: text("title").notNull(),
+  creator: text("creator").notNull(),
+  platform: text("platform").notNull(),
+  views: integer("views").notNull(),
+  usualViews: integer("usual_views").notNull(),
+  score: integer("score").notNull(),
+  postedAt: integer("posted_at"),
+  observedAt: integer("observed_at").notNull(),
+  source: text("source").notNull(),
+}, (table) => [uniqueIndex("monitor_alerts_account_url_unique").on(table.accountId, table.url), index("monitor_alerts_account_time_idx").on(table.accountId, table.observedAt)]);
+
+export const monitorOutreach = sqliteTable("monitor_outreach", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  business: text("business").notNull(),
+  website: text("website").notNull(),
+  draft: text("draft").notNull(),
+  status: text("status").notNull().default("draft"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (table) => [index("monitor_outreach_account_time_idx").on(table.accountId, table.createdAt)]);
 
 // A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
 export const proofCards = sqliteTable("proof_cards", {

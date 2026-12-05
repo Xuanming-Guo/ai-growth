@@ -5,17 +5,17 @@ import { median, nicheMatches, normalizeNiche, scoreTrends, type ScoredTrend, ty
 const freshFor = 14 * 86_400_000;
 const youtubeRefreshAfter = 86_400_000;
 
-type Row = { niche: string; platform: TrendItem["platform"]; url: string; format: string; note: string; creator: string; views: number; creatorMedianViews: number; source: TrendItem["source"]; observedAt: number };
-const columns = "niche, platform, url, format, note, creator, views, creator_median_views AS creatorMedianViews, source, observed_at AS observedAt";
+type Row = { niche: string; platform: TrendItem["platform"]; url: string; format: string; note: string; creator: string; views: number; creatorMedianViews: number; source: TrendItem["source"]; publishedAt: number | null; observedAt: number };
+const columns = "niche, platform, url, format, note, creator, views, creator_median_views AS creatorMedianViews, source, published_at AS publishedAt, observed_at AS observedAt";
 
 export async function saveTrendItems(items: TrendItem[]): Promise<void> {
   if (!items.length) return;
   const db = database();
-  await db.batch(items.map((item) => db.prepare(`INSERT INTO trend_items (id, niche, platform, url, format, note, creator, views, creator_median_views, source, observed_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  await db.batch(items.map((item) => db.prepare(`INSERT INTO trend_items (id, niche, platform, url, format, note, creator, views, creator_median_views, source, published_at, observed_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(niche, url) DO UPDATE SET format = excluded.format, note = excluded.note, creator = excluded.creator, views = excluded.views,
-      creator_median_views = excluded.creator_median_views, source = excluded.source, observed_at = excluded.observed_at`)
-    .bind(crypto.randomUUID(), normalizeNiche(item.niche), item.platform, item.url, item.format.slice(0, 120), item.note.slice(0, 160), item.creator.slice(0, 80), item.views, item.creatorMedianViews, item.source, item.observedAt)));
+      creator_median_views = excluded.creator_median_views, source = excluded.source, published_at = excluded.published_at, observed_at = excluded.observed_at`)
+    .bind(crypto.randomUUID(), normalizeNiche(item.niche), item.platform, item.url, item.format.slice(0, 120), item.note.slice(0, 160), item.creator.slice(0, 80), item.views, item.creatorMedianViews, item.source, item.publishedAt ?? null, item.observedAt)));
 }
 
 export async function scannedNiches(): Promise<string[]> {
@@ -63,7 +63,7 @@ export async function youtubeShortsScan(niche: string): Promise<TrendItem[]> {
     .bind(`trend_scan:${new Date().toISOString().slice(0, 10)}`, Date.now()).first<{ attempts: number }>();
   if ((usage?.attempts || 0) > 30) return [];
   const search = await youtube("search", { part: "snippet", q: `${niche} #shorts`, type: "video", videoDuration: "short", order: "viewCount", maxResults: "12", publishedAfter: new Date(Date.now() - 7 * 86_400_000).toISOString(), relevanceLanguage: "en" });
-  const hits = ((search.items as Array<{ id?: { videoId?: string }; snippet?: { title?: string; channelId?: string; channelTitle?: string } }>) || [])
+  const hits = ((search.items as Array<{ id?: { videoId?: string }; snippet?: { title?: string; channelId?: string; channelTitle?: string; publishedAt?: string } }>) || [])
     .filter((item) => item.id?.videoId && item.snippet?.channelId);
   if (!hits.length) return [];
   const stats = await youtube("videos", { part: "statistics", id: hits.map((hit) => hit.id!.videoId!).join(",") });
@@ -85,7 +85,8 @@ export async function youtubeShortsScan(niche: string): Promise<TrendItem[]> {
   return hits.flatMap((hit) => {
     const id = hit.id!.videoId!, channelId = hit.snippet!.channelId!, count = viewsById.get(id), typical = medians.get(channelId);
     if (count == null || !typical) return [];
-    return [{ niche, platform: "youtube" as const, url: `https://www.youtube.com/shorts/${id}`, format: (hit.snippet!.title || "Untitled Short").slice(0, 120), note: "", creator: (hit.snippet!.channelTitle || "").slice(0, 80), views: count, creatorMedianViews: typical, source: "youtube_api" as const, observedAt: now }];
+    const publishedAt = Date.parse(hit.snippet!.publishedAt || "");
+    return [{ niche, platform: "youtube" as const, url: `https://www.youtube.com/shorts/${id}`, format: (hit.snippet!.title || "Untitled Short").slice(0, 120), note: "", creator: (hit.snippet!.channelTitle || "").slice(0, 80), views: count, creatorMedianViews: typical, source: "youtube_api" as const, publishedAt: Number.isFinite(publishedAt) ? publishedAt : null, observedAt: now }];
   });
 }
 

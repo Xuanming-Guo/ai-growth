@@ -45,6 +45,13 @@ export async function GET(request: Request) {
     .bind(from, to).first<{ strategyVideoReviews: number; creatorsReviewingVideo: number }>();
   const strategyReturns = await db.prepare("SELECT COUNT(DISTINCT p.account_id) AS creatorsReturningToAct FROM strategy_plans p WHERE p.created_at >= ? AND p.created_at < ? AND (EXISTS (SELECT 1 FROM strategy_actions a WHERE a.plan_id = p.id AND a.completed_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_posts s WHERE s.plan_id = p.id AND s.kind = 'published' AND s.created_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_videos v WHERE v.plan_id = p.id AND v.created_at >= p.created_at + 21600000))")
     .bind(from, to).first<{ creatorsReturningToAct: number }>();
+  const monitoring = await db.prepare(`SELECT
+    (SELECT COUNT(*) FROM monitor_settings WHERE enabled = 1 AND created_at >= ?1 AND created_at < ?2) AS newMonitoringAccounts,
+    (SELECT COUNT(*) FROM monitor_settings WHERE last_checked_at >= ?1 AND last_checked_at < ?2) AS monitoringAccountsChecked,
+    (SELECT COUNT(DISTINCT url) FROM monitor_alerts WHERE observed_at >= ?1 AND observed_at < ?2) AS publicBreakoutPosts,
+    (SELECT COUNT(*) FROM monitor_outreach WHERE created_at >= ?1 AND created_at < ?2) AS outreachDrafts,
+    (SELECT COUNT(*) FROM monitor_outreach WHERE status = 'replied' AND updated_at >= ?1 AND updated_at < ?2) AS selfReportedBrandReplies`)
+    .bind(from, to).first<{ newMonitoringAccounts: number; monitoringAccountsChecked: number; publicBreakoutPosts: number; outreachDrafts: number; selfReportedBrandReplies: number }>();
   // Funnel activity. Forms, self-declared budgets and creator-entered links are not payments or signed commitments.
   const funnel = await db.prepare(`SELECT
     (SELECT COUNT(*) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofCards,
@@ -71,6 +78,7 @@ export async function GET(request: Request) {
     ...strategyResults,
     ...strategyVideos,
     ...strategyReturns,
+    ...monitoring,
     ...row,
     definitions: {
       proofCards: "Proof cards created during this window; one creator may create several and manually entered views are not verified.",
@@ -107,6 +115,11 @@ export async function GET(request: Request) {
       strategyVideoReviews: "Uploaded videos with completed frame-based AI review during this window.",
       creatorsReviewingVideo: "Distinct signed-in accounts completing a frame-based AI video review during this window.",
       creatorsReturningToAct: "Distinct accounts that created a strategy during this window and completed an action, linked a published post, or reviewed a video at least six hours later. This does not count passive page visits.",
+      newMonitoringAccounts: "Currently opted-in monitoring accounts whose settings were first saved during this window. An account may have initially saved settings while monitoring was off.",
+      monitoringAccountsChecked: "Accounts whose most recent manual monitoring check occurred during this window; this does not prove every connected source returned results.",
+      publicBreakoutPosts: "Distinct public post links shown as breakout alerts during this window; results depend on available sources and are not creator customers.",
+      outreachDrafts: "Outreach drafts created during this window. This does not mean the creator sent them.",
+      selfReportedBrandReplies: "Drafts marked replied by creators during this window. Replies are self-reported and are not verified deals or payments.",
     },
   });
 }

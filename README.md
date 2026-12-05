@@ -66,7 +66,7 @@ Optional server-side runtime variables:
 | `ANTHROPIC_MODEL` | Defaults to `claude-haiku-5-5`; must accept images and structured JSON output |
 | `ANTHROPIC_WORKSPACE_ID` | Required only if the Anthropic API key is scoped to an organization rather than a workspace |
 | `APIFY_TOKEN` | Optional paid Apify credential for public Instagram reel scans and campaign view checks. Without it, proof cards require manual view entry and campaign views remain self-reported. |
-| `YOUTUBE_API_KEY` | Optional server-side YouTube Data API key for public examples and public video counts in the strategy area |
+| `YOUTUBE_API_KEY` | Optional server-side YouTube Data API key for public examples, video counts, and monitoring scans |
 | `OPENAI_TRANSCRIPTION_API_KEY` | Optional, separate OpenAI key for server voice transcription when browser speech recognition is unavailable |
 | `PAYMENT_LINK_URL` | A real `https://buy.stripe.com/...` link, shown as a founding offer after Reel creation |
 | `INSTAGRAM_APP_ID` | **Instagram App ID** under Instagram → API setup with Instagram login → Business login settings; this differs from the Meta App ID at the top of the dashboard |
@@ -86,6 +86,14 @@ Meta grants Standard Access for professional accounts the app owns or manages an
 - For revenue, count only successful payments visible in Stripe. A configured Payment Link and a click are not a sale.
 
 See [PLAN.md](PLAN.md) for the event plan, product decisions, failure modes, and next integrations. Legacy duel routes remain reachable for earlier tests; they are not part of the current home workflow.
+
+## Creator monitoring
+
+`/monitor` is an opt-in workspace for new and existing creator accounts. Each signed-in user can save a niche, area, and up to five public Instagram handles and five public YouTube channel handles. `POST /api/monitor/refresh` checks the available sources, compares recent public post views with each creator's recent median, and saves breakouts at 1.5 times usual views. Results and outreach drafts belong to the signed-in account. Refreshes are limited to once per 15 minutes per account. A successful check does not mean all sources returned data; the page shows which sources are connected.
+
+The website does **not** scan while nobody is visiting it. It checks when an opted-in creator opens the page after the 15-minute cooldown, or presses Check now. An unattended schedule needs a service trigger and the relevant public-data credentials. Without `YOUTUBE_API_KEY` or `APIFY_TOKEN`, newly watched channels/handles cannot be fetched; previously saved public trend rows may still appear. `ANTHROPIC_API_KEY` enables up to five cited business leads per niche and area, cached for one day and capped at 20 uncached searches daily across the site. These leads are possible fits, not verified sponsors. Open campaigns are business submitted and shown separately. Sendwise only creates outreach drafts; the creator reviews and sends them, then may mark sent or replied as self-reported. No contact discovery or automatic messages are performed.
+
+Apply `drizzle/0028_medical_purifiers.sql` to an existing local database before testing. Sites applies new tracked migrations during deployment. For the demo, count opted-in monitor settings, creators who checked, distinct public breakout URLs saved, drafts, and actual brand responses separately. Do not count a draft or self-reported sent status as a brand deal or payment.
 
 ## Trend scan
 

@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "cloudflare:workers") return { url: "data:text/javascript,export const env = {}", shortCircuit: true };
+    if (specifier === "@/lib/server") return { url: "data:text/javascript,export const database = () => { throw new Error('Not used by parser tests') }", shortCircuit: true };
+    return nextResolve(specifier, context);
+  },
+});
+
+const { parseLocalBusinessResearch } = await import("../lib/monitor-business.ts");
+
+test("returns only leads backed by an official-site citation", () => {
+  const body = { content: [{
+    type: "text",
+    text: JSON.stringify({ leads: [
+      { name: "  Local Gym  ", website: "https://localgym.example/", reason: "  Gym in Manchester  ", sourceUrl: "https://localgym.example/about" },
+      { name: "Uncited Gym", website: "https://other.example/", reason: "Gym", sourceUrl: "https://other.example/about" },
+      { name: "Directory", website: "https://directory.example/gym", reason: "Gym", sourceUrl: "https://localgym.example/about" },
+    ] }),
+    citations: [{ type: "web_search_result_location", url: "https://localgym.example/about" }],
+  }] };
+  assert.deepEqual(parseLocalBusinessResearch(body), [{ name: "Local Gym", website: "https://localgym.example/", reason: "Gym in Manchester", sourceUrl: "https://localgym.example/about" }]);
+});
+
+test("rejects uncited, invalid, and unsafe links", () => {
+  const lead = { name: "Gym", website: "https://gym.example/", reason: "Local gym", sourceUrl: "https://gym.example/" };
+  assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: JSON.stringify({ leads: [lead] }) }] }), []);
+  assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: JSON.stringify({ leads: [{ ...lead, website: "http://gym.example/" }] }), citations: [{ type: "web_search_result_location", url: lead.sourceUrl }] }] }), []);
+  assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: "not JSON", citations: [{ type: "web_search_result_location", url: lead.sourceUrl }] }] }), []);
+});
