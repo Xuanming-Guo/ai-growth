@@ -1,5 +1,15 @@
 export type AiContent = { type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "low" };
 
+export type AiEffort = "low" | "medium";
+
+/** Reserve extra reasoning for recommendations that shape a creator's next action. */
+export function effortForAction(action: string): AiEffort {
+  return action.startsWith("creator_strategy") || [
+    "prepared_video_script", "next_post_draft", "creator_video_review", "public_tiktok_visual",
+    "reel_edit_recipe", "reel_outcome_analysis", "reel_storyboard",
+  ].includes(action) ? "medium" : "low";
+}
+
 export function jpegImageContent(bytes: Uint8Array): Extract<AiContent, { type: "input_image" }> | null {
   if (bytes.length < 3 || bytes.length > 250_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
   let binary = "";
@@ -15,7 +25,7 @@ function claudeSchema(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "minItems" && key !== "maxItems").map(([key, item]) => [key, claudeSchema(item)]));
 }
 
-export function structuredRequest(model: string, schema: Record<string, unknown>, content: AiContent[], instructions: string, maxTokens = 2048) {
+export function structuredRequest(model: string, schema: Record<string, unknown>, content: AiContent[], instructions: string, maxTokens = 2048, effort: AiEffort = "low") {
   return {
     model,
     max_tokens: maxTokens,
@@ -26,7 +36,7 @@ export function structuredRequest(model: string, schema: Record<string, unknown>
       if (!match) throw new Error("AI image must be a JPEG data URL.");
       return { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: match[1] } };
     }) }],
-    output_config: { effort: "low" as const, format: { type: "json_schema" as const, schema: claudeSchema(schema) } },
+    output_config: { effort, format: { type: "json_schema" as const, schema: claudeSchema(schema) } },
   };
 }
 

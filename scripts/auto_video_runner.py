@@ -7,6 +7,7 @@ be retrieved, the output is labeled as a text-only fallback.
 
 import json
 import io
+import math
 import os
 import pathlib
 import re
@@ -57,7 +58,7 @@ def validated_job(raw):
     if not isinstance(script, dict) or not isinstance(script.get("lines"), list) or len(script["lines"]) != 3:
         raise ValueError("Invalid video script")
     source_ids = raw.get("sourceVideoIds")
-    if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 2 or any(
+    if not isinstance(source_ids, list) or len(source_ids) > 2 or any(
         not isinstance(video_id, str) or not VIDEO_ID.fullmatch(video_id) for video_id in source_ids
     ):
         raise ValueError("Invalid source post IDs")
@@ -157,7 +158,9 @@ def public_sources(job, directory):
                 if isinstance(unique_id, str) and unique_id.casefold() != job["handle"].casefold():
                     raise RuntimeError("Public post belongs to another creator")
             if item is not None and item.get("imagePost"):
-                urls = visual["slideshow_urls"](item)[:5]
+                all_urls = visual["slideshow_urls"](item)
+                # The visual analysis saw exactly these three positions.
+                urls = [all_urls[index] for index in visual["sample_indices"](len(all_urls))]
                 images = []
                 for image_url in urls:
                     data = visual["fetch_bytes"](image_url, kind="image", limit=4_000_000)
@@ -184,25 +187,42 @@ def public_sources(job, directory):
             info = json.loads(info_path.read_text(encoding="utf-8"))
             if str(info.get("id")) != video_id or str(info.get("uploader", "")).casefold() != job["handle"].casefold():
                 raise RuntimeError("Downloaded video is not from the entered creator")
+            duration = info.get("duration")
+            if not isinstance(duration, (int, float)) or isinstance(duration, bool) or not math.isfinite(duration) or not 0 < duration < 1800:
+                raise RuntimeError("Downloaded video has no usable duration")
             with videos[0].open("rb") as media:
                 if b"ftyp" not in media.read(32):
                     raise RuntimeError("Downloaded media was not MP4")
-            found.append({"kind": "video", "id": video_id, "path": videos[0]})
+            found.append({"kind": "video", "id": video_id, "path": videos[0], "duration": duration})
         except Exception as exc:
             print(f"@{job['handle']}/{video_id}: source unavailable ({exc})", file=sys.stderr)
     return found
 
 
-def decoded_video_frames(source):
+def scene_sample_index(scene_index, sample_count):
+    if sample_count < 1:
+        raise ValueError("No sampled frames")
+    return min(sample_count - 1, (0, 0, 1, 2)[scene_index])
+
+
+def scene_start(duration, scene_index):
+    # Match the positions inspected by public-tiktok-visual.py. Keep each
+    # three-second cut as close as possible to its sampled frame.
+    fraction = (0.05, 0.05, 0.5, 0.85)[scene_index]
+    return min(max(0.0, duration * fraction - 1.5), max(0.0, duration - 3))
+
+
+def decoded_video_frames(source, scene_index):
     decoder = subprocess.Popen([
         imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-stream_loop", "-1",
+        "-ss", f"{scene_start(source['duration'], scene_index):.3f}",
         "-i", str(source["path"]), "-an", "-vf",
         f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},fps={FPS}",
-        "-frames:v", str(FPS * DURATION), "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+        "-frames:v", str(FPS * 3), "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
     ], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         frame_size = WIDTH * HEIGHT * 3
-        for _ in range(FPS * DURATION):
+        for _ in range(FPS * 3):
             parts, remaining = [], frame_size
             while remaining:
                 part = decoder.stdout.read(remaining)
@@ -220,20 +240,21 @@ def decoded_video_frames(source):
 
 
 def source_frames(sources):
-    streams = {source["id"]: decoded_video_frames(source) for source in sources if source["kind"] == "video"}
+    streams = {}
     try:
         for number in range(FPS * DURATION):
             if not sources:
                 yield Image.new("RGB", (WIDTH, HEIGHT), COLORS["background"])
                 continue
             scene_index = number // (FPS * 3)
-            source = sources[scene_index % len(sources)]
+            source = sources[0]
             if source["kind"] == "video":
-                yield next(streams[source["id"]])
+                if scene_index not in streams:
+                    streams[scene_index] = decoded_video_frames(source, scene_index)
+                yield next(streams[scene_index])
             else:
                 images = source["images"]
-                position = number % (FPS * 3)
-                yield images[min(len(images) - 1, position * len(images) // (FPS * 3))]
+                yield images[scene_sample_index(scene_index, len(images))]
     finally:
         for stream in streams.values():
             stream.close()
@@ -241,7 +262,7 @@ def source_frames(sources):
 
 def render(job, destination, sources=None):
     sources = sources or []
-    scenes = [scene_overlay(job, index, sources[index % len(sources)]["id"] if sources else None) for index in range(4)]
+    scenes = [scene_overlay(job, index, sources[0]["id"] if sources else None) for index in range(4)]
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     command = [
         ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
@@ -331,10 +352,7 @@ def main():
                 directory = pathlib.Path(directory)
                 path = directory / "post.mp4"
                 sources = public_sources(job, directory)
-                candidates = [sources]
-                if len(sources) > 1:
-                    candidates += [[source] for source in sources]
-                candidates.append([])
+                candidates = [[source] for source in sources] + [[]]
                 for selected in candidates:
                     try:
                         size = render(job, path, selected)

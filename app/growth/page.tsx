@@ -44,7 +44,6 @@ export default function GrowthPage() {
   const [metricPost, setMetricPost] = useState("");
   const [metricValues, setMetricValues] = useState({ views: "", likes: "", comments: "", shares: "" });
   const [youtubeEnabled, setYoutubeEnabled] = useState(false);
-  const [paymentEnabled, setPaymentEnabled] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -60,7 +59,7 @@ export default function GrowthPage() {
         if (id) { const result = await json<{ plan: Plan }>(`/api/strategy/plans/${encodeURIComponent(id)}`); setPlan(result.plan); setStep("dashboard"); }
       }
     }).catch(() => {}).finally(() => setAuthReady(true));
-    void json<{ youtubeEnabled?: boolean; paymentEnabled?: boolean }>("/api/config").then((data) => { setYoutubeEnabled(Boolean(data.youtubeEnabled)); setPaymentEnabled(Boolean(data.paymentEnabled)); }).catch(() => {});
+    void json<{ youtubeEnabled?: boolean }>("/api/config").then((data) => { setYoutubeEnabled(Boolean(data.youtubeEnabled)); }).catch(() => {});
   }, []);
 
   async function loadPlan(id: string) {
@@ -125,7 +124,6 @@ export default function GrowthPage() {
             <div><a className={styles.secondary} href={`/monitor?topic=${encodeURIComponent(plan.input.topic)}&platform=${plan.platform}`}>Monitor this niche</a> <button className={styles.secondary} onClick={() => { setPlan(null); next("choose"); window.history.replaceState(null, "", "/growth"); }}>Your strategies</button></div>
           </div>
           <div className={styles.briefGrid}>{plan.output.briefs.map((brief, index) => <article className={styles.brief} key={index}><div className={styles.briefHead}><span>Post {index + 1}</span><span>{brief.format}</span></div><h3>{brief.title}</h3><p className={styles.hook}>&ldquo;{brief.hook}&rdquo;</p>{brief.basedOn && <p className={styles.basedOn}>Copies a rising format: {brief.basedOn}</p>}{brief.shots?.length ? <ol className={styles.shots}>{brief.shots.map((shot, i) => <li key={i}><span>Shot {i + 1}</span>{shot}</li>)}</ol> : <ol>{brief.talkingPoints.map((point, i) => <li key={i}>{point}</li>)}</ol>}<div className={styles.briefMeta}>{brief.sound && <><strong>Sound</strong><p>{brief.sound}</p></>}{postSlots[index] && <><strong>Post</strong><p>{postSlots[index].day}, {postSlots[index].time}</p></>}<strong>Caption</strong><p>{brief.caption}</p><strong>Call to action</strong><p>{brief.callToAction}</p><strong>Distribution</strong><p>{brief.distribution}</p></div></article>)}</div>
-          {paymentEnabled && <aside className={styles.offer}><div><h2>Keep your plan moving for £2.</h2><p>Seven days of fresh trend scans for your niche, new briefs every time you post, and your results page. Then £20 a month. Cancel any time.</p></div><a className={styles.primary} href="/api/checkout">Start my £2 week</a></aside>}
         </section>
         {plan.output.research?.trends?.items.length ? <section className={styles.section}><div className={styles.sectionHead}><div><h2>What&apos;s working in {plan.output.research.trends.niche || "your niche"}</h2><p className={styles.insightIntro}>Real posts, each scored against its own creator&apos;s usual views. Your briefs copy the rising ones.</p></div></div><table className={styles.trendTable}><thead><tr><th scope="col">Post</th><th scope="col">Views</th><th scope="col">Creator&apos;s usual</th><th scope="col">Score</th></tr></thead><tbody>{plan.output.research.trends.items.map((item) => <tr key={item.url} className={styles[`trend_${item.move}`]}><th scope="row"><a href={item.url} target="_blank" rel="noreferrer">{item.format}</a><small>{[item.creator, sourceLabel(item.source)].filter(Boolean).join(" · ")}</small></th><td>{item.views.toLocaleString()}</td><td>{item.creatorMedianViews.toLocaleString()}</td><td>{item.score}×</td></tr>)}</tbody></table></section> : null}
 

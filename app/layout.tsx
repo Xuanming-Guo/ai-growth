@@ -4,7 +4,7 @@ import "./studio.css";
 
 export const metadata: Metadata = {
   title: "ABG | Automated Brand Growth",
-  description: "The growth engine for creators: what is working in your niche right now, exactly what to film and caption, when to post, and proof of what worked.",
+  description: "Turn your real content results into a pitch to a relevant local business. ABG helps creators find potential partners, prepare outreach, and track deals.",
   applicationName: "ABG",
   // The card people see when the link is pasted into WhatsApp, iMessage, Instagram or LinkedIn.
   metadataBase: new URL("https://abg.brawnyflour32.chatgpt.site"),

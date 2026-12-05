@@ -52,6 +52,16 @@ export async function GET(request: Request) {
     (SELECT COUNT(*) FROM monitor_outreach WHERE created_at >= ?1 AND created_at < ?2) AS outreachDrafts,
     (SELECT COUNT(*) FROM monitor_outreach WHERE status = 'replied' AND updated_at >= ?1 AND updated_at < ?2) AS selfReportedBrandReplies`)
     .bind(from, to).first<{ newMonitoringAccounts: number; monitoringAccountsChecked: number; publicBreakoutPosts: number; outreachDrafts: number; selfReportedBrandReplies: number }>();
+  const dealPipeline = await db.prepare(`SELECT
+    COUNT(*) AS dealDraftsSaved,
+    COUNT(DISTINCT d.account_id) AS creatorsWithDealDrafts,
+    COALESCE(SUM(CASE WHEN d.status IN ('sent', 'replied', 'agreed', 'paid') THEN 1 ELSE 0 END), 0) AS dealsMarkedSent,
+    COALESCE(SUM(CASE WHEN d.status IN ('replied', 'agreed', 'paid') THEN 1 ELSE 0 END), 0) AS dealsMarkedReplied,
+    COALESCE(SUM(CASE WHEN d.status IN ('agreed', 'paid') THEN 1 ELSE 0 END), 0) AS dealsMarkedAgreed,
+    COALESCE(SUM(CASE WHEN d.status = 'paid' THEN 1 ELSE 0 END), 0) AS dealsMarkedPaid
+    FROM creator_deals d JOIN auth_accounts a ON a.id = d.account_id
+    WHERE d.created_at >= ? AND d.created_at < ? AND a.email NOT LIKE '%@example.com'`)
+    .bind(from, to).first<{ dealDraftsSaved: number; creatorsWithDealDrafts: number; dealsMarkedSent: number; dealsMarkedReplied: number; dealsMarkedAgreed: number; dealsMarkedPaid: number }>();
   // Funnel activity. Forms, self-declared budgets and creator-entered links are not payments or signed commitments.
   const funnel = await db.prepare(`SELECT
     (SELECT COUNT(*) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofCards,
@@ -79,6 +89,7 @@ export async function GET(request: Request) {
     ...strategyVideos,
     ...strategyReturns,
     ...monitoring,
+    ...dealPipeline,
     ...row,
     definitions: {
       proofCards: "Proof cards created during this window; one creator may create several and manually entered views are not verified.",
@@ -120,6 +131,12 @@ export async function GET(request: Request) {
       publicBreakoutPosts: "Distinct public post links shown as breakout alerts during this window; results depend on available sources and are not creator customers.",
       outreachDrafts: "Outreach drafts created during this window. This does not mean the creator sent them.",
       selfReportedBrandReplies: "Drafts marked replied by creators during this window. Replies are self-reported and are not verified deals or payments.",
+      dealDraftsSaved: "Deal opportunities created by signed-in accounts during this window, excluding example.com test accounts. These are drafts, not sent pitches.",
+      creatorsWithDealDrafts: "Distinct signed-in accounts that saved a deal opportunity during this window. Email and social-account ownership are unverified.",
+      dealsMarkedSent: "Opportunities created in this window currently marked sent or later. Sending is self-reported, not independently verified.",
+      dealsMarkedReplied: "Opportunities created in this window currently marked replied or later. Replies are self-reported.",
+      dealsMarkedAgreed: "Opportunities created in this window currently marked agreed or paid. Agreements are self-reported, not signed letters of intent.",
+      dealsMarkedPaid: "Opportunities created in this window currently marked paid. ABG has not verified or processed these payments.",
     },
   });
 }

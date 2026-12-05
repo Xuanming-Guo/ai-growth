@@ -1,8 +1,9 @@
-// The scheduled scanner uses GitHub Actions OIDC. No shared API key is needed.
+// The scanner uses GitHub Actions OIDC. No shared API key is needed for worker access.
 const issuer = "https://token.actions.githubusercontent.com";
 const audience = "sendwise-tiktok-monitor";
 const repository = "Xuanming-Guo/ai-growth";
-const workflowRef = `${repository}/.github/workflows/tiktok-monitor.yml@refs/heads/main`;
+type MonitorWorkflow = "tiktok-monitor.yml" | "prepared-video.yml";
+const scannerWorkflow: readonly MonitorWorkflow[] = ["tiktok-monitor.yml"];
 let cachedKeys: (JsonWebKey & { kid?: string; alg?: string; use?: string })[] = [];
 let keysExpireAt = 0;
 
@@ -26,7 +27,7 @@ function decodeJson(part: string): Record<string, unknown> | null {
   } catch { return null; }
 }
 
-export async function authorizedMonitorRun(request: Request): Promise<boolean> {
+export async function authorizedMonitorRun(request: Request, allowedWorkflows: readonly MonitorWorkflow[] = scannerWorkflow): Promise<boolean> {
   const authorization = request.headers.get("authorization") || "";
   if (!authorization.startsWith("Bearer ") || authorization.length > 6000) return false;
   const token = authorization.slice(7);
@@ -35,9 +36,10 @@ export async function authorizedMonitorRun(request: Request): Promise<boolean> {
   const header = decodeJson(parts[0]), claims = decodeJson(parts[1]);
   if (!header || !claims || header.alg !== "RS256" || typeof header.kid !== "string" || header.kid.length > 200) return false;
   const now = Math.floor(Date.now() / 1000);
+  const validWorkflow = allowedWorkflows.some((workflow) => claims.workflow_ref === `${repository}/.github/workflows/${workflow}@refs/heads/main`);
   if (claims.iss !== issuer || claims.aud !== audience || claims.repository !== repository ||
-    claims.workflow_ref !== workflowRef || claims.ref !== "refs/heads/main" ||
-    !["schedule", "workflow_dispatch"].includes(String(claims.event_name)) ||
+    !validWorkflow || claims.ref !== "refs/heads/main" ||
+    !["schedule", "workflow_dispatch", "push"].includes(String(claims.event_name)) ||
     claims.runner_environment !== "github-hosted" ||
     typeof claims.exp !== "number" || claims.exp <= now || claims.exp > now + 900 ||
     typeof claims.iat !== "number" || claims.iat > now + 60 || claims.iat < now - 900 ||

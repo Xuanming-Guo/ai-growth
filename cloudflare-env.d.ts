@@ -3,6 +3,10 @@ declare namespace Cloudflare {
     DB?: D1Database;
     BUCKET?: R2Bucket;
     PAYMENT_LINK_URL?: string;
+    STRIPE_SECRET_KEY?: string;
+    STRIPE_SUBSCRIPTION_PRICE_ID?: string;
+    STRIPE_PORTAL_LOGIN_URL?: string;
+    STRIPE_WEBHOOK_SECRET?: string;
     ANTHROPIC_API_KEY?: string;
     ANTHROPIC_MODEL?: string;
     ANTHROPIC_WORKSPACE_ID?: string;
@@ -18,5 +22,6 @@ declare namespace Cloudflare {
     APIFY_TIKTOK_ACTOR?: string;
     APIFY_IG_HASHTAG_ACTOR?: string;
     APIFY_MOCK?: string;
+    GITHUB_ACTIONS_TOKEN?: string;
   }
 }

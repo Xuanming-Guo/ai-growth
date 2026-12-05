@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import styles from "../../../onboard.module.css";
 import SwipeDeck, { type Applicant } from "./SwipeDeck";
 
 type Entry = { id: string; handle: string; postUrl: string; views: number | null; viewsSource: string; owedPence: number };
-type Report = { campaign: { business: string; code: string; ratePence: number; budgetPence: number; offer: string }; entries: Entry[]; totals: { posts: number; views: number; owedPence: number; redemptions: number } };
+type Report = { campaign: { business: string; code: string; ratePence: number; budgetPence: number; offer: string }; entries: Entry[]; totals: { posts: number; views: number; owedPence: number; redemptions: number }; viewCheckingAvailable: boolean };
 const pounds = (pence: number) => `£${(pence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
 const label = { instagram_public: "verified", self_reported: "creator entered", pending: "not checked yet" } as Record<string, string>;
 
@@ -22,32 +23,41 @@ export default function CampaignReport() {
   const [pool, setPool] = useState<Applicant[] | null>(null);
   const [shortlist, setShortlist] = useState<Applicant["card"][]>([]);
   const [copied, setCopied] = useState(false);
+  const [ownerKey, setOwnerKey] = useState("");
   const id = typeof window === "undefined" ? "" : window.location.pathname.split("/")[2] || "";
-  const key = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const key = window.location.hash.slice(1);
+      if (/^[a-f0-9]{64}$/.test(key)) setOwnerKey(key);
+      else setError("Open the private report link you received when creating this campaign.");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [id]);
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/report`, { headers: { "x-owner-key": key } });
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/report`, { headers: { "x-owner-key": ownerKey } });
       const data = await response.json().catch(() => ({})) as Report & { error?: string };
-      if (response.ok) setReport(data); else { setError(data.error || "Couldn't load the report."); return; }
-      const applicants = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants`, { headers: { "x-owner-key": key } });
+      if (response.ok) { setReport(data); setError(""); } else { setError(data.error || "Couldn't load the report."); return; }
+      const applicants = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants`, { headers: { "x-owner-key": ownerKey } });
       if (applicants.ok) setDeck(await applicants.json() as { waiting: Applicant[]; approved: number; passed: number });
       // ponytail: shortlist and passes live in this browser only; move to the database if businesses share a report.
       const saved = readPicks(id);
       setShortlist(saved.shortlist);
-      const discover = await fetch(`/api/campaigns/${encodeURIComponent(id)}/discover`, { headers: { "x-owner-key": key } });
+      const discover = await fetch(`/api/campaigns/${encodeURIComponent(id)}/discover`, { headers: { "x-owner-key": ownerKey } });
       if (discover.ok) setPool(((await discover.json() as { creators: Applicant[] }).creators).filter((item) => !saved.seen.includes(item.card.handle)));
     } catch { setError("Couldn't connect. Check your connection and refresh."); }
-  }, [id, key]);
+  }, [id, ownerKey]);
 
   async function decide(appId: string, decision: "approved" | "passed") {
     try {
-      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants/${appId}`, { method: "POST", headers: { "content-type": "application/json", "x-owner-key": key }, body: JSON.stringify({ decision }) });
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants/${appId}`, { method: "POST", headers: { "content-type": "application/json", "x-owner-key": ownerKey }, body: JSON.stringify({ decision }) });
       if (!response.ok) { setError("Couldn't save that. Try again."); return; }
       setDeck((current) => current && { waiting: current.waiting.filter((item) => item.id !== appId), approved: current.approved + (decision === "approved" ? 1 : 0), passed: current.passed + (decision === "passed" ? 1 : 0) });
     } catch { setError("Couldn't connect. Check your connection and try again."); }
   }
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (!ownerKey) return; const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load, ownerKey]);
 
   async function pick(proofId: string, decision: "approved" | "passed") {
     const card = pool?.find((item) => item.id === proofId)?.card;
@@ -67,7 +77,7 @@ export default function CampaignReport() {
     if (busy) return;
     setBusy(path); setError("");
     try {
-      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/${path}`, { method: "POST", headers: { "x-owner-key": key } });
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/${path}`, { method: "POST", headers: { "x-owner-key": ownerKey } });
       const data = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) setError(data.error || "That didn't work. Try again.");
       else await load();
@@ -76,7 +86,7 @@ export default function CampaignReport() {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
+    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link></header>
     <main className={styles.main}>
       {report && <section className={styles.screen}>
         <h1>{report.campaign.business}</h1>
@@ -102,7 +112,7 @@ export default function CampaignReport() {
         </div>}
         <div className={styles.actions}>
           <button className={styles.primary} disabled={busy !== ""} onClick={() => void act("redeem")}>{busy === "redeem" ? "Adding…" : `+1 customer showed ${report.campaign.code}`}</button>
-          <button className={styles.secondary} disabled={busy !== ""} onClick={() => void act("verify")}>{busy === "verify" ? "Checking views…" : "Check views now"}</button>
+          {report.viewCheckingAvailable ? <button className={styles.secondary} disabled={busy !== ""} onClick={() => void act("verify")}>{busy === "verify" ? "Checking views…" : "Check Instagram views now"}</button> : <p className={styles.small}>Automatic Instagram view checks are not connected. Creator-entered counts remain self-reported.</p>}
         </div>
         {report.entries.length ? <div className={styles.tableScroll}><table className={styles.table}>
           <thead><tr><th scope="col">Creator</th><th scope="col">Views</th><th scope="col">Estimated due</th></tr></thead>

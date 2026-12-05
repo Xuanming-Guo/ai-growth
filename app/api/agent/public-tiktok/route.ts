@@ -1,5 +1,8 @@
+import { env } from "cloudflare:workers";
 import { statsFor, type Post } from "@/lib/agent";
+import { dispatchPublicTikTokScan } from "@/lib/github-actions-dispatch";
 import { tiktokAccount } from "@/lib/monitor";
+import { scanTikTokAtEdge } from "@/lib/public-tiktok-edge";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
 
 type ScanRow = { handle: string; status: string; requestedAt: number; scannedAt: number | null; postCount: number; listingFinished: number };
@@ -24,7 +27,7 @@ export async function GET(request: Request) {
       inspectionUnavailable: posts.filter((post) => post.analysisStatus === "unavailable" || (post.analysisStatus !== "done" && post.analysisAttempts >= 2)).length,
       usualViews: stats?.usualViews ?? null, best: best ? { ...best, score: stats!.best!.score } : null,
       visualExamples: posts.filter((post) => post.analysisStatus === "done").sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 4),
-      source: "accessible public TikTok listing via scheduled scan; counts can change" });
+      source: "accessible public TikTok listing snapshot; counts can change" });
   } catch { return apiJson({ error: "Public scan unavailable." }, 503); }
 }
 
@@ -41,7 +44,7 @@ export async function POST(request: Request) {
     const visitor = session(request);
     const previous = await db.prepare("SELECT status, requested_at AS requestedAt, scanned_at AS scannedAt, listing_finished AS listingFinished, post_count AS postCount FROM public_tiktok_scans WHERE handle = ?")
       .bind(handle).first<{ status: string; requestedAt: number; scannedAt: number | null; listingFinished: number; postCount: number }>();
-    if (previous && ((previous.status === "ready" && (previous.listingFinished || previous.postCount >= 500) && previous.scannedAt && now - previous.scannedAt < 6 * 60 * 60_000) ||
+    if (previous && ((previous.status === "ready" && previous.scannedAt && now - previous.scannedAt < ((previous.listingFinished || previous.postCount >= 500) ? 6 * 60 * 60_000 : 15 * 60_000)) ||
       (previous.status === "queued" && now - previous.requestedAt < 20 * 60_000))) return apiJson({ status: previous.status, handle, scannedAt: previous.scannedAt }, 200, visitor.cookie);
     const visitorKey = `public_tiktok_visitor:${visitor.id}:${new Date(now).toISOString().slice(0, 10)}`;
     const visitorUsage = await db.prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
@@ -51,8 +54,27 @@ export async function POST(request: Request) {
     const usage = await db.prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
       .bind(key, now).first<{ attempts: number }>();
     if ((usage?.attempts || 0) > 40) return apiJson({ error: "Today's public scan slots are full. Try again tomorrow." }, 429, visitor.cookie);
-    await db.prepare("INSERT INTO public_tiktok_scans (handle, requested_at, status) VALUES (?, ?, 'queued') ON CONFLICT(handle) DO UPDATE SET requested_at = excluded.requested_at, status = 'queued', next_batch_index = 0, listing_finished = 0")
+    await db.prepare("INSERT INTO public_tiktok_scans (handle, requested_at, status) VALUES (?, ?, 'queued') ON CONFLICT(handle) DO UPDATE SET requested_at = excluded.requested_at, status = 'queued', scanned_at = NULL, post_count = 0, next_batch_index = 0, listing_finished = 0")
       .bind(handle, now).run();
+    try {
+      const edge = await scanTikTokAtEdge(handle);
+      const scannedAt = Date.now();
+      const saved = await db.batch([
+        ...edge.posts.map((post) => db.prepare(`INSERT INTO public_tiktok_posts (handle, video_id, caption, views, posted_at, observed_at, media_kind)
+          VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(handle, video_id) DO UPDATE SET caption = excluded.caption,
+          views = COALESCE(excluded.views, views), posted_at = COALESCE(excluded.posted_at, posted_at),
+          observed_at = excluded.observed_at, media_kind = excluded.media_kind`)
+          .bind(handle, post.videoId, post.caption, post.views, post.postedAt, now, post.mediaKind)),
+        db.prepare("UPDATE public_tiktok_scans SET status = 'ready', scanned_at = ?, post_count = ?, listing_finished = ?, next_batch_index = 0 WHERE handle = ? AND status = 'queued' AND requested_at = ?")
+          .bind(scannedAt, edge.posts.length, edge.listingFinished ? 1 : 0, handle, now),
+      ]);
+      if (saved.at(-1)?.meta.changes === 1) return apiJson({ status: "ready", handle, scannedAt, postCount: edge.posts.length, listingFinished: edge.listingFinished }, 200, visitor.cookie);
+    } catch (cause) {
+      console.warn("Public TikTok edge scan unavailable; queued scanner fallback:", cause instanceof Error ? cause.message : "unknown");
+    }
+    // Dispatch only after the queue row is committed. GitHub schedule remains
+    // the fallback if no server-side token is configured or dispatch fails.
+    await dispatchPublicTikTokScan(env.GITHUB_ACTIONS_TOKEN);
     return apiJson({ status: "queued", handle }, 202, visitor.cookie);
   } catch { return apiJson({ error: "Could not queue the public scan." }, 503); }
 }

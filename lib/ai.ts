@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { database } from "@/lib/server";
-import { parseStructuredResponse, structuredRequest, type AiContent } from "@/lib/ai-wire";
+import { effortForAction, parseStructuredResponse, structuredRequest, type AiContent } from "@/lib/ai-wire";
 
 export type { AiContent } from "@/lib/ai-wire";
 
@@ -21,10 +21,12 @@ export async function finishAi(id: string, success: boolean): Promise<void> {
 export async function structuredAi(name: string, schema: Record<string, unknown>, content: AiContent[], instructions: string): Promise<unknown> {
   const key = env.ANTHROPIC_API_KEY?.trim();
   if (!key) throw new Error("AI is not configured.");
+  const effort = effortForAction(name);
+  const maxTokens = name.startsWith("creator_strategy") ? 5000 : effort === "medium" ? 3000 : 2048;
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "anthropic-version": "2026-10-21", "content-type": "application/json", ...(env.ANTHROPIC_WORKSPACE_ID ? { "anthropic-workspace-id": env.ANTHROPIC_WORKSPACE_ID.trim() } : {}) },
-    body: JSON.stringify(structuredRequest(env.ANTHROPIC_MODEL || "claude-haiku-5-5", schema, content, instructions, name === "reel_edit_recipe" ? 2300 : name.startsWith("creator_strategy") ? 4700 : 2048)),
+    body: JSON.stringify(structuredRequest(env.ANTHROPIC_MODEL || "claude-sonnet-5-5", schema, content, instructions, maxTokens, effort)),
     signal: AbortSignal.timeout(45_000),
   });
   if (!response.ok) throw new Error(`Claude request failed (HTTP ${response.status}).`);

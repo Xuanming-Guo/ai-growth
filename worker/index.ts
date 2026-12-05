@@ -5,7 +5,11 @@ import { protectWrite, withSecurityHeaders } from "../lib/request-policy";
 
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
-    const rejected = await protectWrite(request, env.DB);
+    // Stripe has no browser Origin header. This single endpoint authenticates
+    // with Stripe's signed raw body instead of the browser write policy.
+    const rejected = request.method === "POST" && new URL(request.url).pathname === "/api/stripe/webhook"
+      ? null
+      : await protectWrite(request, env.DB);
     if (rejected) return withSecurityHeaders(rejected);
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and

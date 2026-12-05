@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jpegImageContent, parseStructuredResponse, structuredRequest } from "../lib/ai-wire.ts";
+import { effortForAction, jpegImageContent, parseStructuredResponse, structuredRequest } from "../lib/ai-wire.ts";
 
 test("saved opening JPEG becomes a bounded low-detail AI image", () => {
   const bytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0xff, 0x81]);
@@ -32,4 +32,17 @@ test("Claude response rejects incomplete, refused, and malformed results", () =>
   assert.throws(() => parseStructuredResponse({ stop_reason: "max_tokens", content: [{ type: "text", text: "{" }] }), /did not finish/);
   assert.throws(() => parseStructuredResponse({ stop_reason: "refusal", content: [] }), /refused/);
   assert.throws(() => parseStructuredResponse({ stop_reason: "end_turn", content: [{ type: "text", text: "{" }] }), /invalid JSON/);
+});
+
+test("substantive strategy and video work uses medium effort; simple drafts remain low", () => {
+  assert.equal(effortForAction("creator_strategy"), "medium");
+  assert.equal(effortForAction("creator_strategy_revision"), "medium");
+  assert.equal(effortForAction("prepared_video_script"), "medium");
+  assert.equal(effortForAction("next_post_draft"), "medium");
+  assert.equal(effortForAction("creator_video_review"), "medium");
+  assert.equal(effortForAction("brand_pitch"), "low");
+  const request = structuredRequest("claude-sonnet-5-5", { type: "object", properties: {}, required: [], additionalProperties: false }, [{ type: "input_text", text: "Plan" }], "Plan it", 3000, effortForAction("prepared_video_script"));
+  assert.equal(request.model, "claude-sonnet-5-5");
+  assert.equal(request.max_tokens, 3000);
+  assert.equal(request.output_config.effort, "medium");
 });

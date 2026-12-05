@@ -1,0 +1,36 @@
+import { allowAuthAttempt, getAccount } from "@/lib/auth";
+import { apiJson, database, sameOrigin } from "@/lib/server";
+import { dealResponse, dealSelect, parseNewDeal, readDealInput, type DealRow } from "./shared";
+
+export async function GET(request: Request) {
+  const account = await getAccount(request);
+  if (!account) return apiJson({ error: "Sign in to see your deals." }, 401);
+  try {
+    const rows = await database().prepare(`${dealSelect} WHERE account_id = ? ORDER BY updated_at DESC LIMIT 50`).bind(account.id).all<DealRow>();
+    return apiJson({ deals: (rows.results || []).map(dealResponse) });
+  } catch { return apiJson({ error: "Your deals could not be loaded." }, 503); }
+}
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
+  const account = await getAccount(request);
+  if (!account) return apiJson({ error: "Sign in to save a deal draft." }, 401);
+  const raw = await readDealInput(request);
+  const input = raw && parseNewDeal(raw);
+  if (!input) return apiJson({ error: "Check the business, website, handle, email source, and pitch." }, 400);
+  try {
+    if (!await allowAuthAttempt(request, account.id, "deals_create")) return apiJson({ error: "Too many deal drafts. Try again later." }, 429);
+    const db = database();
+    const recent = await db.prepare("SELECT COUNT(*) AS count FROM creator_deals WHERE account_id = ? AND created_at > ?")
+      .bind(account.id, Date.now() - 86_400_000).first<{ count: number }>();
+    if ((recent?.count || 0) >= 20) return apiJson({ error: "You've saved 20 deal drafts today. Come back tomorrow." }, 429);
+    const existing = await db.prepare(`${dealSelect} WHERE account_id = ? AND website = ? AND creator_handle = ? AND status = 'draft' AND created_at > ? ORDER BY created_at DESC LIMIT 1`)
+      .bind(account.id, input.website, input.creatorHandle, Date.now() - 86_400_000).first<DealRow>();
+    if (existing) return apiJson({ deal: dealResponse(existing) });
+    const id = crypto.randomUUID(), now = Date.now();
+    await db.prepare("INSERT INTO creator_deals (id, account_id, platform, creator_handle, business, website, contact_email, contact_source_url, pitch, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)")
+      .bind(id, account.id, input.platform, input.creatorHandle, input.business, input.website, input.contactEmail, input.contactSourceUrl, input.pitch, now, now).run();
+    const row = await db.prepare(`${dealSelect} WHERE id = ? AND account_id = ?`).bind(id, account.id).first<DealRow>();
+    return apiJson({ deal: dealResponse(row!) }, 201);
+  } catch { return apiJson({ error: "The deal draft could not be saved." }, 503); }
+}
