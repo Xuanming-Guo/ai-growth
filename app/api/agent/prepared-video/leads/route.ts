@@ -1,5 +1,6 @@
 import { tiktokAccount } from "@/lib/monitor";
 import { cachedLocalBusinesses, discoverLocalBusinesses } from "@/lib/monitor-business";
+import { outreachAccess, protectOutreachDraft } from "@/lib/outreach-access";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
 
 type Job = { scriptJson: string };
@@ -90,10 +91,16 @@ export async function POST(request: Request) {
     const proof = median !== null && bestPost?.views !== null
       ? `A public snapshot of ${measured.length} accessible posts shows a median of ${median.toLocaleString("en-GB")} views and a best post of ${bestPost.views.toLocaleString("en-GB")} views. Counts can change.` : "I can share my recent post results.";
     const hook = typeof parsed?.hook === "string" ? parsed.hook.replace(/[\r\n]+/g, " ").trim().slice(0, 160) : "";
-    const leads = research.leads.map((lead) => ({ ...lead,
-      emailDraft: `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for Manchester businesses relevant to ${niche}.${hook ? `\n\nA content angle I could adapt for your business: ${hook}` : ""}\n\nWould you be open to discussing one paid TikTok post? We can agree the brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `\n\nA public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}\n\nThanks,\n[Your name]`,
-    }));
+    const access = await outreachAccess(request, db);
+    const leads = research.leads.map((lead) => {
+      const fullDraft = `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for Manchester businesses relevant to ${niche}.${hook ? `\n\nA content angle I could adapt for your business: ${hook}` : ""}\n\nWould you be open to discussing one paid TikTok post? We can agree the brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `\n\nA public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}\n\nThanks,\n[Your name]`;
+      const protectedDraft = protectOutreachDraft(fullDraft, access.fullDraftAccess);
+      return { ...lead, emailDraftPreview: protectedDraft.draftPreview,
+        emailDraftLocked: protectedDraft.draftLocked,
+        ...(protectedDraft.draft ? { emailDraft: protectedDraft.draft } : {}) };
+    });
     return apiJson({ status: research.status, area, niche, accountSignals: account.signals, leads,
+      outreachAccess: access,
       note: "Potential partners from cited public sources, including community-supplied OpenStreetMap listings. Listed contact emails may be stale and are not verified by the business. Sponsorship interest and payment are not confirmed. You review and send any message yourself." }, 200, visitor.cookie);
   } catch (cause) {
     console.warn("Prepared-video business leads unavailable:", cause instanceof Error ? cause.message : "unknown error");

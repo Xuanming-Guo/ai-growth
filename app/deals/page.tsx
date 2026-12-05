@@ -17,6 +17,7 @@ type Deal = {
   contactSourceUrl: string | null;
   contactEmailSource: "provided_unverified" | null;
   pitch: string;
+  pitchLocked: boolean;
   status: DealStatus;
   createdAt: number;
   updatedAt: number;
@@ -200,12 +201,11 @@ export default function DealsPage() {
                     <div className={styles.links}>{source && <a href={source} target="_blank" rel="noopener noreferrer">View contact source ↗</a>}{website && <a href={website} target="_blank" rel="noopener noreferrer">Business website ↗</a>}</div>
                     {!source && address && <p className={styles.missing}>Contact source unavailable. Verify this address independently.</p>}
                   </div>
-                  <div className={styles.pitch}><div className={styles.pitchHeader}><h3>Your pitch</h3><span>{deal.status === "draft" ? "Edit before sending" : "Saved message"}</span></div>
-                    <label className={styles.visuallyHidden} htmlFor={`pitch-${deal.id}`}>Pitch to {deal.business}</label>
-                    <textarea id={`pitch-${deal.id}`} value={text} readOnly={deal.status !== "draft"} onChange={(event) => setDrafts((current) => ({ ...current, [deal.id]: event.target.value }))} rows={7} maxLength={3000} />
-                    <div className={styles.actions}>{deal.status === "draft" && <button type="button" className={styles.secondary} disabled={!hasChanges || text.trim().length < 20 || busyId === deal.id} onClick={() => void updateDeal(deal, { pitch: text })}>{busyId === deal.id ? "Saving…" : "Save changes"}</button>}
-                      {billing?.signedIn && (billing.active || !billing.configured) && <button type="button" className={styles.secondary} onClick={() => void copyPitch(deal)}>{copiedId === deal.id ? "Copied" : "Copy pitch"}</button>}
-                      {address && billing?.signedIn && (billing.active || !billing.configured) && <a className={styles.primary} href={`mailto:${address}?subject=${encodeURIComponent(`Creator collaboration with @${deal.creatorHandle}`)}&body=${encodeURIComponent(text)}`}>Open email draft <span aria-hidden="true">↗</span></a>}
+                  <div className={styles.pitch}><div className={styles.pitchHeader}><h3>Your pitch</h3><span>{deal.pitchLocked ? "Preview only" : deal.status === "draft" ? "Edit before sending" : "Saved message"}</span></div>
+                    {deal.pitchLocked ? <div className={styles.lockedPitch} role="note" aria-label={`Pitch preview for ${deal.business}`}><p>{deal.pitch}</p><strong>Subscribe to unlock the full draft</strong></div> : <><label className={styles.visuallyHidden} htmlFor={`pitch-${deal.id}`}>Pitch to {deal.business}</label><textarea id={`pitch-${deal.id}`} value={text} readOnly={deal.status !== "draft"} onChange={(event) => setDrafts((current) => ({ ...current, [deal.id]: event.target.value }))} rows={7} maxLength={3000} /></>}
+                    <div className={styles.actions}>{!deal.pitchLocked && deal.status === "draft" && <button type="button" className={styles.secondary} disabled={!hasChanges || text.trim().length < 20 || busyId === deal.id} onClick={() => void updateDeal(deal, { pitch: text })}>{busyId === deal.id ? "Saving…" : "Save changes"}</button>}
+                      {!deal.pitchLocked && billing?.signedIn && (billing.active || !billing.configured) && <button type="button" className={styles.secondary} onClick={() => void copyPitch(deal)}>{copiedId === deal.id ? "Copied" : "Copy pitch"}</button>}
+                      {!deal.pitchLocked && address && billing?.signedIn && (billing.active || !billing.configured) && <a className={styles.primary} href={`mailto:${address}?subject=${encodeURIComponent(`Creator collaboration with @${deal.creatorHandle}`)}&body=${encodeURIComponent(text)}`}>Open email draft <span aria-hidden="true">↗</span></a>}
                     </div>
                   </div>
                 </div>

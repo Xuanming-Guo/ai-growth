@@ -2,6 +2,7 @@ import { getAccount } from "@/lib/auth";
 import { outreachDraft, safeBusinessWebsite } from "@/lib/monitor";
 import { readMonitorSettings } from "@/lib/monitor-data";
 import { apiJson, database, safeId, sameOrigin } from "@/lib/server";
+import { outreachAccess } from "@/lib/outreach-access";
 
 async function input(request: Request): Promise<Record<string, unknown> | null> {
   const text = await request.text();
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
   const account = await getAccount(request);
   if (!account) return apiJson({ error: "Sign in to save outreach." }, 401);
+  if (!(await outreachAccess(request, database())).fullDraftAccess) return apiJson({ error: "Subscribe in My deals to create outreach drafts." }, 402);
   const settings = await readMonitorSettings(account.id);
   if (!settings?.enabled) return apiJson({ error: "Turn on monitoring first." }, 409);
   const body = await input(request);
