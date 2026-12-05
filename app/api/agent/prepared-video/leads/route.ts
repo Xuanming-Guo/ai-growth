@@ -1,4 +1,5 @@
 import { tiktokAccount } from "@/lib/monitor";
+import { rankAndPitch } from "@/lib/business-brain";
 import { researchAccountContext } from "@/lib/account-context";
 import { businessFit, creatorTier } from "@/lib/creator-match";
 import { cachedLocalBusinesses, discoverLocalBusinesses } from "@/lib/monitor-business";
@@ -109,16 +110,42 @@ export async function POST(request: Request) {
     const proof = median !== null && bestPost?.views !== null
       ? `A public snapshot of ${measured.length} accessible posts shows a median of ${median.toLocaleString("en-GB")} views and a best post of ${bestPost.views.toLocaleString("en-GB")} views. Counts can change.` : "I can share my recent post results.";
     const access = await outreachAccess(request, db);
-    const leads = research.leads.filter((lead) => businessFit(creatorScale.tier, lead.businessScope || "unknown").eligible)
-      .sort((a, b) => businessFit(creatorScale.tier, a.businessScope || "unknown").rank - businessFit(creatorScale.tier, b.businessScope || "unknown").rank)
-      .map((lead) => {
-      const fullDraft = `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for ${area} businesses relevant to ${niche}.\n\nWould you be open to discussing one paid TikTok post tailored to ${lead.name}? We can agree the angle, brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `\n\nA public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}\n\nThanks,\n[Your name]`;
+    const fitOf = (lead: (typeof research.leads)[number]) => businessFit(creatorScale.tier, lead.businessScope || "unknown");
+    const eligible = research.leads.filter((lead) => fitOf(lead).eligible).sort((a, b) => fitOf(a).rank - fitOf(b).rank);
+    const withDraft = <T extends (typeof research.leads)[number]>(lead: T, fullDraft: string) => {
       const protectedDraft = protectOutreachDraft(fullDraft, access.fullDraftAccess);
-      return { ...lead, matchLevel: businessFit(creatorScale.tier, lead.businessScope || "unknown").label,
+      return { ...lead, matchLevel: fitOf(lead).label,
         emailDraftPreview: protectedDraft.draftPreview,
         emailDraftLocked: protectedDraft.draftLocked,
         ...(protectedDraft.draft ? { emailDraft: protectedDraft.draft } : {}) };
-    });
+    };
+    // Opus reads each business's own site and the creator's posts, ranks the fit and writes the pitch.
+    // ponytail: falls back to the plain template when Opus is unavailable, out of time, or finds nothing worth pitching.
+    const remaining = deadlineMs - Date.now() - 3_000;
+    const brain = eligible.length && remaining > 20_000
+      ? await rankAndPitch({ handle, niche, accountContext: researchContext, proofLine: proof }, eligible, remaining).catch((cause) => {
+        console.warn("Business brain unavailable:", cause instanceof Error ? cause.message : "unknown error");
+        return null;
+      }) : null;
+    if (brain?.length) return apiJson({ status: research.status, area, location, niche, creatorScale, accountContext: context, accountSignals: account.signals, matchedBy: "opus",
+      leads: brain.map((lead) => withDraft(lead, `Subject: ${lead.subject}
+
+${lead.emailBody}`)),
+      outreachAccess: access,
+      note: "Ranked by Claude Opus from each business's own website and this account's public posts. Contact emails are copied from the business's site and not confirmed by them. No business has agreed to sponsor anyone. You review and send any message yourself." }, 200, visitor.cookie);
+    const leads = eligible.map((lead) => withDraft(lead,
+      `Subject: One paid TikTok idea for ${lead.name}
+
+Hi ${lead.name} team,
+
+I create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for ${area} businesses relevant to ${niche}.
+
+Would you be open to discussing one paid TikTok post tailored to ${lead.name}? We can agree the angle, brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `
+
+A public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}
+
+Thanks,
+[Your name]`));
     return apiJson({ status: research.status, area, location, niche, creatorScale, accountContext: context, accountSignals: account.signals, leads,
       outreachAccess: access,
       note: "Potential partners from cited public sources, including community-supplied OpenStreetMap listings. Listed contact emails may be stale and are not verified by the business. Sponsorship interest and payment are not confirmed. You review and send any message yourself." }, 200, visitor.cookie);
