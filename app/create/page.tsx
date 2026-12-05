@@ -189,17 +189,21 @@ export default function CreatePage() {
   return <div className={styles.page}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><a href={ready ? proofHref : "/start"}>Proof cards</a></header>
     <main className={styles.main}>
-      <p className={styles.eyebrow}>YOUR NEXT POST</p>
-      <h1>One handle.<br /><em>One video to post.</em></h1>
-      <p className={styles.intro}>Enter your public TikTok handle. We study the accessible posts, prepare a vertical video and caption, then show the evidence behind the idea.</p>
+      <div className={styles.hero}>
+      <div className={styles.heroCopy}>
+        <p className={styles.eyebrow}>CREATE YOUR NEXT POST</p>
+        <h1>Make more of<br /><em>what works.</em></h1>
+        <p className={styles.intro}>Enter your public TikTok handle. We use the accessible posts to prepare a vertical video and caption, with the evidence behind the idea.</p>
+      </div>
       <form className={styles.handleForm} onSubmit={submit}>
         <fieldset><legend>Choose a platform</legend><div className={styles.platforms}>{(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => { activeRequest.current = ""; setPlatform(item); setActiveHandle(""); setScan(null); setPrepared(null); setLeads(null); preparedRequested.current = ""; leadsRequested.current = ""; }}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}</div></fieldset>
         <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy || prepareBusy ? "Starting…" : "Make my video"}</button></div>
         <p className={styles.rights}>Only enter an account whose posts you own or have permission to reuse. Public TikTok media may be unavailable.</p>
       </form>
+      </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {ready && <>
-        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>01 / READY TO POST</span><h2 id="video-title">{prepared?.status === "ready" ? "Your video is ready." : "Preparing your next video."}</h2></div>
+        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>YOUR VIDEO</span><h2 id="video-title">{prepared?.status === "ready" ? "Ready to review and post" : "Preparing your next video"}</h2></div>
           {platform === "instagram" ? <p>Automatic Instagram media access is not connected. TikTok public accounts can use the automatic video flow now. You can still make a post from your own footage in the editor below.</p> : <>
             {preparing && <div className={styles.progress} role="status"><span className={styles.progressDot} aria-hidden="true" /><div><strong>{scan?.status === "queued" || scanBusy ? "Scanning your public posts" : prepared?.status === "rendering" ? "Editing your video" : "Choosing an angle and preparing the cut"}</strong><p>{scan?.status === "queued" ? "The public profile scan runs on a schedule and can take several minutes. Keep this page open; we check automatically." : "Your MP4 and caption will appear here automatically. This may take a few minutes."}</p></div></div>}
             {scan?.status === "unavailable" && <p role="alert">The public profile could not be read this time. <button className={styles.inline} type="button" onClick={() => void begin(activeHandle, platform)}>Try again</button>.</p>}
@@ -216,7 +220,7 @@ export default function CreatePage() {
             </div>}
           </>}
         </section>
-        <section className={styles.panel} aria-labelledby="signal-title"><div className={styles.sectionHead}><span>02 / WHY THIS POST</span><h2 id="signal-title">The evidence behind it.</h2></div>
+        <section className={styles.panel} aria-labelledby="signal-title"><div className={styles.sectionHead}><span>THE EVIDENCE</span><h2 id="signal-title">Why this post</h2></div>
           {platform === "tiktok" ? <>
             {prepared?.script?.sourceSummary && <p className={styles.sourceSummary}>{prepared.script.sourceSummary}</p>}
             {prepared?.analysis?.disclosure && <p className={styles.evidence}>{prepared.analysis.disclosure}</p>}
@@ -231,7 +235,7 @@ export default function CreatePage() {
             {!scan && !scanBusy && <p>Check the account to request its public TikTok scan.</p>}
           </> : <p>Automatic Instagram history is not connected on this site. You can still make a postable cut below, or <a href={`/start?handle=${encodeURIComponent(handle)}`}>enter recent views</a> to create a clearly labelled proof card.</p>}
         </section>
-        {platform === "tiktok" && prepared?.status === "ready" && <section className={styles.panel} aria-labelledby="leads-title"><div className={styles.sectionHead}><span>03 / FIND A BRAND</span><h2 id="leads-title">Local brands to approach.</h2></div><p>Manchester is our starting point. These are potential matches to review, not sponsorship offers. You choose whether to contact them.</p>
+        {platform === "tiktok" && prepared?.status === "ready" && <section className={styles.panel} aria-labelledby="leads-title"><div className={styles.sectionHead}><span>BRAND OPPORTUNITIES</span><h2 id="leads-title">Local brands to approach</h2></div><p>Manchester is our starting point. Some listings come from community supplied data. Sponsorship interest has not been verified; you choose whether to contact them. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
           {leads?.length ? <div className={styles.leads}>{leads.map((lead) => <article key={`${lead.name}:${lead.website}`}><h3>{lead.name}</h3><p>{lead.reason}</p><div>{safeLink(lead.website) && <a href={safeLink(lead.website)!} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}{safeLink(lead.sourceUrl) && <a href={safeLink(lead.sourceUrl)!} target="_blank" rel="noopener noreferrer">See source ↗</a>}{lead.emailDraft && <button type="button" onClick={() => void copyCaption(lead.emailDraft, `lead:${lead.name}:${lead.website}`)}>{copiedTarget === `lead:${lead.name}:${lead.website}` ? "Copied" : "Copy outreach draft"}</button>}</div></article>)}</div> : leads ? <p>{leadStatus === "unavailable" ? "Local research is temporarily unavailable." : "No suitable local leads were found yet."} <a href="/local">Browse open campaigns</a>.</p> : leadsError ? <p>{leadsError} <a href="/local">Browse open campaigns</a>.</p> : <p role="status">Looking for relevant local businesses…</p>}
         </section>}
         <details className={`${styles.panel} ${styles.manual}`}><summary>Use my own video instead</summary><p>Choose a file from your camera roll and edit it on this device. This is useful if your public footage cannot be retrieved or you want to film something new.</p>
@@ -243,7 +247,7 @@ export default function CreatePage() {
           <div className={styles.caption}><label htmlFor="post-caption">Caption for your next post</label><textarea id="post-caption" value={caption} onChange={(event) => setCaption(event.target.value.slice(0, 500))} placeholder="Write a caption, or ask for a fresh draft based on your topic." rows={4} maxLength={500} /><button type="button" onClick={() => void copyCaption(caption, "manual-caption")} disabled={!caption.trim()}>{copiedTarget === "manual-caption" ? "Copied" : "Copy caption"}</button></div>
           {exported && <p role="status" className={styles.evidence}>Your {exported.type === "video/mp4" ? "MP4" : "WebM"} cut is ready in the editor above. Preview it, download it, then publish from your social app. Some platforms require MP4; export format depends on your phone browser.</p>}
         </details>
-        <section className={styles.next}><span>03 / GET PAID</span><h2>Make your results useful to brands.</h2><p>After you post, save the link and actual views. Build a proof card, find a local business campaign, or draft outreach that you approve before sending.</p><div><a href={proofHref}>Make a proof card</a><a href="/local">Find local businesses</a><a href="/monitor">Track your niche</a><a href="/leaderboard">See the leaderboard</a></div></section>
+        <section className={styles.next}><span>AFTER YOU POST</span><h2>Make your results useful to brands</h2><p>Save the link and actual views. Build a proof card, find a local business campaign, or draft outreach that you approve before sending.</p><div><a href={proofHref}>Make a proof card</a><a href="/local">Find local businesses</a><a href="/monitor">Track your niche</a><a href="/leaderboard">See the leaderboard</a></div></section>
       </>}
     </main>
   </div>;

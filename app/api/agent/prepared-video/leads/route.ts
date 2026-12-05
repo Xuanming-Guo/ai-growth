@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       emailDraft: `Subject: Paid creator collaboration idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI make ${niche} videos and saw that your business could be a good fit. Would you be open to discussing one paid creator post?\n\nI can share examples, agree the brief and fee in advance, and report the post's results afterward.\n\nThanks,\n[Your name]`,
     }));
     return apiJson({ status: research.status, area, niche, leads,
-      note: "Potential partners based on cited business websites. No sponsorship interest or payment has been verified. You review and send any message yourself." }, 200, visitor.cookie);
+      note: "Potential partners from cited public sources, including community-supplied OpenStreetMap listings. Website ownership, sponsorship interest, and payment have not been verified. You review and send any message yourself." }, 200, visitor.cookie);
   } catch (cause) {
     console.warn("Prepared-video business leads unavailable:", cause instanceof Error ? cause.message : "unknown error");
     return apiJson({ status: "unavailable", area, leads: [] }, 200, visitor.cookie);

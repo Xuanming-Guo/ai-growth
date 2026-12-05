@@ -10,7 +10,7 @@ registerHooks({
   },
 });
 
-const { parseLocalBusinessResearch } = await import("../lib/monitor-business.ts");
+const { parseLocalBusinessResearch, parseOsmLocalBusinesses } = await import("../lib/monitor-business.ts");
 
 test("returns only leads backed by an official-site citation", () => {
   const body = { content: [{
@@ -30,4 +30,18 @@ test("rejects uncited, invalid, and unsafe links", () => {
   assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: JSON.stringify({ leads: [lead] }) }] }), []);
   assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: JSON.stringify({ leads: [{ ...lead, website: "http://gym.example/" }] }), citations: [{ type: "web_search_result_location", url: lead.sourceUrl }] }] }), []);
   assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: "not JSON", citations: [{ type: "web_search_result_location", url: lead.sourceUrl }] }] }), []);
+});
+
+test("maps cited local fashion shops without treating a listing as sponsorship interest", () => {
+  const elements = [
+    { type: "node", id: 357169391, tags: { name: "Rivet and Hide", shop: "clothes", website: "https://www.rivetandhide.com/" } },
+    { type: "way", id: 22, tags: { name: "Unsafe listing", website: "http://example.org/" } },
+    { type: "node", id: 23, tags: { name: "Social only", website: "https://www.instagram.com/localshop/" } },
+  ];
+  assert.deepEqual(parseOsmLocalBusinesses({ elements }, "fashion"), [{
+    name: "Rivet and Hide",
+    website: "https://www.rivetandhide.com/",
+    reason: "Listed as a clothing, footwear or jewellery shop near Manchester city centre on OpenStreetMap.",
+    sourceUrl: "https://www.openstreetmap.org/node/357169391",
+  }]);
 });

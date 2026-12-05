@@ -1,10 +1,19 @@
 # ABG
 
-The public homepage now follows Micky's proof-card flow: a creator enters an Instagram handle and either reads public reel counts (when Apify is configured) or enters recent view counts. They receive a shareable reach card and can sign in to create a brand pitch. A private claim token prevents someone who only has the public card link from using it as their own. Local businesses can submit a campaign at `/local`, review applicants from a private report link, and record posts and code redemptions. Campaigns and budgets are self-submitted; ABG does not verify businesses, reserve funds, process payments, or confirm creator earnings.
+The public homepage starts with a handle and opens `/create`. For a public TikTok account, ABG scans accessible posts, prepares a 12-second vertical MP4 and caption, and shows the measured account evidence underneath. The older proof-card and pitch path remains at `/start`: a creator enters an Instagram handle and either reads public reel counts (when Apify is configured) or enters recent view counts. A private claim token prevents someone who only has a public card link from using it as their own. Local businesses can submit a campaign at `/local`, review applicants from a private report link, and record posts and code redemptions. Campaigns and budgets are self-submitted; ABG does not verify businesses, reserve funds, process payments, or confirm creator earnings.
 
 The previous tools remain available: `/growth` for launch and growth strategies, `/studio` for the Reel maker, and `/waitlist` for early-access updates. See [STRATEGY.md](STRATEGY.md) for the strategy architecture and [START_HERE.md](START_HERE.md) for the original hackathon walkthrough.
 
 Waitlist emails are normalized and deduplicated in `pilot_interest`. The form also accepts an optional social handle or HTTPS profile link, stored in `social_profile`; an existing signup can fill an empty profile on a later submission. `POST /api/interest` accepts a small JSON body and is subject to the shared same-origin policy plus a signup-specific limit of 120 attempts per client address per hour. `/api/traction` and `/live` report distinct waitlist emails separately from product activity; the emails are self-entered and unverified. No public endpoint returns the addresses or profiles.
+
+## Handle to video (`/create`)
+
+1. A visitor enters a TikTok handle. `/api/agent/public-tiktok` requests a bounded public listing: up to 500 accessible posts and their view counts. A GitHub Actions runner fetches the listing with `yt-dlp`; a separate worker inspects sampled frames from a few posts. These are snapshots, not complete private/deleted history or full audio/video analysis.
+2. Once the listing is ready, `/api/agent/prepared-video` uses the configured Anthropic key to write an original hook, three short screen lines, CTA and caption using the observed captions and visual notes. The session-owned job is stored in `prepared_videos` (migration `0034`). Two jobs per visitor and 60 globally are allowed per rolling day; the request policy also limits requests per client address. A new visitor needs no account or questionnaire.
+3. `.github/workflows/prepared-video.yml` checks for queued jobs every five minutes, independently of the profile scanner. It retrieves up to two selected public posts from the entered handle, validates source identity, and remixes video footage or slideshow images into a silent 720 × 1280 H.264 MP4. If media cannot be retrieved, it labels the result as a text-only fallback. The GitHub runner authenticates to the Site through OIDC. The Site stores the MP4 in R2 and serves playback/download only to the requesting browser session, including byte-range playback. GitHub may delay scheduled jobs; the browser polls for progress.
+4. The page shows the video and caption first, then measured median and best views, sampled-frame notes, candidate posts and actual reused source links. It can suggest local businesses with source links and drafts that the creator reviews and sends. It does not contact businesses, verify interest, process payment, post to TikTok, or attach music. Only reuse account media you own or have permission to use. Instagram automatic media access is not connected; its `/create` path offers the manual upload editor.
+
+Production smoke check on 5 December 2026: `@mouse_house06` produced a 428,094-byte MP4 using two prior slideshows in about 2 minutes 45 seconds from request to ready. The session-owned file served `206` for range playback and `404` without the requesting session. This was an internal test, not a customer or traction figure.
 
 ## Optional Reel tool journey
 
@@ -107,7 +116,7 @@ Scored posts live in `trend_items` (migration `0021`). Each post's score is its 
 
 ## Growth agent (`/api/agent/scan`)
 
-Paste one Instagram handle on the homepage and the agent goes out on its own: reads the Instagram profile and last 12 reels, finds the TikTok from the bio (or the same handle) and reads its last 12 videos, then scores every post against that creator's usual views. It returns:
+The optional `/scan` tool accepts an Instagram handle and, when its public-data provider is configured, reads the Instagram profile and last 12 reels, finds the TikTok from the bio (or the same handle) and reads its last 12 videos, then scores every post against that creator's usual views. It returns:
 
 - **Post these first, no filming:** breakouts that never went up on the other platform, and month-old winners to re-cut.
 - **Brands already paying creators like you:** @mentions on disclosed paid posts (#ad, paid partnership) in the creator's own top hashtags.
