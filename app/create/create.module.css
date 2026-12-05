@@ -452,3 +452,66 @@
 @media (max-width: 920px) { .workspaceGrid { grid-template-columns: 1fr; } .workspaceGrid .videoResult { grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); } }
 @media (max-width: 650px) { .dashboardOverview { grid-template-columns: 1fr; } .dashboardSummary { padding: 18px; } .dashboardChart > div { flex-direction: column; gap: 3px; } .workspaceGrid { gap: 0; } .workspaceGrid .panel { padding: 18px; } .workspaceGrid .videoResult { grid-template-columns: 1fr; } .affiliateRowHead { flex-direction: column; gap: 8px; } .evidenceSummary { padding: 18px; } .evidenceSummary > strong { font-size: 19px; } .evidenceBody { padding: 0 18px 20px; } }
 @media (max-width: 650px) { .leadDisclosure .leadRowTop { grid-template-columns: 1fr; gap: 10px; } .leadSummaryMeta { justify-content: space-between; flex-wrap: wrap; } }
+
+/* Deal desk: playful surfaces around clear, measured data. */
+.page { --sun: #ffd66d; background: radial-gradient(ellipse 56% 38% at 105% -8%, #45202e 0%, transparent 75%), #100d14; }
+.header { border-bottom-color: #ffd66d42; }
+.header nav a:hover { color: var(--sun); }
+.heroCopy { position: relative; }
+.heroCopy::before { content: "✳"; position: absolute; top: -28px; left: -35px; color: var(--sun); font: 800 30px "Tektur", system-ui, sans-serif; transform: rotate(-16deg); }
+.eyebrow { color: var(--sun); }
+.main h1 { max-width: 15ch; font-family: "Tektur", "Hanken Grotesk", system-ui, sans-serif; letter-spacing: -.05em; }
+.main h1 em { text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 4px; text-underline-offset: 9px; }
+.handleForm { border: 1px solid #ffd66d96; border-top: 5px solid var(--sun); border-radius: 12px; background: #211923; box-shadow: 8px 8px 0 #ff3d7f33; }
+.platforms button[aria-pressed="true"] { border-color: var(--sun); color: var(--sun); background: #ffd66d16; }
+.platforms button:hover { border-color: var(--sun); }
+.inputRow:focus-within { border-color: var(--sun); }
+.dashboardSummary { border-color: #ffd66d5c; box-shadow: 5px 5px 0 #ffd66d19; }
+.dashboardTitle span, .accountSignals > span { color: var(--sun); }
+.dashboardMetrics strong { color: var(--sun); }
+.dashboardChart .chartTrack i { background: var(--sun); }
+.workspaceGrid .panel { border-radius: 12px; }
+.workspaceGrid .dealPanel { border-top: 4px solid var(--sun); }
+.workspaceGrid .outputPanel { border-top: 4px solid var(--pink); }
+.workspaceGrid .sectionHead > span { color: var(--sun); }
+.matchContext { display: inline-block; margin: 0 8px 15px 0; padding: 8px 11px; border: 1px solid #ffd66d64; border-radius: 7px; background: #ffd66d13; color: #e9dce3; font-size: 12px; line-height: 1.5; }
+.matchContext strong { color: var(--sun); }
+.matchContext a { color: var(--sun); text-underline-offset: 3px; }
+.areaFallback { display: grid; gap: 10px; margin: 15px 0 22px; padding: 18px; border: 1px solid #ffd66d6b; border-radius: 9px; background: #ffd66d12; }
+.areaFallback label { font-size: 14px; font-weight: 750; }
+.areaFallback > div { display: flex; gap: 9px; }
+.areaFallback input { min-width: 0; flex: 1; padding: 11px 13px; border: 1px solid #6e5869; border-radius: 7px; background: #100d14; color: #f9f1f6; font: inherit; }
+.areaFallback input:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+.areaFallback button { padding: 11px 16px; border: 0; border-radius: 7px; background: var(--sun); color: #22141a; font: 700 13px "Hanken Grotesk", system-ui, sans-serif; cursor: pointer; }
+.areaFallback small { color: var(--muted); font-size: 12px; }
+.leadDisclosure .leadRowTop:hover h3, .leadDisclosure[open] .leadRowTop h3 { color: var(--sun); }
+.leadDisclosure .leadRowTop:hover .leadToggle { color: var(--sun); }
+.leadDisclosure .leadRowTop { min-height: 62px; }
+.leadDisclosure .estimatedFit { margin-top: 7px; color: #f0d78e; }
+.progressOverlay { background: #110d15; }
+.progressAmbient::before { opacity: .45; background-image: radial-gradient(#ffd66d38 1px, transparent 1px); background-size: 28px 28px; mask-image: linear-gradient(90deg, black, transparent 80%); }
+.progressAmbient i { display: none; }
+.progressTop { border-bottom-color: #ffd66d63; }
+.progressDismiss { border-color: #ffd66d8c; }
+.progressDismiss:hover { border-color: var(--sun); color: var(--sun); }
+.progressEyebrow { color: var(--sun); }
+.liveDot { background: var(--sun); box-shadow: 0 0 0 5px #ffd66d26; }
+.progressStory h2 { max-width: 13ch; font: 800 clamp(50px, 6vw, 84px)/1.02 "Tektur", "Hanken Grotesk", system-ui, sans-serif; letter-spacing: -.045em; }
+.progressStory h2 span { color: var(--sun); }
+.progressStory > p:last-of-type { max-width: 45ch; }
+.progressReceipt { width: min(100%, 300px); display: grid; gap: 8px; margin: 29px 0 10px; padding: 18px 20px; border: 2px solid #281d24; border-radius: 3px 3px 12px 3px; background: #f6eddd; color: #211920; box-shadow: 6px 6px 0 var(--pink); transform: rotate(-2deg); }
+.progressReceipt span { padding-bottom: 8px; border-bottom: 1px dashed #57454d; font: 700 11px "IBM Plex Mono", monospace; letter-spacing: .08em; }
+.progressReceipt strong { font: 800 23px "Tektur", system-ui, sans-serif; }
+.progressReceipt small { color: #65555c; font-size: 12px; }
+.progressSignal { display: none; }
+.progressTimeline { padding: 8px 22px; border: 2px solid #3a2932; border-radius: 4px 4px 14px 4px; background: #f6eddd; color: #241820; box-shadow: 8px 8px 0 #ff3d7f8c; }
+.progressTimeline li { border-bottom-color: #60465042; }
+.progressTimeline li[data-state="active"] { color: #25171f; }
+.progressTimeline li[data-state="waiting"] { opacity: .55; }
+.timelineNumber { color: #bb1e5a; }
+.progressTimeline small { color: #66575e; }
+.timelineActive { background: var(--hot, #ff3d7f); }
+.progressFooter { border-top-color: #ffd66d63; }
+.progressFooter span:last-child { color: var(--sun); }
+@media (max-width: 650px) { .heroCopy::before { left: auto; right: 5px; top: -33px; } .main h1 { font-size: clamp(36px, 9vw, 56px); } .progressStory h2 { font-size: clamp(42px, 10vw, 61px); } .progressReceipt { margin-top: 22px; transform: none; } .progressTimeline { padding-inline: 15px; } .areaFallback > div { flex-direction: column; } }
+@media (prefers-reduced-motion: reduce) { .progressReceipt, .heroCopy::before { transform: none; } }

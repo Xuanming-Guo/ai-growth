@@ -103,25 +103,10 @@ export async function POST(request: Request) {
       if ((global?.count || 0) >= 60) return apiJson({ error: "Today's video preparation slots are full. Try again tomorrow." }, 429, visitor.cookie);
     }
     const visual = rows.filter((row) => row.analysisStatus === "done" && row.analysisJson).slice(0, 3);
-    if (!visual.length) {
-      if (existing?.status === "ready") return apiJson(publicJob(existing), 200, visitor.cookie);
-      if (existing?.status === "inspecting") {
-        const canStillInspect = rows.some((row) => row.analysisAttempts < 2 && (row.analysisStatus === "pending" || row.analysisStatus === "processing"));
-        if (canStillInspect && now - existing.createdAt < 15 * 60_000) return apiJson(publicJob(existing), 202, visitor.cookie);
-        await db.prepare("UPDATE prepared_videos SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND status = 'inspecting'")
-          .bind("We could not inspect footage from this public account. Try your own video below.", now, existing.id).run();
-        existing.status = "failed";
-        existing.error = "We could not inspect footage from this public account. Try your own video below.";
-        return apiJson(publicJob(existing), 200, visitor.cookie);
-      }
-      if (!rows.some((row) => row.analysisAttempts < 2 && (row.analysisStatus === "pending" || row.analysisStatus === "processing")))
-        return apiJson({ error: "We could not inspect footage from this public account. Try your own video below." }, 422, visitor.cookie);
-      const id = crypto.randomUUID();
-      const inserted = await db.prepare("INSERT OR IGNORE INTO prepared_videos (id, session_id, handle, scan_requested_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'inspecting', ?, ?)")
-        .bind(id, visitor.id, handle, scan.requestedAt, now, now).run();
-      if (!inserted.meta.changes) return apiJson({ status: "inspecting", handle }, 202, visitor.cookie);
-      return apiJson({ id, handle, status: "inspecting", message: "Inspecting footage before planning the edit." }, 202, visitor.cookie);
-    }
+    // Counts and captions are enough for an honest first text-graphics video.
+    // Visual inspection continues separately; the existing footage-upgrade path
+    // can prepare a second cut when sampled frames become available.
+    if (!visual.length && existing?.status === "ready") return apiJson(publicJob(existing), 200, visitor.cookie);
     const usualViews = median(counted), best = rows.find((row) => row.views !== null)!;
     // The visual inspection only describes the opening, middle and ending of
     // each post. Reusing uninspected posts or mixing unrelated posts can put

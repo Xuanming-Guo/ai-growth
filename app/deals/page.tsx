@@ -141,10 +141,16 @@ export default function DealsPage() {
     </header>
     <main className={styles.main}>
       <div className={styles.heading}>
-        <p className={styles.eyebrow}>CREATOR OUTREACH</p>
-        <h1>Your pitches. <em>Your deals.</em></h1>
-        <p>Turn your content proof into a conversation with a relevant business. You decide what to send and record what happens next.</p>
+        <p className={styles.eyebrow}>THE CREATOR DEAL DESK</p>
+        <h1>From “nice post” to <em>“what&apos;s your rate?”</em></h1>
+        <p>Bring your content proof to the conversation. You decide what to send, agree terms with the business, and record what happens next.</p>
       </div>
+
+      {account && !loading && <div className={styles.dealSnapshot} aria-label="Your self-reported outreach summary">
+        <div><span>Saved pitches</span><strong>{deals.length}</strong><small>Drafts and conversations</small></div>
+        <div><span>Marked agreed</span><strong>{deals.filter((deal) => deal.status === "agreed").length}</strong><small>Reported by you</small></div>
+        <div><span>Marked paid</span><strong>{deals.filter((deal) => deal.status === "paid").length}</strong><small>Reported by you</small></div>
+      </div>}
 
       <section className={styles.agreements} aria-labelledby="agreements-title">
         <div className={styles.agreementsHead}>
@@ -185,7 +191,7 @@ export default function DealsPage() {
               : <><strong>Checking subscription</strong><p>Email draft actions are locked while we check payment status.</p><button type="button" onClick={() => void loadBilling()}>Try again</button></>}
             {billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ↗</a>}
           </div>
-          {deals.length === 0 ? <section className={styles.empty}><span>NO PITCHES YET</span><h2>Start with an account you know.</h2><p>Analyse public posts, find a relevant local business, then save a pitch you can send yourself.</p><Link href="/create">Find a business to pitch <span aria-hidden="true">↗</span></Link></section> :
+          {deals.length === 0 ? <section className={styles.empty}><span>YOUR INBOX ORIGIN STORY</span><h2>Let&apos;s make the first hello less awkward.</h2><p>Analyse public posts, find a relevant local business, then save a pitch you can send yourself.</p><Link href="/create">Find a business to pitch <span aria-hidden="true">↗</span></Link></section> :
             <div className={styles.list}>{deals.map((deal) => {
               const address = deal.contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deal.contactEmail) ? deal.contactEmail : null;
               const source = safeWebLink(deal.contactSourceUrl);

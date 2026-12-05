@@ -39,9 +39,9 @@ jobs:
         run: curl -sS -o /dev/null -w 'Site config HTTP %{http_code}\n' --max-time 15 https://abg.brawnyflour32.chatgpt.site/api/config
       - name: Scan queued creator profiles
         run: python scripts/public-tiktok-scans.py
-      - name: Inspect public post visuals
-        run: python scripts/public-tiktok-visual.py
       - name: Render ready-to-post original videos
         run: python scripts/auto_video_runner.py
+      - name: Inspect public post visuals
+        run: python scripts/public-tiktok-visual.py
       - name: Scan opted-in profiles
         run: python scripts/tiktok-monitor.py

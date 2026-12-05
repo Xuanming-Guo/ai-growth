@@ -2,6 +2,22 @@ type Citation = { type?: string; url?: string; title?: string };
 type Block = { type?: string; text?: string; citations?: Citation[]; content?: Array<{ url?: string; title?: string }> };
 export type AffiliateResearchMessage = { content?: Block[] };
 
+export type CreatorReach = {
+  postsMeasured: number;
+  medianViews: number | null;
+  bestViews: number | null;
+  tier: "unknown" | "early" | "growing" | "established";
+};
+
+export function measuredReach(posts: { views: number | null }[]): CreatorReach {
+  const views = posts.map((post) => post.views).filter((count): count is number =>
+    typeof count === "number" && Number.isFinite(count) && count >= 0).sort((a, b) => a - b);
+  const middle = Math.floor(views.length / 2);
+  const medianViews = views.length ? Math.round(views.length % 2 ? views[middle] : (views[middle - 1] + views[middle]) / 2) : null;
+  return { postsMeasured: views.length, medianViews, bestViews: views.at(-1) ?? null,
+    tier: medianViews === null ? "unknown" : medianViews < 5_000 ? "early" : medianViews < 50_000 ? "growing" : "established" };
+}
+
 export type AffiliateProgram = {
   brand: string;
   programName: string;
@@ -11,6 +27,8 @@ export type AffiliateProgram = {
   sourceUrl: string;
   sourceTitle: string;
   whyRelevant: string;
+  eligibilityNote: string;
+  reachFit: string;
   applicationDraft: string;
 };
 export type AffiliateResearchResult = { niche: string; programs: AffiliateProgram[] };
@@ -63,16 +81,18 @@ export function parseAffiliateResearch(message: AffiliateResearchMessage): Affil
     const programName = clean(row.programName, 110);
     const process = clean(row.applicationProcess, 450);
     const whyRelevant = clean(row.whyRelevant, 230);
+    const eligibilityNote = clean(row.eligibilityNote, 280);
+    const reachFit = clean(row.reachFit, 230);
     const draft = typeof row.applicationDraft === "string" ? row.applicationDraft.trim().slice(0, 1800) : "";
     if (!source || !site || !citations.has(source.href) || site.hostname.replace(/^www\./, "") !== source.hostname.replace(/^www\./, "")) continue;
     // An official domain's generic home page is not evidence that an application programme exists.
     if (!programmeSignal.test(`${source.pathname} ${citations.get(source.href)}`)) continue;
-    if (!brand || !programName || !process || !whyRelevant || !draft || seen.has(source.hostname)) continue;
+    if (!brand || !programName || !process || !whyRelevant || !eligibilityNote || !reachFit || !draft || seen.has(source.hostname)) continue;
     // Link to the cited official application/program page. Never trust a model-supplied
     // outbound application URL, which could be an invented form or affiliate link.
     seen.add(source.hostname);
     programs.push({ brand, programName, programUrl: source.href, applicationUrl: source.href,
-      applicationProcess: process, sourceUrl: source.href, sourceTitle: citations.get(source.href)!, whyRelevant,
+      applicationProcess: process, sourceUrl: source.href, sourceTitle: citations.get(source.href)!, whyRelevant, eligibilityNote, reachFit,
       applicationDraft: draft });
     if (programs.length === 3) break;
   }

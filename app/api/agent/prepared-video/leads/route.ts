@@ -1,4 +1,6 @@
 import { tiktokAccount } from "@/lib/monitor";
+import { researchAccountContext } from "@/lib/account-context";
+import { businessFit, creatorTier } from "@/lib/creator-match";
 import { cachedLocalBusinesses, discoverLocalBusinesses } from "@/lib/monitor-business";
 import { outreachAccess, protectOutreachDraft } from "@/lib/outreach-access";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
@@ -52,8 +54,13 @@ export async function POST(request: Request) {
   const handle = body && typeof body === "object" && !Array.isArray(body) && "handle" in body && typeof body.handle === "string"
     ? tiktokAccount(body.handle) : null;
   if (!handle) return apiJson({ error: "Enter a valid TikTok handle." }, 400);
+  const rawArea = body && typeof body === "object" && !Array.isArray(body) && "area" in body ? body.area : undefined;
+  const suppliedArea = typeof rawArea === "string" ? rawArea.trim().replace(/\s+/g, " ") : "";
+  if (rawArea !== undefined && (typeof rawArea !== "string" || suppliedArea.length < 2 || suppliedArea.length > 60 || !/^[\p{L}\p{M}\d .,'-]+$/u.test(suppliedArea)))
+    return apiJson({ error: "Enter a city or local area of up to 60 characters." }, 400);
 
-  const visitor = session(request), area = "Manchester";
+  const visitor = session(request);
+  let area = "";
   try {
     const db = database();
     const job = await db.prepare("SELECT script_json AS scriptJson FROM prepared_videos WHERE session_id = ? AND handle = ? AND status IN ('queued', 'rendering', 'ready') AND script_json IS NOT NULL ORDER BY created_at DESC LIMIT 1")
@@ -76,30 +83,47 @@ export async function POST(request: Request) {
       .filter(Boolean).join("; ").slice(0, 120);
     if (niche.length < 3) return apiJson({ error: "The accessible posts do not establish a clear niche yet." }, 422, visitor.cookie);
 
-    let research = await cachedLocalBusinesses(niche, area, account.context);
-    if (!research) {
-      const key = `prepared_video_leads:v2:${visitor.id}:${new Date().toISOString().slice(0, 10)}`;
-      const usage = await db.prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
-        .bind(key, Date.now()).first<{ attempts: number }>();
-      if ((usage?.attempts || 0) > 5) return apiJson({ status: "quota_limited", area, niche, accountSignals: account.signals, leads: [] }, 200, visitor.cookie);
-      research = await discoverLocalBusinesses(niche, area, account.context);
-    }
     const measured = history.map((post) => post.views).filter((view): view is number => typeof view === "number" && Number.isFinite(view)).sort((a, b) => a - b);
     const middle = Math.floor(measured.length / 2);
     const median = measured.length ? (measured.length % 2 ? measured[middle] : Math.round((measured[middle - 1] + measured[middle]) / 2)) : null;
     const bestPost = best[0];
+    const creatorScale = { postsMeasured: measured.length, medianViews: median, bestViews: bestPost?.views ?? null,
+      tier: creatorTier(median) };
+    const context = await researchAccountContext(handle, visitor.id);
+    const location = context.location ? { area: context.location.name,
+      source: context.location.basis === "official_source" ? "Cited account source" : "Repeated public post captions",
+      confidence: context.location.basis === "official_source" ? "sourced" : "tentative",
+      evidenceUrls: context.location.sourceUrls } : suppliedArea ? { area: suppliedArea, source: "Creator-entered area",
+      confidence: "self_reported", evidenceUrls: [] as string[] } : null;
+    if (!location) return apiJson({ status: "location_unknown", area: "", location: null, niche,
+      creatorScale, accountContext: context, accountSignals: account.signals, leads: [],
+      note: "The accessible account evidence does not establish where this creator is based. No local businesses are suggested until a location is supported. Affiliate programs can still be researched separately." }, 200, visitor.cookie);
+    area = location.area;
+    const researchContext = `${account.context}\nAccount context: ${context.captionInference}\nCited account facts: ${context.externalFacts.map((fact) => fact.text).join("; ")}\nLocation basis: ${location.source}; ${location.evidenceUrls.join(", ")}\nMeasured public scale: ${creatorScale.postsMeasured} posts; median ${median ?? "unknown"} views; best ${creatorScale.bestViews ?? "unknown"} views; planning tier ${creatorScale.tier}.`.slice(0, 3800);
+
+    let research = await cachedLocalBusinesses(niche, area, researchContext);
+    if (!research) {
+      const key = `prepared_video_leads:v2:${visitor.id}:${new Date().toISOString().slice(0, 10)}`;
+      const usage = await db.prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
+        .bind(key, Date.now()).first<{ attempts: number }>();
+      if ((usage?.attempts || 0) > 5) return apiJson({ status: "quota_limited", area, location, niche, creatorScale, accountContext: context, accountSignals: account.signals, leads: [] }, 200, visitor.cookie);
+      research = await discoverLocalBusinesses(niche, area, researchContext);
+    }
     const proof = median !== null && bestPost?.views !== null
       ? `A public snapshot of ${measured.length} accessible posts shows a median of ${median.toLocaleString("en-GB")} views and a best post of ${bestPost.views.toLocaleString("en-GB")} views. Counts can change.` : "I can share my recent post results.";
     const hook = typeof parsed?.hook === "string" ? parsed.hook.replace(/[\r\n]+/g, " ").trim().slice(0, 160) : "";
     const access = await outreachAccess(request, db);
-    const leads = research.leads.map((lead) => {
-      const fullDraft = `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for Manchester businesses relevant to ${niche}.${hook ? `\n\nA content angle I could adapt for your business: ${hook}` : ""}\n\nWould you be open to discussing one paid TikTok post? We can agree the brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `\n\nA public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}\n\nThanks,\n[Your name]`;
+    const leads = research.leads.filter((lead) => businessFit(creatorScale.tier, lead.businessScope || "unknown").eligible)
+      .sort((a, b) => businessFit(creatorScale.tier, a.businessScope || "unknown").rank - businessFit(creatorScale.tier, b.businessScope || "unknown").rank)
+      .map((lead) => {
+      const fullDraft = `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for ${area} businesses relevant to ${niche}.${hook ? `\n\nA content angle I could adapt for your business: ${hook}` : ""}\n\nWould you be open to discussing one paid TikTok post? We can agree the brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `\n\nA public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}\n\nThanks,\n[Your name]`;
       const protectedDraft = protectOutreachDraft(fullDraft, access.fullDraftAccess);
-      return { ...lead, emailDraftPreview: protectedDraft.draftPreview,
+      return { ...lead, matchLevel: businessFit(creatorScale.tier, lead.businessScope || "unknown").label,
+        emailDraftPreview: protectedDraft.draftPreview,
         emailDraftLocked: protectedDraft.draftLocked,
         ...(protectedDraft.draft ? { emailDraft: protectedDraft.draft } : {}) };
     });
-    return apiJson({ status: research.status, area, niche, accountSignals: account.signals, leads,
+    return apiJson({ status: research.status, area, location, niche, creatorScale, accountContext: context, accountSignals: account.signals, leads,
       outreachAccess: access,
       note: "Potential partners from cited public sources, including community-supplied OpenStreetMap listings. Listed contact emails may be stale and are not verified by the business. Sponsorship interest and payment are not confirmed. You review and send any message yourself." }, 200, visitor.cookie);
   } catch (cause) {

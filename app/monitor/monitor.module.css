@@ -28,3 +28,50 @@
 .discoveryCard h4 a:hover{text-decoration:underline}
 .discoveryStats{display:flex;align-items:baseline;gap:7px;margin-bottom:11px}.discoveryStats strong{font-size:30px;letter-spacing:-.05em}.discoveryStats span{color:var(--muted);font-size:12px}
 @media(max-width:720px){.discoveryGrid{grid-template-columns:1fr}.discoveryCard h4{min-height:0}}
+
+/* Signal desk: a lively frame around measured data. */
+.page {
+  background:
+    radial-gradient(circle at 88% 4%, #ffd66d1a 0, transparent 23%),
+    radial-gradient(circle at 7% 30%, #ff3d7f20 0, transparent 28%),
+    #0e0a10;
+}
+.page :focus-visible { outline: 3px solid #ffd66d; outline-offset: 3px; }
+.header { border-bottom-color: #ffffff2d; }
+.header nav a:hover { color: #ffd66d; text-decoration: none; }
+.hero { position: relative; padding-top: clamp(66px, 9vw, 108px); border-bottom-color: #ffffff2d; }
+.hero::after { content: "GOOD IDEAS DON'T WAIT"; position: absolute; right: 0; bottom: 57px; max-width: 12ch; transform: rotate(7deg); color: #17111c; background: #ffd66d; padding: 13px 15px; border-radius: 4px; font: 800 13px/1.25 "IBM Plex Mono", ui-monospace, monospace; box-shadow: 7px 7px 0 #ff3d7f; }
+.hero h1 { max-width: 12ch; }
+.hero h1 em { color: #ffd66d; }
+.hero > p:last-child { max-width: 55ch; }
+.eyebrow { color: #ffd66d; font-size: 12px; }
+.settingsPanel { margin-top: 38px; border-color: #ffffff30; border-top: 4px solid #ff3d7f; background: #17111c; border-radius: 18px; box-shadow: 0 20px 48px #00000029; }
+.settingsTop h2, .actionRow h2, .sectionHeading h3 { letter-spacing: -.055em; }
+.formGrid input, .formGrid select, .formGrid textarea { background: #0e0a10; border-color: #ffffff3c; }
+.watchAccounts { border-top-color: #ffffff30; }
+.watchAccounts summary { color: #ffd66d; }
+.watchAccounts summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.primary { background: #ff3d7f; border-color: #ff3d7f; color: #170c13; }
+.primary:hover:not(:disabled) { background: #ff77a3; }
+.secondary, .cardCta { border-color: #ffffff4a; background: #17111c; color: #f7f0e8; }
+.secondary:hover:not(:disabled), .cardCta:hover { border-color: #ffd66d; background: #ffd66d; color: #181119; }
+.sourceStrip span { border-color: #ffffff30; background: #17111c; color: #d1c5cf; }
+.sourceStrip i[data-on="true"] { background: #ffd66d; }
+.count { background: #ffd66d; color: #181119; min-width: 32px; height: 32px; }
+.alertCard, .draftCard, .tiktokCard, .discoveryCard { background: #17111c; border-color: #ffffff2e; border-radius: 16px; }
+.alertCard:hover, .tiktokCard:hover, .discoveryCard:hover { border-color: #ffd66d77; }
+.scoreBlock strong, .tiktokStats .tiktokChange { color: #ffd66d; }
+.leadCard { position: relative; background: #f7f0e8; color: #20151f; border-color: #f7f0e8; border-radius: 16px; }
+.leadCard:nth-child(even) { background: #ffd66d; border-color: #ffd66d; }
+.leadCard h4 { font-family: "Tektur", "Hanken Grotesk", sans-serif; }
+.leadCard .meta, .leadCard > p:not(.meta):not(.rate) { color: #554a54; }
+.leadCard .rate { color: #20151f; }
+.leadCard .cardLinks a { color: #4c2540; }
+.leadCard .cardCta, .leadCard .secondary { background: #20151f; color: #f7f0e8; border-color: #20151f; }
+.leadCard .cardCta:hover, .leadCard .secondary:hover { background: #ff3d7f; border-color: #ff3d7f; color: #20151f; }
+.empty, .offState { border-color: #ffd66d70; background: #17111c; }
+.lockedDraft { background: #0e0a10; }
+.footer { border-top-color: #ffffff2d; }
+@media(max-width:900px) { .hero::after { position: static; display: inline-block; max-width: none; margin-top: 30px; transform: rotate(2deg); } }
+@media(max-width:720px) { .hero { padding-top: 55px; } .settingsPanel { padding: 22px; } .sourceStrip { gap: 7px; } .sourceStrip span { font-size: 12px; } }
+@media(prefers-reduced-motion:reduce) { .hero::after { transform: none; } }

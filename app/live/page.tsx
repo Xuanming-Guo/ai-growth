@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowUpRight, RefreshCw } from "lucide-react";
+import "../social-pages.css";
 
 const eventFrom = "2026-12-05T09:45:00Z";
 const eventTo = "2026-12-05T21:00:00Z";
@@ -105,12 +106,12 @@ export default function LiveProgress() {
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, [refreshNow, period]);
 
-  return <div className="studio-shell">
+  return <div className="studio-shell abg-social-board abg-live">
     <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a><nav><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main"><section className="studio-live">
       <a className="studio-back" href="/growth"><ArrowLeft size={16} /> Back to strategy</a>
-      <div className="studio-eyebrow">CREATOR ACTIVITY</div>
-      <h1>What people actually did.</h1>
+      <div className="studio-eyebrow">LIVE ACTIVITY · THE NUMBERS HAVE FOOTNOTES</div>
+      <h1>What actually happened<span className="abg-title-dot">.</span></h1>
       <p className="studio-lead">Track saved strategies, creator actions, video reviews, and published links. Refreshes every 30 seconds while this page is open.</p>
       <div className="studio-board-controls">
         <button type="button" className={period === "recent" ? "active" : ""} aria-pressed={period === "recent"} onClick={() => choosePeriod("recent")}>Last 24 hours</button>

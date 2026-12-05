@@ -108,9 +108,9 @@ export default function MonitorPage() {
     </header>
     <main className={styles.main}>
       <div className={styles.hero}>
-        <p className={styles.eyebrow}>THE SIGNAL DESK</p>
-        <h1>Watch the niche.<br /><em>Make your move.</em></h1>
-        <p>See public posts gaining traction, find businesses nearby, and prepare outreach you control. Set your niche once, then check for new signals.</p>
+        <p className={styles.eyebrow}>THE SIGNAL DESK · EYES ON THE FEED</p>
+        <h1>Spot the spark.<br /><em>Make your move.</em></h1>
+        <p>See public posts gaining traction, find businesses nearby, and prepare outreach you control. Set your niche once. We&apos;ll keep the binoculars handy.</p>
       </div>
 
       {!authReady && <p className={styles.loading} role="status">Loading your account…</p>}

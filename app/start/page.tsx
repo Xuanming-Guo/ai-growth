@@ -36,7 +36,6 @@ export default function Home() {
   const [platform, setPlatform] = useState<ProofPlatform>("instagram");
   const [views, setViews] = useState(["", "", "", "", ""]);
   const [youtube, setYoutube] = useState("");
-  const [tick, setTick] = useState(0);
   const [bestHook, setBestHook] = useState("");
   const [card, setCard] = useState<Card | null>(null);
   const [report, setReport] = useState<Report | null>(null);
@@ -77,20 +76,13 @@ export default function Home() {
 
   function go(next: Step) { setError(""); setStep(next); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
-  // While the agent works, show each thing it is doing, one after another.
-  useEffect(() => {
-    if (step !== "scanning") return;
-    const timer = setInterval(() => setTick((value) => value + 1), 1400);
-    return () => clearInterval(timer);
-  }, [step]);
-
   async function makeCard(event?: FormEvent, typed?: string[], youtubeHandle?: string) {
     event?.preventDefault(); if (busy) return;
     setBusy(true); setError("");
     try {
       if (!typed && platform === "instagram") {
         // The agent goes out first: finds the creator's accounts and reads their public posts.
-        setTick(0); go("scanning");
+        go("scanning");
         const scan = await postJson<{ result: Report; proof: Card | null }>("/api/agent/scan", { handle, ...(youtubeHandle ? { youtube: youtubeHandle } : {}) });
         if (scan.ok && scan.data.result) {
           setReport(scan.data.result);
@@ -127,7 +119,7 @@ export default function Home() {
   const shareUrl = card ? `${typeof window === "undefined" ? "" : window.location.origin}/p/${card.id}` : "";
   const progress = { handle: 1, scanning: 1, views: 1, report: 2, card: 2, brand: 3, account: 3, pitch: 4 }[step];
 
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.legacyPage} ${styles.journeyPage}`}>
     <header className={styles.header}>
       <Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link>
       <span className={styles.progress} aria-label={`Step ${progress} of 4`}>{[1, 2, 3, 4].map((dot) => <i key={dot} data-on={dot <= progress} />)}</span>
@@ -158,7 +150,7 @@ export default function Home() {
       {step === "scanning" && <section className={styles.screen} aria-live="polite">
         <h1>Scanning <em>@{handle}</em></h1>
         <p className={styles.lede}>Reading your public posts. Nothing is posted and no login is needed.</p>
-        <ol className={styles.agentSteps}>{["Finding your accounts", "Reading your recent public posts", "Comparing each post to your usual views", "Picking posts you can reuse with no filming", "Looking for brands that pay creators like you"].map((line, index) => <li key={line} data-state={index < tick ? "done" : index === tick ? "now" : "next"}>{line}</li>)}</ol>
+        <p className={styles.scanWaiting} role="status"><span aria-hidden="true" /> Checking accessible posts and reach. This can take a moment.</p>
       </section>}
 
       {step === "views" && <section className={styles.screen}>
