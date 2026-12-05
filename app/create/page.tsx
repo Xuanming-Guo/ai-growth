@@ -10,17 +10,24 @@ import styles from "./create.module.css";
 type Platform = "instagram" | "tiktok";
 type VisualAnalysis = { opening: string; sequence: string; visibleText: string; format: string; reusableIdea: string };
 type PublicPost = { videoId: string; url: string; caption: string; views: number | null; postedAt: number | null; mediaKind?: string | null; analysis?: VisualAnalysis | null };
-type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; requestedAt?: number; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
-type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "inspecting" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; remixError?: string | null; message?: string };
+type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; requestedAt?: number; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; historyStatus?: 'pending' | 'complete' | 'partial' | 'unavailable'; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
+type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "inspecting" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; remixError?: string | null; message?: string; queueMessage?: string | null };
 type Lead = { name: string; website: string; reason: string; fitReason?: string; matchLevel?: string; businessScope?: "single_location" | "regional" | "national" | "unknown"; sourceUrl: string; contactEmail?: string; contactSourceUrl?: string; emailDraft?: string; emailDraftPreview?: string; emailDraftLocked?: boolean };
 type LeadLocation = { area: string; source: string; confidence: "sourced" | "tentative" | "self_reported"; evidenceUrls: string[] };
 type CreatorScale = { postsMeasured: number; medianViews: number | null; bestViews: number | null; tier: "unknown" | "early" | "growing" | "established" };
 type AffiliateProgram = { brand: string; programName: string; programUrl: string; applicationUrl: string; applicationProcess: string; sourceUrl: string; sourceTitle?: string; whyRelevant: string; eligibilityNote?: string; reachFit?: string; applicationDraft?: string; applicationDraftPreview?: string; applicationDraftLocked: boolean };
 type AffiliateResearch = { status: "available" | "no_evidence" | "no_programs" | "quota_limited" | "not_connected" | "unavailable"; niche?: string; reach?: CreatorScale; programs: AffiliateProgram[]; note?: string };
 type AccountSignals = { postsSampled: number; visualInspections: number; themes: { label: string; posts: number }[] };
-type AccountContext = { status: "available" | "captions_only" | "not_connected" | "quota_limited" | "unavailable"; accountType: "business" | "creator" | "unknown"; captionInference: string; externalFacts: { text: string; sourceUrl: string }[]; postsMeasured: number; postsSampled: number; note: string };
+type AccountContext = { status: "available" | "captions_only" | "not_connected" | "quota_limited" | "unavailable"; accountType: "business" | "creator" | "unknown"; accountNiche: string; captionInference: string; externalFacts: { text: string; sourceUrl: string }[]; postsMeasured: number; postsSampled: number; note: string };
 type CampaignLead = { id: string; business: string; area: string; brief: string; offer: string; ratePence: number; budgetLeftPence: number };
 const maxBytes = 150 * 1024 * 1024;
+const leadEmptyCopy: Record<string, [string, string]> = {
+  location_unknown: ["Where should we look?", "The account’s public posts and linked sources do not establish a local area. Add a city below; affiliate research can continue without one."],
+  niche_unknown: ["A recurring account topic is unclear", "The accessible posts do not establish a reliable niche yet. We need a clear topic before recommending businesses."],
+  unavailable: ["Business research did not finish", "Your account results are saved. Try the business search again; video and affiliate results are separate."],
+  not_connected: ["Business research is unavailable", "The research service is not connected. Your account results are still available."],
+  quota_limited: ["Today’s research limit has been reached", "Existing results are still available. Fresh searches will be available tomorrow."],
+};
 
 async function readJson<T>(response: Response): Promise<T> {
   const body = await response.text();
@@ -86,6 +93,9 @@ export default function CreatePage() {
   const [leadDrafts, setLeadDrafts] = useState<Record<string, string>>({});
   const [openedDrafts, setOpenedDrafts] = useState<string[]>([]);
   const leadsRequested = useRef("");
+  const leadsRun = useRef(0);
+  const affiliateRun = useRef(0);
+  const researchSnapshot = useRef("");
   const unlockedRefreshRequested = useRef("");
   const activeRequest = useRef("");
   const [source, setSource] = useState<File | null>(null);
@@ -124,27 +134,30 @@ export default function CreatePage() {
   async function requestLeads(name: string, force = false) {
     if (!force && leadsRequested.current === name) return;
     leadsRequested.current = name;
+    const run = ++leadsRun.current;
+    setLeadsError("");
     setLeadStatus("researching");
     try {
       const response = await fetch("/api/agent/prepared-video/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: name, ...(locationOverride.current ? { area: locationOverride.current } : {}) }) });
       const result = await readJson<{ leads?: Lead[]; accountSignals?: AccountSignals; accountContext?: AccountContext; location?: LeadLocation | null; creatorScale?: CreatorScale | null; status?: string; error?: string }>(response);
       if (!response.ok) throw new Error(result.error || "Could not find local businesses.");
-      if (activeRequest.current === `tiktok:${name}`) { setLeads(result.leads || []); setAccountSignals(result.accountSignals || null); setAccountContext(result.accountContext || null); setLeadLocation(result.location || null); setCreatorScale(result.creatorScale || null); setLeadStatus(result.status || "available"); }
-    } catch (cause) { if (activeRequest.current === `tiktok:${name}`) { setLeadsError(cause instanceof Error ? cause.message : "Could not find local businesses."); setLeadStatus("failed"); leadsRequested.current = ""; } }
+      if (activeRequest.current === `tiktok:${name}` && run === leadsRun.current) { setLeads(result.leads || []); setAccountSignals(result.accountSignals || null); setAccountContext(result.accountContext || null); setLeadLocation(result.location || null); setCreatorScale(result.creatorScale || null); setLeadStatus(result.status || "available"); }
+    } catch (cause) { if (activeRequest.current === `tiktok:${name}` && run === leadsRun.current) { setLeadsError(cause instanceof Error ? cause.message : "Could not find local businesses."); setLeadStatus("failed"); leadsRequested.current = ""; } }
   }
 
   async function requestAffiliate(name: string, force = false) {
     if (!force && affiliateRequested.current === name) return;
     affiliateRequested.current = name;
+    const run = ++affiliateRun.current;
     setAffiliateBusy(true); setAffiliateError("");
     try {
       const response = await fetch("/api/agent/affiliate-programs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: name }) });
       const result = await readJson<AffiliateResearch & { error?: string }>(response);
       if (!response.ok) throw new Error(result.error || "Could not check affiliate programs.");
-      if (activeRequest.current === `tiktok:${name}`) setAffiliate(result);
+      if (activeRequest.current === `tiktok:${name}` && run === affiliateRun.current) setAffiliate(result);
     } catch (cause) {
-      if (activeRequest.current === `tiktok:${name}`) { setAffiliateError(cause instanceof Error ? cause.message : "Could not check affiliate programs."); affiliateRequested.current = ""; }
-    } finally { if (activeRequest.current === `tiktok:${name}`) setAffiliateBusy(false); }
+      if (activeRequest.current === `tiktok:${name}` && run === affiliateRun.current) { setAffiliateError(cause instanceof Error ? cause.message : "Could not check affiliate programs."); affiliateRequested.current = ""; }
+    } finally { if (activeRequest.current === `tiktok:${name}` && run === affiliateRun.current) setAffiliateBusy(false); }
   }
 
   async function requestAccountContext(name: string) {
@@ -192,11 +205,12 @@ export default function CreatePage() {
         sessionStorage.setItem("abg_outreach_selection", JSON.stringify(websites));
         sessionStorage.setItem("abg_outreach_handle", activeHandle);
         sessionStorage.setItem("abg_outreach_platform", platform);
+        sessionStorage.setItem("abg_outreach_area", locationOverride.current);
         return;
       }
       let availableLeads = leads || [];
       if (websites.some((website) => !availableLeads.find((lead) => lead.website === website)?.emailDraft)) {
-        const response = await fetch("/api/agent/prepared-video/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: activeHandle }) });
+        const response = await fetch("/api/agent/prepared-video/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: activeHandle, ...(locationOverride.current ? { area: locationOverride.current } : {}) }) });
         const result = await readJson<{ leads?: Lead[]; error?: string }>(response);
         if (!response.ok) throw new Error(result.error || "Could not unlock the selected drafts.");
         availableLeads = result.leads || [];
@@ -218,6 +232,7 @@ export default function CreatePage() {
       sessionStorage.setItem("abg_outreach_drafts", JSON.stringify(Object.fromEntries(websites.map((website) => [website, leadDrafts[website] ?? availableLeads.find((lead) => lead.website === website)?.emailDraft ?? ""]))));
       sessionStorage.setItem("abg_outreach_handle", activeHandle);
       sessionStorage.setItem("abg_outreach_platform", platform);
+      sessionStorage.setItem("abg_outreach_area", locationOverride.current);
       await loadBilling();
     } catch (cause) { setOutreachError(cause instanceof Error ? cause.message : "Could not submit these pitches."); }
     finally { setOutreachBusy(false); }
@@ -226,6 +241,9 @@ export default function CreatePage() {
   async function startCheckout() {
     setCheckoutBusy(true); setOutreachError("");
     try {
+      sessionStorage.setItem("abg_outreach_handle", activeHandle);
+      sessionStorage.setItem("abg_outreach_platform", platform);
+      sessionStorage.setItem("abg_outreach_area", locationOverride.current);
       const response = await fetch("/api/billing/checkout", { method: "POST" });
       const result = await readJson<{ url?: string; error?: string }>(response);
       if (!response.ok || !result.url) throw new Error(result.error || "Could not open checkout.");
@@ -247,21 +265,23 @@ export default function CreatePage() {
     } catch (cause) { setOutreachError(cause instanceof Error ? cause.message : "Could not open subscription settings."); }
   }
 
-  async function begin(name: string, chosen: Platform) {
-    const clean = name.trim().replace(/^@/, "");
+  async function begin(name: string, chosen: Platform, restoredArea = "") {
+    const clean = name.trim().replace(/^@/, "").toLowerCase();
     if (!new RegExp(`^[A-Za-z0-9._]{2,${chosen === "tiktok" ? 24 : 30}}$`).test(clean)) { setError("Enter a valid account handle."); return; }
     if (sessionStorage.getItem("abg_outreach_handle") !== clean) {
-      sessionStorage.removeItem("abg_outreach_selection"); sessionStorage.removeItem("abg_outreach_drafts");
+      sessionStorage.removeItem("abg_outreach_selection"); sessionStorage.removeItem("abg_outreach_drafts"); sessionStorage.removeItem("abg_outreach_area");
     }
     activeRequest.current = `${chosen}:${clean}`;
-    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setAffiliate(null); setAffiliateBusy(false); setAffiliateError(""); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); setLeadLocation(null); setCreatorScale(null); setAreaInput(""); locationOverride.current = ""; setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = ""; unlockedRefreshRequested.current = ""; affiliateRequested.current = ""; contextRequested.current = "";
+    leadsRun.current++; affiliateRun.current++; researchSnapshot.current = "";
+    const area = restoredArea.trim().slice(0, 60);
+    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setAffiliate(null); setAffiliateBusy(false); setAffiliateError(""); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); setLeadLocation(null); setCreatorScale(null); setAreaInput(area); locationOverride.current = area; setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = ""; unlockedRefreshRequested.current = ""; affiliateRequested.current = ""; contextRequested.current = "";
     window.history.replaceState(null, "", `/create?platform=${chosen}&handle=${encodeURIComponent(clean)}`);
     if (chosen !== "tiktok") return;
     setScanBusy(true);
     try {
       const existing = await loadScan(clean, false);
       if (activeRequest.current !== `tiktok:${clean}`) return;
-      const recent = existing.scannedAt && Date.now() - existing.scannedAt < (existing.listingFinished || (existing.postCount || 0) >= 500 ? 6 * 60 * 60_000 : 15 * 60_000);
+      const recent = existing.scannedAt && Date.now() - existing.scannedAt < 6 * 60 * 60_000;
       const pending = existing.status === "queued" && existing.requestedAt && Date.now() - existing.requestedAt < 20 * 60_000;
       if (pending || (existing.status === "ready" && recent)) { setScan(existing); if (existing.status === "ready") setShowProgress(false); return; }
       const response = await fetch("/api/agent/public-tiktok", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: clean }) });
@@ -276,7 +296,8 @@ export default function CreatePage() {
     const params = new URLSearchParams(window.location.search);
     const chosen = (params.get("platform") || (params.has("billing") ? sessionStorage.getItem("abg_outreach_platform") : "")) === "instagram" ? "instagram" : "tiktok";
     const given = params.get("handle") || (params.has("billing") ? sessionStorage.getItem("abg_outreach_handle") || "" : "");
-    const timer = window.setTimeout(() => { setPlatform(chosen); if (given) void begin(given, chosen); }, 0);
+    const area = params.has("billing") && sessionStorage.getItem("abg_outreach_handle") === given ? sessionStorage.getItem("abg_outreach_area") || "" : "";
+    const timer = window.setTimeout(() => { setPlatform(chosen); if (given) void begin(given, chosen, area); }, 0);
     return () => window.clearTimeout(timer);
     // Read the incoming URL once; later changes come from the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -346,10 +367,18 @@ export default function CreatePage() {
   }, [activeHandle, prepared?.status]);
   useEffect(() => {
     if (platform !== "tiktok" || scan?.status !== "ready" || !activeHandle) return;
-    const timer = window.setTimeout(() => { void requestLeads(activeHandle); void requestAffiliate(activeHandle); }, 0);
+    const snapshot = `${activeHandle}:${scan.historyStatus === "pending" ? "initial" : scan.postCount}`;
+    if (researchSnapshot.current === snapshot) return;
+    const refresh = Boolean(researchSnapshot.current);
+    const timer = window.setTimeout(() => { researchSnapshot.current = snapshot; void requestLeads(activeHandle, refresh); void requestAffiliate(activeHandle, refresh); }, 0);
     return () => window.clearTimeout(timer);
-    // Business research starts from the measured public history, independently of video rendering.
-  }, [platform, scan?.status, activeHandle]);
+    // Show initial research quickly, then refresh once the deeper listing finishes.
+  }, [platform, scan?.status, scan?.historyStatus, scan?.postCount, activeHandle]);
+  useEffect(() => {
+    if (platform !== "tiktok" || scan?.status !== "ready" || scan.historyStatus !== "pending" || !activeHandle) return;
+    const timer = window.setInterval(() => { void loadScan(activeHandle).catch(() => {}); }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [platform, scan?.status, scan?.historyStatus, activeHandle]);
   useEffect(() => {
     if (!billing?.active || !activeHandle || platform !== "tiktok" || !leads?.some((lead) => lead.emailDraftLocked)) return;
     if (unlockedRefreshRequested.current === activeHandle) return;
@@ -492,7 +521,8 @@ export default function CreatePage() {
         {platform === "tiktok" && <section className={`${styles.panel} ${styles.dealPanel}`} aria-labelledby="leads-title">
           <div className={styles.sectionHead}><span>01 / OUTREACH</span><h2 id="leads-title">Businesses to approach</h2><p>{leadLocation ? `Research leads near ${leadLocation.area}, matched to the account’s topics and measured reach.` : "We first check this account’s topics, reach and location before searching for suitable businesses."} These businesses have not signed up, approved a deal or confirmed a budget. Review a contact and edit the email before you send it.</p></div>
           {creatorScale && <p className={styles.matchContext}>Match level: <strong>{creatorScale.tier === "unknown" ? "Not enough data" : creatorScale.tier === "early" ? "Early creator" : creatorScale.tier === "growing" ? "Growing creator" : "Established creator"}</strong> · based on {creatorScale.postsMeasured} measured public posts and a {creatorScale.medianViews?.toLocaleString("en-GB") ?? "currently unavailable"} view median. This guides fit, not a price or audience guarantee.</p>}
-          {leadLocation && <p className={styles.matchContext}>Area: <strong>{leadLocation.area}</strong> · {leadLocation.confidence === "sourced" ? "supported by a linked public source" : leadLocation.confidence === "self_reported" ? "entered by you" : "tentative, based on repeated account posts"}. {leadLocation.evidenceUrls?.[0]?.startsWith("https://") && <a href={leadLocation.evidenceUrls[0]} target="_blank" rel="noopener noreferrer">View source ↗</a>}</p>}
+          {accountContext?.accountNiche && <p className={styles.matchContext}>Account focus: <strong>{accountContext.accountNiche}</strong> · inferred from sampled public posts, not from a single viral video.</p>}
+          {leadLocation && <p className={styles.matchContext}>Area: <strong>{leadLocation.area}</strong> · {leadLocation.confidence === "sourced" ? "supported by a linked public source" : leadLocation.confidence === "self_reported" ? "entered by you" : `tentative; ${leadLocation.source.toLowerCase()}`}. {leadLocation.evidenceUrls?.[0]?.startsWith("https://") && <a href={leadLocation.evidenceUrls[0]} target="_blank" rel="noopener noreferrer">View source ↗</a>}</p>}
           {leads?.length ? <div className={styles.leads}>{leads.map((lead, index) => {
             const fullDraft = billing?.signedIn && (billing.active || !billing.configured) && lead.emailDraft ? lead.emailDraft : null;
             const draft = leadDrafts[lead.website] ?? fullDraft ?? "";
@@ -507,7 +537,7 @@ export default function CreatePage() {
                 </details>
               </div>
             </article>;
-          })}</div> : leads ? <div className={styles.leadEmpty} role="status"><strong>{leadStatus === "location_unknown" ? "We could not establish this account’s area" : leadStatus === "unavailable" ? "Business research is temporarily unavailable" : "No verified business contact yet"}</strong><p>{leadStatus === "location_unknown" ? "The public posts and linked sources did not establish where this account is based, so we cannot call any nearby business a local match. Verified affiliate programs may still appear below." : "We measured this account, but we do not have a business email and source we can stand behind for this match. We will not invent a contact or claim a business has an open budget."}</p><button className={styles.inline} type="button" onClick={() => { leadsRequested.current = ""; setLeads(null); void requestLeads(activeHandle); }}>Search again</button></div> : leadsError ? <div className={styles.leadEmpty} role="alert"><strong>Business search did not finish</strong><p>{leadsError}</p><button className={styles.inline} type="button" onClick={() => void requestLeads(activeHandle)}>Try business search again</button></div> : <div className={styles.leadEmpty} role="status"><strong>{scan?.status === "ready" ? "Researching account fit and contacts" : "Waiting for account scan"}</strong><p>{scan?.status === "ready" ? "Checking account context, relevant businesses and their published contact details. Matches will appear here with an email preview." : "Business research starts when the public account scan is ready."}</p></div>}
+          })}</div> : leads ? <div className={styles.leadEmpty} role="status"><strong>{leadEmptyCopy[leadStatus]?.[0] || "No suitable business contact yet"}</strong><p>{leadEmptyCopy[leadStatus]?.[1] || "The search did not return a sourced match for this account. You can search again or explore the affiliate programs below."}</p>{leadStatus !== "quota_limited" && <button className={styles.inline} type="button" onClick={() => { leadsRequested.current = ""; setLeads(null); void requestLeads(activeHandle); }}>Search again</button>}</div> : leadsError ? <div className={styles.leadEmpty} role="alert"><strong>Business search did not finish</strong><p>{leadsError}</p><button className={styles.inline} type="button" onClick={() => void requestLeads(activeHandle)}>Try business search again</button></div> : <div className={styles.leadEmpty} role="status"><strong>{scan?.status === "ready" ? "Researching account fit and contacts" : "Waiting for account scan"}</strong><p>{scan?.status === "ready" ? "Checking account context, relevant businesses and their published contact details. Matches will appear here with an email preview." : "Business research starts when the public account scan is ready."}</p></div>}
           {leadStatus === "location_unknown" && <form className={styles.areaFallback} onSubmit={(event) => { event.preventDefault(); const area = areaInput.trim(); if (area.length < 2) return; locationOverride.current = area; leadsRequested.current = ""; setLeads(null); void requestLeads(activeHandle); }}><label htmlFor="creator-area">Where should we look for nearby businesses?</label><div><input id="creator-area" value={areaInput} onChange={(event) => setAreaInput(event.target.value)} placeholder="City or town" minLength={2} maxLength={60} required /><button type="submit">Search this area</button></div><small>Optional. This area is supplied by you; we could not establish it from the public account.</small></form>}
           {leads?.some((lead) => lead.contactEmail) && <div className={styles.submitPanel}><div><strong>{selectedLeads.length} of 3 selected</strong><p>Choose contacts, then sign in. A subscription unlocks complete drafts; you review and send each email yourself.</p></div><button type="button" disabled={!selectedLeads.length || outreachBusy} onClick={() => void submitOutreach()}>{outreachBusy ? "Checking access…" : `Continue with ${selectedLeads.length || "selected"} ${selectedLeads.length === 1 ? "contact" : "contacts"}`}</button></div>}
           {outreachError && <p className={styles.saveError} role="alert">{outreachError}</p>}
@@ -544,6 +574,7 @@ export default function CreatePage() {
             {scan?.status === "unavailable" && <p role="alert">The public profile could not be read this time. <button className={styles.inline} type="button" onClick={() => void begin(activeHandle, platform)}>Try again</button>.</p>}
             {prepared?.status === "failed" && <p role="alert">{prepared.error || "We could not prepare a video from this profile."} <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Try again</button> in a minute, or use footage you own below.</p>}
             {prepared?.status === "scan_pending" && <p role="status">We are waiting for the public scan. <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Check again</button></p>}
+            {prepared?.status === "queued" && prepared.queueMessage && <p role="status">{prepared.queueMessage}</p>}
             {prepared?.status === "ready" && prepared.previewUrl && <div className={styles.videoResult}>
               <video className={styles.preview} src={prepared.previewUrl} controls playsInline preload="metadata" aria-label="Your prepared vertical video" />
               <div className={styles.resultCopy}><p className={styles.resultLabel}>{prepared.mediaSource === "recycled" ? "FOOTAGE REMIX · VERTICAL MP4" : "TEXT-LED CUT · VERTICAL MP4"}</p><h3>{prepared.script?.hook || "Your next post"}</h3><p className={styles.evidence}>{prepared.mediaSource === "recycled" ? "Edited from accessible public media on the entered account. Check that you have the rights to reuse it before posting." : prepared.mediaSource === "text-only-fallback" ? prepared.analysis?.sourceVideos?.length ? "We inspected a source post, but its footage could not be retrieved for this edit. This version uses original text graphics." : "No source footage had been inspected for this cut. This version uses original text graphics from public post data." : "Review the video, source and rights details before posting."}</p>

@@ -38,6 +38,17 @@ test("accepts repeated explicit location statements from different scanned posts
   assert.deepEqual(result?.location, { name: "Leeds", basis: "repeated_post_captions", sourceUrls: [first, second] });
 });
 
+test("a cited visit cannot become an official home base", () => {
+  assert.equal(parseAccountContextResearch(answer(
+    { name: "Leeds", basis: "official_source", sourceUrls: [official] },
+    [{ text: "This creator attended an event in Leeds.", sourceUrl: official }], [official],
+  ))?.location, null);
+  assert.equal(parseAccountContextResearch(answer(
+    { name: "Leeds", basis: "official_source", sourceUrls: [official] },
+    [{ text: "A Leeds-based creator making food videos.", sourceUrl: official }], [official],
+  ))?.location?.name, "Leeds");
+});
+
 test("uses a cited recurring operating area tentatively without claiming a home base", () => {
   const result = parseAccountContextResearch(answer(
     { name: "Manchester", basis: "cited_activity_area", sourceUrls: [official] },
@@ -59,4 +70,13 @@ test("keeps a web citation from a paused research turn when final JSON arrives l
       location: { name: "Bristol", basis: "official_source", sourceUrls: [official] } }) },
   ] });
   assert.equal(result?.location?.name, "Bristol");
+});
+
+test("keeps the recurring account niche separate from a single post theme", () => {
+  const result = parseAccountContextResearch({ content: [{ type: "text", text: JSON.stringify({
+    accountType: "business", accountNiche: "student startup events and founder stories",
+    captionInference: "Tentative: recurring hackathon and founder posts; one outfit clip is an outlier.",
+    externalFacts: [], location: null,
+  }) }] });
+  assert.equal(result?.accountNiche, "student startup events and founder stories");
 });

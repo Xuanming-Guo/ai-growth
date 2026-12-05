@@ -43,3 +43,19 @@ test("an event creator programme without an affiliate or referral offer is exclu
   ] });
   assert.deepEqual(result?.programs, []);
 });
+
+test("affiliate research keeps earlier citations and parses final JSON after search narration", () => {
+  const url = "https://examplebrand.com/pages/affiliate-program";
+  const program = { brand: "Example Brand", programName: "Affiliate Program", programUrl: url, sourceUrl: url,
+    applicationProcess: "Apply using the published form.", whyRelevant: "Recurring training posts.",
+    eligibilityNote: "Follower threshold is not stated.", reachFit: "Tentative fit for an early account.",
+    applicationDraft: "Subject: Application\nHello" };
+  const result = parseAffiliateResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url, title: "Example Brand Affiliate Program" }] },
+    { type: "text", text: "I will check the brand's official application process." },
+    { type: "text", text: `\u0060\u0060\u0060json\n${JSON.stringify({ niche: "training", programs: [program] })}\n\u0060\u0060\u0060` },
+  ] });
+  assert.equal(result?.niche, "training");
+  assert.equal(result?.programs.length, 1);
+  assert.equal(result?.programs[0].sourceUrl, url);
+});

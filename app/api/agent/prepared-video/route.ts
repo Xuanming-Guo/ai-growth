@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { finishAi, reserveAi, structuredAi } from "@/lib/ai";
 import { tiktokAccount } from "@/lib/monitor";
+import { dispatchPreparedVideo } from "@/lib/github-actions-dispatch";
+import { preparedVideoTimeout } from "@/lib/prepared-video";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
 import { median } from "@/lib/trend-score";
 
@@ -29,6 +31,7 @@ function publicJob(job: Job | null) {
   return { id: job.id, handle: job.handle, status: job.status, script: job.scriptJson ? JSON.parse(job.scriptJson) : null,
     analysis,
     mediaSource: job.mediaSource, sourceVideoUrl: sourceVideoUrls[0] || null, sourceVideoUrls,
+    queueMessage: job.status === "queued" ? "Waiting for the video runner. Scheduled runs can be delayed; your research remains available." : null,
     downloadUrl: job.status === "ready" ? `/api/agent/prepared-video/${job.id}/file?download=1` : null,
     previewUrl: job.status === "ready" ? `/api/agent/prepared-video/${job.id}/file` : null,
     error: job.status === "failed" ? (job.error || "Video preparation failed. Please try again.") : null };
@@ -41,11 +44,11 @@ export async function GET(request: Request) {
     const visitor = session(request);
     const job = await database().prepare("SELECT id, handle, status, script_json AS scriptJson, analysis_json AS analysisJson, media_source AS mediaSource, source_video_ids_json AS sourceVideoIdsJson, error, created_at AS createdAt, updated_at AS updatedAt FROM prepared_videos WHERE session_id = ? AND handle = ? ORDER BY created_at DESC LIMIT 1")
       .bind(visitor.id, handle).first<Job>();
-    if (job && ((job.status === "planning" && Date.now() - job.updatedAt > 2 * 60_000) ||
-      (job.status === "rendering" && Date.now() - job.updatedAt > 30 * 60_000))) {
-      const marked = await database().prepare("UPDATE prepared_videos SET status = 'failed', error = 'Video preparation timed out. Please try again.', updated_at = ? WHERE id = ? AND session_id = ? AND status = ?")
-        .bind(Date.now(), job.id, visitor.id, job.status).run();
-      if (marked.meta.changes) { job.status = "failed"; job.error = "Video preparation timed out. Please try again."; }
+    const timeout = job && preparedVideoTimeout(job.status, job.updatedAt, Date.now());
+    if (job && timeout) {
+      const marked = await database().prepare("UPDATE prepared_videos SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND session_id = ? AND status = ? AND updated_at = ?")
+        .bind(timeout, Date.now(), job.id, visitor.id, job.status, job.updatedAt).run();
+      if (marked.meta.changes) { job.status = "failed"; job.error = timeout; }
     }
     if (job?.status === "failed") {
       const earlier = await database().prepare("SELECT id, handle, status, script_json AS scriptJson, analysis_json AS analysisJson, media_source AS mediaSource, source_video_ids_json AS sourceVideoIdsJson, error, created_at AS createdAt, updated_at AS updatedAt FROM prepared_videos WHERE session_id = ? AND handle = ? AND status = 'ready' AND created_at < ? ORDER BY created_at DESC LIMIT 1")
@@ -79,10 +82,11 @@ export async function POST(request: Request) {
       ? await db.prepare("SELECT id, handle, status, script_json AS scriptJson, analysis_json AS analysisJson, media_source AS mediaSource, source_video_ids_json AS sourceVideoIdsJson, error, created_at AS createdAt, updated_at AS updatedAt FROM prepared_videos WHERE session_id = ? AND handle = ? AND scan_requested_at = ?")
         .bind(visitor.id, handle, scan.requestedAt + 1).first<Job>() : null;
     const existing = priorUpgrade || original;
-    if (existing && existing.status === "planning" && now - existing.updatedAt > 2 * 60_000) {
-      const marked = await db.prepare("UPDATE prepared_videos SET status = 'failed', error = 'Video preparation timed out. Please try again.', updated_at = ? WHERE id = ? AND session_id = ? AND status = 'planning'")
-        .bind(now - 60_001, existing.id, visitor.id).run();
-      if (marked.meta.changes) { existing.status = "failed"; existing.updatedAt = now - 60_001; }
+    const timeout = existing && preparedVideoTimeout(existing.status, existing.updatedAt, now);
+    if (existing && timeout) {
+      const marked = await db.prepare("UPDATE prepared_videos SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND session_id = ? AND status = ? AND updated_at = ?")
+        .bind(timeout, now - 60_001, existing.id, visitor.id, existing.status, existing.updatedAt).run();
+      if (marked.meta.changes) { existing.status = "failed"; existing.updatedAt = now - 60_001; existing.error = timeout; }
     }
     if (priorUpgrade?.status === "failed" && original) return apiJson({ ...publicJob(original), remixError: "Footage remix failed. Your earlier text video is still available." }, 200, visitor.cookie);
     if (priorUpgrade?.status === "ready") return apiJson(publicJob(priorUpgrade), 200, visitor.cookie);
@@ -161,7 +165,8 @@ export async function POST(request: Request) {
       await db.prepare("UPDATE prepared_videos SET status = 'queued', script_json = ?, updated_at = ? WHERE id = ? AND status = 'planning'")
         .bind(JSON.stringify(script), Date.now(), id).run();
       await finishAi(reservation, true).catch(() => {});
-      return apiJson({ id, handle, status: "queued", script, analysis, mediaSource: null, sourceVideoUrl: null, sourceVideoUrls: [], downloadUrl: null, previewUrl: null, error: null }, 202, visitor.cookie);
+      await dispatchPreparedVideo(env.GITHUB_ACTIONS_TOKEN);
+      return apiJson({ id, handle, status: "queued", script, analysis, mediaSource: null, sourceVideoUrl: null, sourceVideoUrls: [], downloadUrl: null, previewUrl: null, queueMessage: "Waiting for the video runner. Scheduled runs can be delayed; your research remains available.", error: null }, 202, visitor.cookie);
     } catch (cause) {
       console.warn("Prepared video script failed:", cause instanceof Error ? cause.message : "unknown error");
       await finishAi(reservation, false).catch(() => {});

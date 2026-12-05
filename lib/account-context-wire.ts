@@ -4,6 +4,7 @@ export type AccountResearchMessage = { content?: Block[] };
 
 export type AccountContextResult = {
   accountType: "business" | "creator" | "unknown";
+  accountNiche: string;
   captionInference: string;
   externalFacts: Array<{ text: string; sourceUrl: string; sourceTitle: string }>;
   location: { name: string; basis: "official_source" | "cited_activity_area" | "repeated_post_captions"; sourceUrls: string[] } | null;
@@ -41,9 +42,10 @@ export function parseAccountContextResearch(message: AccountResearchMessage, pos
     catch { /* An earlier tool turn may contain explanatory text, not the final JSON. */ }
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const data = raw as { accountType?: unknown; captionInference?: unknown; externalFacts?: unknown; location?: unknown };
+  const data = raw as { accountType?: unknown; accountNiche?: unknown; captionInference?: unknown; externalFacts?: unknown; location?: unknown };
   const accountType = ["business", "creator", "unknown"].includes(String(data.accountType))
     ? data.accountType as AccountContextResult["accountType"] : "unknown";
+  const accountNiche = typeof data.accountNiche === "string" ? data.accountNiche.replace(/\s+/g, " ").trim().slice(0, 120) : "";
   const captionInference = typeof data.captionInference === "string" ? data.captionInference.replace(/\s+/g, " ").trim().slice(0, 400) : "";
   const externalFacts: AccountContextResult["externalFacts"] = [];
   if (Array.isArray(data.externalFacts)) for (const item of data.externalFacts.slice(0, 6)) {
@@ -64,7 +66,11 @@ export function parseAccountContextResearch(message: AccountResearchMessage, pos
     // account, or by two different scanned captions that actually name it.
     if (name.length >= 2 && name.length <= 80 && /^[\p{L}\p{M} .'-]+$/u.test(name)) {
       if (candidate.basis === "official_source") {
-        const cited = urls.map((url) => publicSource(url)).find((url) => url && externalFacts.some((fact) => fact.sourceUrl === url && fact.text.toLocaleLowerCase().includes(name.toLocaleLowerCase())));
+        const place = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const cited = urls.map((url) => publicSource(url)).find((url) => url && externalFacts.some((fact) => fact.sourceUrl === url
+          && (new RegExp(`(?:based|located|headquartered|headquarters|offices?|address|operates?)\\b.{0,80}\\b${place}(?=$|[^\\p{L}])`, "iu").test(fact.text)
+            || new RegExp(`\\b${place}[- ]based\\b`, "iu").test(fact.text))
+          && !/\b(?:visited|travelled|traveled|attended|trip to)\b/i.test(fact.text)));
         if (cited) location = { name, basis: "official_source", sourceUrls: [cited] };
       } else if (candidate.basis === "cited_activity_area") {
         // A linked organisation may name the area it regularly serves without
@@ -89,5 +95,5 @@ export function parseAccountContextResearch(message: AccountResearchMessage, pos
       }
     }
   }
-  return { accountType, captionInference, externalFacts, location };
+  return { accountType, accountNiche, captionInference, externalFacts, location };
 }

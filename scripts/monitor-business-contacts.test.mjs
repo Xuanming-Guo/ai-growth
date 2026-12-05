@@ -82,3 +82,26 @@ test("rejects an oversized HTML response", async () => {
     assert.equal(await findOfficialBusinessEmail("https://shop.co.uk/"), null);
   });
 });
+
+test("does not fetch after the shared contact deadline expires", async () => {
+  let calls = 0;
+  await withFetch(async () => { calls++; return html("hello@shop.co.uk"); }, async () => {
+    assert.equal(await findOfficialBusinessEmail("https://shop.co.uk/", { deadlineMs: Date.now() - 1 }), null);
+  });
+  assert.equal(calls, 0);
+});
+
+test("a contact redirect cannot restart the shared deadline", async () => {
+  const originalNow = Date.now;
+  let now = originalNow();
+  let calls = 0;
+  Date.now = () => now;
+  try {
+    await withFetch(async () => {
+      calls++;
+      now += 100;
+      return new Response(null, { status: 301, headers: { location: "https://www.shop.co.uk/" } });
+    }, async () => assert.equal(await findOfficialBusinessEmail("https://shop.co.uk/", { deadlineMs: now + 50 }), null));
+  } finally { Date.now = originalNow; }
+  assert.equal(calls, 1);
+});

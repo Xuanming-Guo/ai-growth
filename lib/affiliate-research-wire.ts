@@ -66,10 +66,13 @@ export function parseAffiliateResearch(message: AffiliateResearchMessage): Affil
       if (url) citations.set(url.href, clean(item.title, 120) || url.hostname);
     }
   }
-  const answer = (message.content || []).filter((block) => block.type === "text" && typeof block.text === "string")
-    .map((block) => block.text).join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const texts = (message.content || []).filter((block) => block.type === "text" && typeof block.text === "string")
+    .map((block) => block.text!);
   let parsed: unknown;
-  try { parsed = JSON.parse(answer); } catch { return null; }
+  for (const answer of [...texts].reverse().concat(texts.join(""))) {
+    try { parsed = JSON.parse(answer.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); break; }
+    catch { /* A paused search may include narration before its final JSON answer. */ }
+  }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !Array.isArray((parsed as { programs?: unknown }).programs)) return null;
   const niche = clean((parsed as { niche?: unknown }).niche, 120);
   const programs: AffiliateProgram[] = [];
