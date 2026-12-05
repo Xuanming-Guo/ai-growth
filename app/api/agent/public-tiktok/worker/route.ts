@@ -24,7 +24,10 @@ export async function POST(request: Request) {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return apiJson({ error: "Invalid batch." }, 400); }
   const parsed = resultSchema.safeParse(body);
-  if (!parsed.success) return apiJson({ error: "Invalid batch." }, 400);
+  if (!parsed.success) {
+    console.warn("Public TikTok scan batch rejected:", parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.code}`).join(", "));
+    return apiJson({ error: "Invalid batch." }, 400);
+  }
   const handle = tiktokAccount(parsed.data.handle);
   if (!handle || (parsed.data.unavailable && parsed.data.videos.length)) return apiJson({ error: "Invalid batch." }, 400);
   try {

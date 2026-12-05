@@ -51,4 +51,4 @@ UK government qualitative research interviewed 34 creators and describes limited
 
 ## Hackathon proof
 
-Report distinct people who requested a scan, scans with public results, creators who exported a video, published links, repeat result readings, business applications, letters of intent and verified payments **separately**. Do not count queued scans as users who received an output, or estimate revenue from a rate card. Interview creators who already have camera-roll files and local businesses who currently commission content; ask each for a concrete next action or paid pilot.
+Report distinct public handles requested for scanning, scans with public results, creators who exported a video, published links, repeat result readings, business applications, letters of intent and verified payments **separately**. Do not count queued scans as users who received an output, or estimate revenue from a rate card. Interview creators who already have camera-roll files and local businesses who currently commission content; ask each for a concrete next action or paid pilot.

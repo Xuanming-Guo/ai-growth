@@ -83,7 +83,8 @@ def normalize_video(item):
         caption = ""
     return {
         "videoId": video_id,
-        "caption": caption[:300],
+        # The receiving Zod validator counts UTF-16 units, not Python code points.
+        "caption": caption.encode("utf-16-le")[:600].decode("utf-16-le", errors="ignore"),
         "views": views,
         "postedAt": timestamp_ms(item),
     }
