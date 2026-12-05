@@ -71,6 +71,7 @@ export default function Landing() {
     </header>
 
     <section className={styles.hero} data-hero>
+      <p className={styles.eyebrow}>ABG · Automated brand growth</p>
       <h1>Your growth team.<br /><em>On autopilot.</em></h1>
       <p className={styles.lede}>A growth agent for creators. Paste your @ and ABG goes out, reads your Instagram, TikTok and YouTube, finds what already works, hands you posts you&apos;ve already made, and finds who pays creators like you.</p>
       {form("handle-top")}

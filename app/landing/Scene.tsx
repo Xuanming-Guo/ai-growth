@@ -17,19 +17,35 @@ function span(p: number, from: number, to: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** Text and shapes drawn on a 2D canvas, used as a texture: no font downloads, crisp on any GPU. */
-function useLabel(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, w = 512, h = 256) {
+type Photos = Array<HTMLImageElement | null>;
+
+/** Text, shapes and photos drawn on a 2D canvas, used as a texture. Repaints as each photo arrives. */
+function useLabel(draw: (ctx: CanvasRenderingContext2D, w: number, h: number, photos: Photos) => void, w = 512, h = 256, srcs: string[] = []) {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext("2d")!;
-    draw(ctx, w, h);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
+    const photos: Photos = srcs.map(() => null);
+    const paint = () => { ctx.clearRect(0, 0, w, h); draw(ctx, w, h, photos); texture.needsUpdate = true; };
+    paint();
+    srcs.forEach((src, i) => { const img = new Image(); img.decoding = "async"; img.onload = () => { photos[i] = img; paint(); }; img.src = src; });
     return texture;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
+
+/** Draw a photo to fill a box, cropping the overflow (like CSS object-fit: cover). */
+function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const scale = Math.max(w / img.width, h / img.height);
+  const sw = w / scale, sh = h / scale;
+  ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+}
+
+// Free-licence Unsplash photos, stored in /public/landing so the page never depends on another site.
+const photo = (index: number) => `/landing/p${index}.jpg`;
+const sourceOf = (index: number): PlatformKey => (["instagram", "tiktok", "youtube"] as const)[index % 3];
 
 const font = (weight: number, size: number) => `${weight} ${size}px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`;
 
@@ -43,17 +59,23 @@ function PostCard({ index }: { index: number }) {
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const views = posts[index];
   const isBreakout = index === BREAKOUT;
-  const texture = useLabel((ctx, w, h) => {
-    const hue = (index * 37) % 360;
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, `hsl(${hue} 45% 22%)`); g.addColorStop(1, `hsl(${(hue + 60) % 360} 50% 10%)`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "rgba(255,255,255,0.08)";
-    for (let i = 0; i < 5; i++) ctx.fillRect(28, 60 + i * 70, w - 56 - i * 30, 26);
-    ctx.fillStyle = isBreakout ? HOT : "rgba(255,255,255,0.92)";
-    ctx.font = font(800, 92); ctx.fillText(fmt(views), 28, h - 90);
-    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = font(600, 38); ctx.fillText("views", 30, h - 40);
-  }, 320, 560);
+  const texture = useLabel((ctx, w, h, [img]) => {
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(4, 4, w - 8, h - 8, 26); ctx.clip();
+    if (img) cover(ctx, img, 0, 0, w, h); else { ctx.fillStyle = "#1c1520"; ctx.fillRect(0, 0, w, h); }
+    const shade = ctx.createLinearGradient(0, h * 0.45, 0, h);
+    shade.addColorStop(0, "rgba(7,6,10,0)"); shade.addColorStop(1, "rgba(7,6,10,0.92)");
+    ctx.fillStyle = shade; ctx.fillRect(0, 0, w, h);
+    // Which platform the post came from, top left.
+    const source = sourceOf(index);
+    ctx.fillStyle = "rgba(7,6,10,0.55)"; ctx.beginPath(); ctx.arc(46, 46, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(30, 30); ctx.scale(32 / 24, 32 / 24); ctx.fillStyle = platformIcons[source].color; ctx.fill(new Path2D(platformIcons[source].path)); ctx.restore();
+    ctx.fillStyle = isBreakout ? HOT : "#fff";
+    ctx.font = font(800, 84); ctx.fillText(fmt(views), 26, h - 74);
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = font(600, 32); ctx.fillText(isBreakout ? "views · 13.3×" : "views", 28, h - 32);
+    ctx.restore();
+    if (isBreakout) { ctx.strokeStyle = HOT; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(4, 4, w - 8, h - 8, 26); ctx.stroke(); }
+  }, 320, 560, [photo(index)]);
 
   // Fan positions around the phone.
   const angle = (index / posts.length) * Math.PI * 2;
@@ -90,18 +112,29 @@ function PostCard({ index }: { index: number }) {
 
 function Phone() {
   const ref = useRef<THREE.Group>(null);
-  const screen = useLabel((ctx, w, h) => {
+  const screen = useLabel((ctx, w, h, photos) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#1a1020"); g.addColorStop(1, "#0b0710");
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = font(800, 54); ctx.fillText("@you", 48, 140);
-    ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.font = font(600, 30); ctx.fillText("Scanning Instagram + TikTok", 48, 196);
-    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(48, 236, w - 96, 14);
-    ctx.fillStyle = HOT; ctx.fillRect(48, 236, (w - 96) * 0.72, 14);
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(255,255,255,${0.05 + (i % 2) * 0.04})`; ctx.fillRect(48 + (i % 3) * ((w - 96) / 3), 300 + Math.floor(i / 3) * 250, (w - 96) / 3 - 14, 230); }
-    ctx.fillStyle = HOT; ctx.font = font(900, 120); ctx.fillText("13.3×", 48, h - 150);
-    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = font(600, 32); ctx.fillText("best post vs your usual", 52, h - 96);
-  }, 512, 1040);
+    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = font(800, 54); ctx.fillText("@you", 48, 130);
+    ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.font = font(600, 28); ctx.fillText("Reading Instagram, TikTok, YouTube", 48, 180);
+    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(48, 214, w - 96, 12);
+    ctx.fillStyle = HOT; ctx.fillRect(48, 214, (w - 96) * 0.72, 12);
+    // The creator's grid: six real photos, the breakout outlined.
+    const tile = (w - 96 - 16) / 3, tileH = tile * 1.32;
+    for (let i = 0; i < 6; i++) {
+      const x = 48 + (i % 3) * (tile + 8), y = 260 + Math.floor(i / 3) * (tileH + 8);
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, tile, tileH, 12); ctx.clip();
+      const img = photos[i];
+      if (img) cover(ctx, img, x, y, tile, tileH); else { ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x, y, tile, tileH); }
+      ctx.fillStyle = "rgba(7,6,10,0.55)"; ctx.fillRect(x, y + tileH - 40, tile, 40);
+      ctx.fillStyle = i === BREAKOUT ? HOT : "#fff"; ctx.font = font(800, 24); ctx.fillText(fmt(posts[i]), x + 10, y + tileH - 12);
+      ctx.restore();
+      if (i === BREAKOUT) { ctx.strokeStyle = HOT; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(x, y, tile, tileH, 12); ctx.stroke(); }
+    }
+    ctx.fillStyle = HOT; ctx.font = font(900, 120); ctx.fillText("13.3×", 48, h - 140);
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = font(600, 32); ctx.fillText("best post vs your usual", 52, h - 86);
+  }, 512, 1040, [0, 1, 2, 3, 4, 5].map(photo));
 
   useFrame((state, delta) => {
     const g = ref.current;
