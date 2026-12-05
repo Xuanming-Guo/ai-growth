@@ -1,4 +1,4 @@
-// The scheduled scanner uses GitHub Actions OIDC. No shared API key is needed.
+// The scanner uses GitHub Actions OIDC. No shared API key is needed for worker access.
 const issuer = "https://token.actions.githubusercontent.com";
 const audience = "sendwise-tiktok-monitor";
 const repository = "Xuanming-Guo/ai-growth";
@@ -37,7 +37,7 @@ export async function authorizedMonitorRun(request: Request): Promise<boolean> {
   const now = Math.floor(Date.now() / 1000);
   if (claims.iss !== issuer || claims.aud !== audience || claims.repository !== repository ||
     claims.workflow_ref !== workflowRef || claims.ref !== "refs/heads/main" ||
-    !["schedule", "workflow_dispatch"].includes(String(claims.event_name)) ||
+    !["schedule", "workflow_dispatch", "push"].includes(String(claims.event_name)) ||
     claims.runner_environment !== "github-hosted" ||
     typeof claims.exp !== "number" || claims.exp <= now || claims.exp > now + 900 ||
     typeof claims.iat !== "number" || claims.iat > now + 60 || claims.iat < now - 900 ||

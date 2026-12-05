@@ -246,6 +246,13 @@
       "when": 1796476000000,
       "tag": "0034_prepared_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1796480000000,
+      "tag": "0035_human_feed_scout",
+      "breakpoints": true
     }
   ]
 }

@@ -328,6 +328,32 @@ export const preparedVideos = sqliteTable("prepared_videos", {
   updatedAt: integer("updated_at").notNull(),
 }, (table) => [uniqueIndex("prepared_videos_session_scan_idx").on(table.sessionId, table.handle, table.scanRequestedAt), index("prepared_videos_queue_idx").on(table.status, table.updatedAt)]);
 
+// Ordered, consented observations from a participant's own native feed.
+// They are self-reported, never platform telemetry or a representative sample.
+export const scoutSessions = sqliteTable("scout_sessions", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  platform: text("platform").notNull(),
+  surface: text("surface").notNull(),
+  interest: text("interest").notNull().default(""),
+  source: text("source").notNull().default("participant_reported"),
+  consentVersion: text("consent_version").notNull(),
+  startedAt: integer("started_at").notNull(),
+  completedAt: integer("completed_at").notNull(),
+}, (table) => [index("scout_sessions_owner_idx").on(table.sessionId, table.completedAt)]);
+
+export const scoutImpressions = sqliteTable("scout_impressions", {
+  id: text("id").primaryKey(),
+  scoutSessionId: text("scout_session_id").notNull().references(() => scoutSessions.id, { onDelete: "cascade" }),
+  ordinal: integer("ordinal").notNull(),
+  note: text("note").notNull(),
+  publicUrl: text("public_url"),
+  dwellBucket: text("dwell_bucket").notNull(),
+  skipped: integer("skipped").notNull(),
+  observedAt: integer("observed_at").notNull(),
+  source: text("source").notNull().default("participant_reported"),
+}, (table) => [uniqueIndex("scout_impressions_order_unique").on(table.scoutSessionId, table.ordinal), index("scout_impressions_session_idx").on(table.scoutSessionId, table.ordinal)]);
+
 // A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
 export const proofCards = sqliteTable("proof_cards", {
   id: text("id").primaryKey(),

@@ -193,12 +193,12 @@ export default function CreatePage() {
       <div className={styles.heroCopy}>
         <p className={styles.eyebrow}>CREATE YOUR NEXT POST</p>
         <h1>Make more of<br /><em>what works.</em></h1>
-        <p className={styles.intro}>Enter your public TikTok handle. We use the accessible posts to prepare a vertical video and caption, with the evidence behind the idea.</p>
+        <p className={styles.intro}>{platform === "tiktok" ? "Enter a public TikTok handle. We use the accessible posts to prepare a vertical video and caption, with the evidence behind the idea." : "Enter your Instagram handle to continue with your own footage. Automatic Instagram scans are not connected yet."}</p>
       </div>
       <form className={styles.handleForm} onSubmit={submit}>
         <fieldset><legend>Choose a platform</legend><div className={styles.platforms}>{(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => { activeRequest.current = ""; setPlatform(item); setActiveHandle(""); setScan(null); setPrepared(null); setLeads(null); preparedRequested.current = ""; leadsRequested.current = ""; }}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}</div></fieldset>
-        <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy || prepareBusy ? "Starting…" : "Make my video"}</button></div>
-        <p className={styles.rights}>Only enter an account whose posts you own or have permission to reuse. Public TikTok media may be unavailable.</p>
+        <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy || prepareBusy ? "Starting…" : platform === "tiktok" ? "Make my video" : "Continue"}</button></div>
+        {platform === "tiktok" && <p className={styles.rights}>Some public TikTok posts or footage may not be retrievable.</p>}
       </form>
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
@@ -247,7 +247,7 @@ export default function CreatePage() {
           <div className={styles.caption}><label htmlFor="post-caption">Caption for your next post</label><textarea id="post-caption" value={caption} onChange={(event) => setCaption(event.target.value.slice(0, 500))} placeholder="Write a caption, or ask for a fresh draft based on your topic." rows={4} maxLength={500} /><button type="button" onClick={() => void copyCaption(caption, "manual-caption")} disabled={!caption.trim()}>{copiedTarget === "manual-caption" ? "Copied" : "Copy caption"}</button></div>
           {exported && <p role="status" className={styles.evidence}>Your {exported.type === "video/mp4" ? "MP4" : "WebM"} cut is ready in the editor above. Preview it, download it, then publish from your social app. Some platforms require MP4; export format depends on your phone browser.</p>}
         </details>
-        <section className={styles.next}><span>AFTER YOU POST</span><h2>Make your results useful to brands</h2><p>Save the link and actual views. Build a proof card, find a local business campaign, or draft outreach that you approve before sending.</p><div><a href={proofHref}>Make a proof card</a><a href="/local">Find local businesses</a><a href="/monitor">Track your niche</a><a href="/leaderboard">See the leaderboard</a></div></section>
+        <section className={styles.next}><span>AFTER YOU POST</span><h2>Make your results useful to brands</h2><p>Save the link and actual views. Build a proof card, find a local business campaign, or draft outreach that you approve before sending.</p><div><a href={proofHref}>Make a proof card</a><a href="/local">Find local businesses</a><a href="/monitor">Track your niche</a><a href="/leaderboard">See the leaderboard</a><a href="/scout">Help study real feeds</a></div></section>
       </>}
     </main>
   </div>;

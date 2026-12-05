@@ -77,7 +77,7 @@ export default function Landing() {
       <p className={styles.lede}>Enter your TikTok handle. Get a ready-to-post video and caption, with the evidence behind the edit underneath.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-top")}
-      <p className={styles.sources}>TikTok public scans can take a few minutes. Enter only an account whose posts you own or have rights to reuse. Instagram automatic media access is not connected yet.</p>
+      <p className={styles.sources}>TikTok public scans can take a few minutes. Some public posts or footage may be unavailable. Instagram automatic media access is not connected yet.</p>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
     </section>
 
@@ -97,6 +97,6 @@ export default function Landing() {
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
     </section>
 
-    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
+    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
   </div>;
 }

@@ -18,5 +18,6 @@ declare namespace Cloudflare {
     APIFY_TIKTOK_ACTOR?: string;
     APIFY_IG_HASHTAG_ACTOR?: string;
     APIFY_MOCK?: string;
+    GITHUB_ACTIONS_TOKEN?: string;
   }
 }

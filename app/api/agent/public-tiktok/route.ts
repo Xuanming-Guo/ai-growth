@@ -1,4 +1,6 @@
+import { env } from "cloudflare:workers";
 import { statsFor, type Post } from "@/lib/agent";
+import { dispatchPublicTikTokScan } from "@/lib/github-actions-dispatch";
 import { tiktokAccount } from "@/lib/monitor";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
 
@@ -24,7 +26,7 @@ export async function GET(request: Request) {
       inspectionUnavailable: posts.filter((post) => post.analysisStatus === "unavailable" || (post.analysisStatus !== "done" && post.analysisAttempts >= 2)).length,
       usualViews: stats?.usualViews ?? null, best: best ? { ...best, score: stats!.best!.score } : null,
       visualExamples: posts.filter((post) => post.analysisStatus === "done").sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 4),
-      source: "accessible public TikTok listing via scheduled scan; counts can change" });
+      source: "accessible public TikTok listing via GitHub scanner; counts can change" });
   } catch { return apiJson({ error: "Public scan unavailable." }, 503); }
 }
 
@@ -53,6 +55,9 @@ export async function POST(request: Request) {
     if ((usage?.attempts || 0) > 40) return apiJson({ error: "Today's public scan slots are full. Try again tomorrow." }, 429, visitor.cookie);
     await db.prepare("INSERT INTO public_tiktok_scans (handle, requested_at, status) VALUES (?, ?, 'queued') ON CONFLICT(handle) DO UPDATE SET requested_at = excluded.requested_at, status = 'queued', next_batch_index = 0, listing_finished = 0")
       .bind(handle, now).run();
+    // Dispatch only after the queue row is committed. GitHub schedule remains
+    // the fallback if no server-side token is configured or dispatch fails.
+    await dispatchPublicTikTokScan(env.GITHUB_ACTIONS_TOKEN);
     return apiJson({ status: "queued", handle }, 202, visitor.cookie);
   } catch { return apiJson({ error: "Could not queue the public scan." }, 503); }
 }

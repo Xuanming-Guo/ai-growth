@@ -1,10 +1,12 @@
 name: TikTok profile monitor
 
 on:
+  push:
+    branches: [main]
   schedule:
-    # GitHub may delay or skip scheduled jobs. Newly saved watchlists get
-    # their first check on this cadence; later checks are at most hourly.
-    - cron: "3-58/5 * * * *"
+    # GitHub may delay or skip scheduled jobs. Queued public profile scans
+    # are checked on this cadence even without a dispatch token.
+    - cron: "3/5 * * * *"
   workflow_dispatch:
 
 permissions:
