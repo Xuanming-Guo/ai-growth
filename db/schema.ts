@@ -311,6 +311,23 @@ export const publicTiktokPosts = sqliteTable("public_tiktok_posts", {
   analysisAttempts: integer("analysis_attempts").notNull().default(0),
 }, (table) => [primaryKey({ columns: [table.handle, table.videoId] }), index("public_tiktok_posts_views_idx").on(table.handle, table.views), index("public_tiktok_posts_analysis_idx").on(table.analysisStatus, table.views)]);
 
+export const preparedVideos = sqliteTable("prepared_videos", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  handle: text("handle").notNull(),
+  scanRequestedAt: integer("scan_requested_at").notNull(),
+  status: text("status").notNull().default("planning"),
+  scriptJson: text("script_json"),
+  analysisJson: text("analysis_json"),
+  videoKey: text("video_key"),
+  mediaSource: text("media_source"),
+  sourceVideoIdsJson: text("source_video_ids_json"),
+  attempts: integer("attempts").notNull().default(0),
+  error: text("error"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (table) => [uniqueIndex("prepared_videos_session_scan_idx").on(table.sessionId, table.handle, table.scanRequestedAt), index("prepared_videos_queue_idx").on(table.status, table.updatedAt)]);
+
 // A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
 export const proofCards = sqliteTable("proof_cards", {
   id: text("id").primaryKey(),

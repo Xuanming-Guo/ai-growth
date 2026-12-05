@@ -35,13 +35,22 @@ export async function POST(request: Request) {
     const db = database();
     const scan = await db.prepare("SELECT status FROM public_tiktok_scans WHERE handle = ?").bind(handle).first<{ status: string }>();
     if (scan?.status !== "ready") return apiJson({ pendingScan: true, error: "Your TikTok scan is still running. Return to your account scan and try the proof card when it is ready." }, 409);
-    const rows = await db.prepare("SELECT p.video_id AS videoId, p.caption, p.views FROM public_tiktok_posts p JOIN public_tiktok_scans s ON s.handle = p.handle WHERE p.handle = ? AND p.observed_at = s.requested_at AND s.status = 'ready' ORDER BY p.posted_at DESC LIMIT 500")
-      .bind(handle).all<{ videoId: string; caption: string; views: number | null }>();
-    const posts = (rows.results || []).filter((row): row is { videoId: string; caption: string; views: number } => Number.isSafeInteger(row.views) && row.views !== null && row.views >= 0);
+    const rows = await db.prepare("SELECT p.video_id AS videoId, p.caption, p.views, p.analysis_status AS analysisStatus, p.analysis_json AS analysisJson FROM public_tiktok_posts p JOIN public_tiktok_scans s ON s.handle = p.handle WHERE p.handle = ? AND p.observed_at = s.requested_at AND s.status = 'ready' ORDER BY p.posted_at DESC LIMIT 500")
+      .bind(handle).all<{ videoId: string; caption: string; views: number | null; analysisStatus: string; analysisJson: string | null }>();
+    const posts = (rows.results || []).filter((row): row is typeof row & { views: number } => Number.isSafeInteger(row.views) && row.views !== null && row.views >= 0);
     const proof = buildProof(posts.map((post) => post.views));
     if (!proof) return apiJson({ needViews: true, error: "The public scan did not return enough readable view counts. Enter three recent counts to make a clearly labelled card." }, 200);
     const best = posts.reduce((top, post) => post.views > top.views ? post : top);
-    return apiJson(await saveProof({ ...proof, handle, source: "tiktok_public", bestUrl: `https://www.tiktok.com/@${handle}/video/${best.videoId}`, bestHook: captionHook(best.caption), engagementPerThousand: null }, account?.id || null), 201);
+    let bestHook = captionHook(best.caption);
+    if (best.analysisStatus === "done" && best.analysisJson) {
+      try {
+        const analysis: unknown = JSON.parse(best.analysisJson);
+        const text = typeof analysis === "object" && analysis && "visibleText" in analysis && typeof analysis.visibleText === "string"
+          ? analysis.visibleText.replace(/\s+/g, " ").trim() : "";
+        if (text.length >= 3 && !/^(none|no text|not visible)$/i.test(text)) bestHook = text.slice(0, 120);
+      } catch { /* Keep the caption when an older analysis is unreadable. */ }
+    }
+    return apiJson(await saveProof({ ...proof, handle, source: "tiktok_public", bestUrl: `https://www.tiktok.com/@${handle}/video/${best.videoId}`, bestHook, engagementPerThousand: null }, account?.id || null), 201);
   }
 
   if (!env.APIFY_TOKEN?.trim()) return apiJson({ needViews: true, error: "Type the views from your last few posts and we'll do the rest." }, 200);
