@@ -122,7 +122,7 @@ async function exportClip(file: File, start: number, end: number, title: string)
   }
 }
 
-export default function VideoEditor({ source, suggestedTitle, onExport, platform = "instagram" }: { source: File; suggestedTitle?: string; onExport: (file: File) => void; platform?: "instagram" | "tiktok" }) {
+export default function VideoEditor({ source, suggestedTitle, onExport, platform = "instagram" }: { source: File; suggestedTitle?: string; onExport: (file: File) => void; platform?: "instagram" | "tiktok" | "youtube" }) {
   const [duration, setDuration] = useState(0);
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
