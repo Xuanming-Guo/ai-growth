@@ -96,6 +96,76 @@ function contactPage(html: string, homepage: URL): URL | null {
   return null;
 }
 
+export type BusinessSiteContext = { text: string; emails: string[]; pages: string[] };
+
+function visibleText(html: string): string {
+  return htmlEntities(html.replace(/<!--[^]*?-->/g, " ")
+    .replace(/<(?:script|style|template|svg|noscript|nav|footer)\b[^>]*>[^]*?<\/(?:script|style|template|svg|noscript|nav|footer)\s*>/gi, " ")
+    .replace(/<[^>]+>/g, " "))
+    .replace(/&nbsp;/gi, " ").replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, "\"").replace(/\s+/g, " ").trim();
+}
+
+function allPublishedEmails(html: string): string[] {
+  const found = new Set<string>();
+  for (const match of htmlEntities(html).matchAll(/(?:mailto:)?([a-z0-9.!#$%&'*+/=_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,})/gi)) {
+    const email = validPublishedEmail(match[1]);
+    // Skip image filenames and template placeholders such as email@example.com.
+    if (email && !/\.(?:png|jpe?g|gif|webp|svg)$/.test(email) && !/@(?:example|domain|yourdomain|email|test|sentry|wixpress|sentry-next)\./.test(email) && !/^(?:email|name|your(?:name|email)?|user)@/.test(email)) found.add(email);
+    if (found.size >= 6) break;
+  }
+  return [...found];
+}
+
+/** A page that says what the business sells: about, menu, services, classes or shop. */
+function aboutPage(html: string, homepage: URL): URL | null {
+  const markup = html.replace(/<!--[^]*?-->/g, " ").replace(/<(?:script|style|template|svg|noscript)\b[^>]*>[^]*?<\/(?:script|style|template|svg|noscript)\s*>/gi, " ");
+  for (const match of markup.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([^]*?)<\/a\s*>/gi)) {
+    const href = htmlEntities(match[1] || match[2] || match[3] || "");
+    const label = match[4].replace(/<[^>]*>/g, " ");
+    if (!/(?:about|our[-\s]?story|who[-\s]?we[-\s]?are|menu|services|classes|treatments|shop|collections?)/i.test(`${href} ${label}`)) continue;
+    try {
+      const page = safeBusinessUrl(new URL(href, homepage).href, homepage.hostname.toLowerCase());
+      if (page && page.href !== homepage.href) return page;
+    } catch { /* Invalid link. */ }
+  }
+  return null;
+}
+
+/** What the business says about itself on its own site: homepage plus one about/menu/services page. */
+export async function readBusinessSite(website: string): Promise<BusinessSiteContext | null> {
+  const homepage = safeBusinessUrl(website);
+  if (!homepage) return null;
+  const apex = homepage.hostname.toLowerCase().replace(/^www\./, "");
+  const allowedHosts = new Set([apex, `www.${apex}`]);
+  let page: URL | null = homepage;
+  let redirects = 0;
+  const texts: string[] = [], pages: string[] = [], emails = new Set<string>();
+  for (let requests = 0; requests < 3 && page && pages.length < 2; requests++) {
+    try {
+      const response: Response = await fetch(page.href, {
+        method: "GET", redirect: "manual", signal: AbortSignal.timeout(5_000),
+        headers: { accept: "text/html", "user-agent": "ABG public business context lookup (https://abg.brawnyflour32.chatgpt.site)" },
+      });
+      if ([301, 302, 307, 308].includes(response.status)) {
+        if (redirects++ > 0) break;
+        const location = response.headers.get("location");
+        const target: URL | null = location ? safeBusinessUrl(new URL(location, page).href) : null;
+        if (!target || !allowedHosts.has(target.hostname.toLowerCase()) || target.href === page.href) break;
+        page = target;
+        continue;
+      }
+      if (response.status !== 200) break;
+      const html = await readSmallHtml(response);
+      if (html === null) break;
+      pages.push(page.href);
+      texts.push(visibleText(html).slice(0, 2_500));
+      for (const email of allPublishedEmails(html)) emails.add(email);
+      page = pages.length === 1 ? aboutPage(html, page) : null;
+    } catch { break; }
+  }
+  return pages.length ? { text: texts.join("\n---\n").slice(0, 5_000), emails: [...emails].slice(0, 6), pages } : null;
+}
+
 /** Look only at the official site's first page and one linked contact page. */
 export async function findOfficialBusinessEmail(website: string): Promise<OfficialBusinessContact | null> {
   const homepage = safeBusinessUrl(website);

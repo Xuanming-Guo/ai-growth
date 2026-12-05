@@ -1,4 +1,5 @@
 import { tiktokAccount } from "@/lib/monitor";
+import { rankAndPitch } from "@/lib/business-brain";
 import { cachedLocalBusinesses, discoverLocalBusinesses } from "@/lib/monitor-business";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
 
@@ -90,6 +91,17 @@ export async function POST(request: Request) {
     const proof = median !== null && bestPost?.views !== null
       ? `A public snapshot of ${measured.length} accessible posts shows a median of ${median.toLocaleString("en-GB")} views and a best post of ${bestPost.views.toLocaleString("en-GB")} views. Counts can change.` : "I can share my recent post results.";
     const hook = typeof parsed?.hook === "string" ? parsed.hook.replace(/[\r\n]+/g, " ").trim().slice(0, 160) : "";
+    // Opus reads each business's own site and the creator's posts, ranks the fit and writes the pitch.
+    // ponytail: falls back to the plain template if Opus is unavailable or finds nothing worth pitching.
+    const brain = research.leads.length ? await rankAndPitch({ handle, niche, accountContext: account.context, proofLine: proof }, research.leads).catch((cause) => {
+      console.warn("Business brain unavailable:", cause instanceof Error ? cause.message : "unknown error");
+      return null;
+    }) : null;
+    if (brain?.length) return apiJson({ status: research.status, area, niche, accountSignals: account.signals, matchedBy: "opus",
+      leads: brain.map((lead) => ({ ...lead, emailDraft: `Subject: ${lead.subject}
+
+${lead.emailBody}` })),
+      note: "Ranked by Claude Opus from each business's own website and this account's public posts. Contact emails are copied from the business's site and not confirmed by them. No business has agreed to sponsor anyone. You review and send any message yourself." }, 200, visitor.cookie);
     const leads = research.leads.map((lead) => ({ ...lead,
       emailDraft: `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for Manchester businesses relevant to ${niche}.${hook ? `\n\nA content angle I could adapt for your business: ${hook}` : ""}\n\nWould you be open to discussing one paid TikTok post? We can agree the brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `\n\nA public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}\n\nThanks,\n[Your name]`,
     }));

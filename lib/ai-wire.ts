@@ -1,6 +1,6 @@
 export type AiContent = { type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "low" };
 
-export type AiEffort = "low" | "medium";
+export type AiEffort = "low" | "medium" | "high";
 
 /** Reserve extra reasoning for recommendations that shape a creator's next action. */
 export function effortForAction(action: string): AiEffort {
