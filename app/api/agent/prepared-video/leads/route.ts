@@ -59,7 +59,7 @@ export async function POST(request: Request) {
     return apiJson({ error: "Enter a city or local area of up to 60 characters." }, 400);
 
   const visitor = session(request);
-  const deadlineMs = Date.now() + 85_000;
+  const deadlineMs = Date.now() + 105_000;
   let area = "";
   try {
     const db = database();

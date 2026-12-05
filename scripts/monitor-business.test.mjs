@@ -74,6 +74,51 @@ test("keeps a citation from an earlier web-search turn and parses the final JSON
   assert.deepEqual(result.map((lead) => lead.name), ["Startup Venue"]);
 });
 
+test("keeps successful citations when another search returns an API error object", () => {
+  const sourceUrl = "https://startupvenue.example/events";
+  const lead = { name: "Startup Venue", website: "https://startupvenue.example/",
+    reason: "Hosts founder events in Bristol", sourceUrl };
+  // Anthropic returns HTTP 200 for these tool-level errors; content is an
+  // object on failure and an array on success. Both can occur in one turn.
+  const result = parseLocalBusinessResearch({ content: [
+    { type: "web_search_tool_result", tool_use_id: "srvtoolu_success", content: [{ type: "web_search_result", url: sourceUrl }] },
+    { type: "web_search_tool_result", tool_use_id: "srvtoolu_error", content: { type: "web_search_tool_result_error", error_code: "max_uses_exceeded" } },
+    { type: "text", text: JSON.stringify({ leads: [lead] }) },
+  ] });
+  assert.deepEqual(result, [{ ...lead, businessScope: "unknown" }]);
+});
+
+test("a search error or empty search result alone cannot supply citation evidence", () => {
+  const lead = { name: "Startup Venue", website: "https://startupvenue.example/",
+    reason: "Hosts founder events in Bristol", sourceUrl: "https://startupvenue.example/events" };
+  for (const content of [[], { type: "web_search_tool_result_error", error_code: "unavailable" }]) {
+    assert.deepEqual(parseLocalBusinessResearch({ content: [
+      { type: "web_search_tool_result", content },
+      { type: "text", text: JSON.stringify({ leads: [lead] }) },
+    ] }), []);
+  }
+});
+
+test("malformed outer content is rejected without throwing", () => {
+  for (const body of [undefined, null, {}, { content: null }, { content: "not blocks" },
+    { content: {} }, { content: [null, 3, "invalid block"] }]) {
+    assert.deepEqual(parseLocalBusinessResearch(body), []);
+  }
+});
+
+test("parses a final JSON answer split across text blocks after earlier narration", () => {
+  const sourceUrl = "https://startupvenue.example/events";
+  const lead = { name: "Startup Venue", website: "https://startupvenue.example/",
+    reason: "Hosts founder events in Bristol", sourceUrl };
+  const result = parseLocalBusinessResearch({ content: [
+    { type: "text", text: "I am checking the official pages first." },
+    { type: "web_search_tool_result", content: [{ type: "web_search_result", url: sourceUrl }] },
+    { type: "text", text: "```json\n{\"leads\":[" },
+    { type: "text", text: `${JSON.stringify(lead)}]}\n\u0060\u0060\u0060` },
+  ] });
+  assert.deepEqual(result, [{ ...lead, businessScope: "unknown" }]);
+});
+
 test("maps cited local fashion shops without treating a listing as sponsorship interest", () => {
   const elements = [
     { type: "node", id: 357169391, tags: { name: "Rivet and Hide", shop: "clothes", website: "https://www.rivetandhide.com/" } },

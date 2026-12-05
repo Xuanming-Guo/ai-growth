@@ -1,5 +1,7 @@
+import { researchJsonObject } from "./research-json.ts";
+
 type Citation = { type?: string; url?: string; title?: string };
-type Block = { type?: string; text?: string; citations?: Citation[]; content?: Array<{ url?: string; title?: string }> };
+type Block = { type?: string; text?: string; citations?: Citation[]; content?: Array<{ url?: string; title?: string }> | { type?: string; error_code?: string } };
 export type AffiliateResearchMessage = { content?: Block[] };
 
 export type CreatorReach = {
@@ -61,19 +63,16 @@ export function parseAffiliateResearch(message: AffiliateResearchMessage): Affil
       const url = officialUrl(citation.url);
       if (url) citations.set(url.href, clean(citation.title, 120) || url.hostname);
     }
-    if (block.type === "web_search_tool_result") for (const item of block.content || []) {
+    if (block.type === "web_search_tool_result" && Array.isArray(block.content)) for (const item of block.content) {
       const url = officialUrl(item.url);
       if (url) citations.set(url.href, clean(item.title, 120) || url.hostname);
     }
   }
   const texts = (message.content || []).filter((block) => block.type === "text" && typeof block.text === "string")
     .map((block) => block.text!);
-  let parsed: unknown;
-  for (const answer of [...texts].reverse().concat(texts.join(""))) {
-    try { parsed = JSON.parse(answer.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); break; }
-    catch { /* A paused search may include narration before its final JSON answer. */ }
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !Array.isArray((parsed as { programs?: unknown }).programs)) return null;
+  const parsed = researchJsonObject(texts, (value): value is Record<string, unknown> & { programs: unknown[] } => Boolean(value
+    && typeof value === "object" && !Array.isArray(value) && "programs" in value && Array.isArray(value.programs)));
+  if (!parsed) return null;
   const niche = clean((parsed as { niche?: unknown }).niche, 120);
   const programs: AffiliateProgram[] = [];
   const seen = new Set<string>();

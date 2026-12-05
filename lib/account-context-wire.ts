@@ -1,5 +1,7 @@
+import { researchJsonObject } from "./research-json.ts";
+
 type Citation = { type?: string; url?: string; title?: string };
-type Block = { type?: string; text?: string; citations?: Citation[]; content?: Array<{ url?: string; title?: string }> };
+type Block = { type?: string; text?: string; citations?: Citation[]; content?: Array<{ url?: string; title?: string }> | { type?: string; error_code?: string } };
 export type AccountResearchMessage = { content?: Block[] };
 
 export type AccountContextResult = {
@@ -29,19 +31,16 @@ export function parseAccountContextResearch(message: AccountResearchMessage, pos
       const url = publicSource(citation.url);
       if (url) sources.set(url, (citation.title || new URL(url).hostname).slice(0, 120));
     }
-    if (block.type === "web_search_tool_result") for (const result of block.content || []) {
+    if (block.type === "web_search_tool_result" && Array.isArray(block.content)) for (const result of block.content) {
       const url = publicSource(result.url);
       if (url) sources.set(url, (result.title || new URL(url).hostname).slice(0, 120));
     }
   }
   const texts = (message.content || []).filter((block) => block.type === "text" && typeof block.text === "string")
     .map((block) => block.text!);
-  let raw: unknown = null;
-  for (const answer of [...texts].reverse().concat(texts.join(""))) {
-    try { raw = JSON.parse(answer.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); break; }
-    catch { /* An earlier tool turn may contain explanatory text, not the final JSON. */ }
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const raw = researchJsonObject(texts, (value): value is Record<string, unknown> => Boolean(value && typeof value === "object"
+    && !Array.isArray(value) && "accountType" in value && ("accountNiche" in value || "captionInference" in value)));
+  if (!raw) return null;
   const data = raw as { accountType?: unknown; accountNiche?: unknown; captionInference?: unknown; externalFacts?: unknown; location?: unknown };
   const accountType = ["business", "creator", "unknown"].includes(String(data.accountType))
     ? data.accountType as AccountContextResult["accountType"] : "unknown";
