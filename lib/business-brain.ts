@@ -25,7 +25,7 @@ const aiSchema = { type: "object", properties: { businesses: { type: "array", it
   contactEmail: { type: "string", description: "One email copied exactly from that business's emails list, or empty string if none fits." },
   contactReason: { type: "string", description: "Why this inbox (for example partnerships or marketing over a general enquiries inbox)." },
   subject: { type: "string", description: "Email subject, under 70 characters, specific to this business." },
-  emailBody: { type: "string", description: "The email from the creator, first person, under 130 words." },
+  emailBody: { type: "string", description: "The email from the creator, first person, under 90 words, following the four-part pattern." },
 }, required: ["website", "fit", "whatTheySell", "whyThisCreator", "videoAngle", "contactEmail", "contactReason", "subject", "emailBody"], additionalProperties: false } } },
 required: ["businesses"], additionalProperties: false };
 
@@ -34,8 +34,13 @@ const instructions = "You match a content creator with local businesses that cou
   + "Judge fit from what the business actually sells and who its customers are, against what the creator's audience watches and which of their posts did best. "
   + "Score low when the link is weak; a gym and a food creator is weak unless the site shows a real overlap. "
   + "Pick contactEmail only from that business's emails list, preferring partnerships, marketing, press or the owner over bookings or careers; leave it empty if none suit. "
-  + "Write the email as the creator: plain everyday words, specific to something on the business's own site, one concrete video idea, and the proof line given exactly as written. "
-  + "Offer to be paid per 1,000 real views and say a price can be agreed. Never invent numbers, past collaborations, follower counts or business facts. "
+  + "Write the email as the creator, in this pattern, under 90 words: "
+  + "(1) who they are and where, then proof tied to this business's category: name one real post from the account evidence by its on-screen line or caption, with its views against the creator's usual views; "
+  + "(2) one idea: the same format that already worked, with this business's product or place on camera and their code in the caption; "
+  + "(3) the offer: paid per 1,000 real views so the business only pays for what the post actually does, price to agree; "
+  + "(4) one easy yes: offer to send a rough cut first. "
+  + "Subject: under 60 characters, the business's product next to the creator's proven format (for example 'Your compression tops x my fit checks'). "
+  + "Plain everyday words, specific to something on the business's own site. Never invent numbers, past collaborations, follower counts, products or business facts. "
   + "No dashes used as punctuation, no hype, no exclamation marks. Return every business you were given.";
 
 async function cacheKey(handle: string, websites: string[]): Promise<string> {
