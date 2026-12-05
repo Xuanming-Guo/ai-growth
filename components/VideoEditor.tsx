@@ -122,7 +122,7 @@ async function exportClip(file: File, start: number, end: number, title: string)
   }
 }
 
-export default function VideoEditor({ source, suggestedTitle, onExport }: { source: File; suggestedTitle?: string; onExport: (file: File) => void }) {
+export default function VideoEditor({ source, suggestedTitle, onExport, platform = "instagram" }: { source: File; suggestedTitle?: string; onExport: (file: File) => void; platform?: "instagram" | "tiktok" }) {
   const [duration, setDuration] = useState(0);
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
@@ -148,10 +148,9 @@ export default function VideoEditor({ source, suggestedTitle, onExport }: { sour
     return () => URL.revokeObjectURL(url);
   }, [source]);
   useEffect(() => {
-    if (!done) { setPreviewUrl(""); return; }
-    const url = URL.createObjectURL(done);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
+    const url = done ? URL.createObjectURL(done) : "";
+    const timer = window.setTimeout(() => setPreviewUrl(url), 0);
+    return () => { window.clearTimeout(timer); if (url) URL.revokeObjectURL(url); };
   }, [done]);
 
   function changeEdit(update: () => void) {
@@ -184,7 +183,7 @@ export default function VideoEditor({ source, suggestedTitle, onExport }: { sour
     <button type="button" className="secondary-button editor-export" onClick={() => render()} disabled={busy || !duration || end-start < .1 || end-start > 30}>{busy ? "Exporting in real time…" : "Export edited clip"}</button>
     {busy && <p className="editor-duration" role="status">Keep this page open. Export takes roughly as long as the selected clip.</p>}
     {error && <p className="error" role="alert">{error}</p>}
-    {done && <div className="editor-done"><p><strong>Edited clip ready.</strong> It is selected for your feedback test.</p>{done.type === "video/webm" && <p className="post-format-note">This browser exported WebM. Use it for feedback here; Instagram lists MP4/MOV for Reels. Your original clip is available below.</p>}{previewUrl && <video src={previewUrl} controls playsInline preload="metadata" aria-label="Edited video preview" />}<button type="button" className="secondary-button" onClick={() => download(done)}><Download size={16} /> Download edited clip</button></div>}
+    {done && <div className="editor-done"><p><strong>Edited clip ready.</strong> Preview and download it before posting.</p>{done.type === "video/webm" && platform === "instagram" && <p className="post-format-note">This browser exported WebM. Instagram lists MP4/MOV for Reels, so use a browser that exports MP4 or post your original file.</p>}{previewUrl && <video src={previewUrl} controls playsInline preload="metadata" aria-label="Edited video preview" />}<button type="button" className="secondary-button" onClick={() => download(done)}><Download size={16} /> Download edited clip</button></div>}
     <button type="button" className="editor-original" onClick={() => download(source)}><Download size={15} /> Download original instead</button>
   </section>;
 }

@@ -18,6 +18,5 @@ declare namespace Cloudflare {
     APIFY_TIKTOK_ACTOR?: string;
     APIFY_IG_HASHTAG_ACTOR?: string;
     APIFY_MOCK?: string;
-    WAITLIST_CLEANUP_TARGETS?: string;
   }
 }

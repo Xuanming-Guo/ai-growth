@@ -286,6 +286,24 @@ export const monitorTiktokDiscoveries = sqliteTable("monitor_tiktok_discoveries"
   index("monitor_tiktok_discoveries_account_seen_idx").on(table.accountId, table.firstSeenAt),
 ]);
 
+// Public metadata from bounded, on-demand TikTok profile scans. No media is downloaded.
+export const publicTiktokScans = sqliteTable("public_tiktok_scans", {
+  handle: text("handle").primaryKey(),
+  requestedAt: integer("requested_at").notNull(),
+  scannedAt: integer("scanned_at"),
+  status: text("status").notNull().default("queued"),
+  postCount: integer("post_count").notNull().default(0),
+}, (table) => [index("public_tiktok_scans_queue_idx").on(table.status, table.requestedAt)]);
+
+export const publicTiktokPosts = sqliteTable("public_tiktok_posts", {
+  handle: text("handle").notNull().references(() => publicTiktokScans.handle, { onDelete: "cascade" }),
+  videoId: text("video_id").notNull(),
+  caption: text("caption").notNull().default(""),
+  views: integer("views"),
+  postedAt: integer("posted_at"),
+  observedAt: integer("observed_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.handle, table.videoId] }), index("public_tiktok_posts_views_idx").on(table.handle, table.views)]);
+
 // A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
 export const proofCards = sqliteTable("proof_cards", {
   id: text("id").primaryKey(),
