@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
+import TikTokLog from "./TikTokLog";
 import styles from "./monitor.module.css";
 
 type Settings = {
@@ -138,6 +139,8 @@ export default function MonitorPage() {
         {loaded && data.settings?.enabled && <>
           <div className={styles.actionRow}><div><p className={styles.eyebrow}>02 · CURRENT SIGNALS</p><h2>What is happening now.</h2><p>Last checked {when(data.settings?.lastCheckedAt || null)}. Results depend on connected public sources and may be incomplete.</p></div><button className={styles.secondary} disabled={Boolean(busy)} onClick={() => void act("refresh", () => request("/api/monitor/refresh", "POST", {}), "Public signals checked. New results, if available, appear below.")}>{busy === "refresh" ? "Checking…" : "Check now ↗"}</button></div>
           <div className={styles.sourceStrip}><span><i data-on={data.sources.youtube} />YouTube {data.sources.youtube ? "available" : "unavailable"}</span><span><i data-on={data.sources.instagram} />Instagram {data.sources.instagram ? "available" : "unavailable"}</span><span><i data-on={data.sources.businessResearch} />Business research {data.sources.businessResearch ? "available" : "unavailable"}</span></div>
+
+          <TikTokLog />
 
           <section className={styles.section} aria-labelledby="signals-title"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>POSTS TO STUDY</p><h3 id="signals-title">Breakouts in your orbit<span className={styles.count}>{data.alerts.length}</span></h3></div><p>Views compared with each creator’s usual, where available.</p></div>
             {data.alerts.length ? <div className={styles.alertList}>{data.alerts.map((item) => <article className={styles.alertCard} key={`${item.platform}-${item.url}`}><div className={styles.alertMain}><p className={styles.meta}>{item.platform} · {item.creator}</p><h4><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title || "Open public post"} ↗</a></h4><p className={styles.meta}>Posted {when(item.postedAt)} · Seen {when(item.observedAt)}</p><p className={styles.sourceNote}>Source: {item.source}</p></div><div className={styles.scoreBlock}><strong>{Number.isFinite(item.score) && item.usualViews > 0 ? `${item.score.toFixed(1)}×` : "—"}</strong><span>vs usual</span><small>{number(item.views)} views{item.usualViews > 0 ? ` · usual ${number(item.usualViews)}` : ""}</small></div></article>)}</div> : <div className={styles.empty}><strong>No matching public breakouts yet.</strong><p>Check now after saving your watchlist. We only show measured posts when a source returns them.</p></div>}

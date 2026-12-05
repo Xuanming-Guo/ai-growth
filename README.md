@@ -95,6 +95,8 @@ The website does **not** scan while nobody is visiting it. It checks when an opt
 
 Apply `drizzle/0028_medical_purifiers.sql` to an existing local database before testing. Sites applies new tracked migrations during deployment. For the demo, count opted-in monitor settings, creators who checked, distinct public breakout URLs saved, drafts, and actual brand responses separately. Do not count a draft or self-reported sent status as a brand deal or payment.
 
+The monitoring page also has a free TikTok view log (`drizzle/0029_tiktok_view_log.sql`). A signed-in creator with monitoring enabled can save up to 25 canonical public TikTok video links and record dated view counts. The **Fetch live views** button asks TikWM for one video's current count; it is a third-party, unofficial service and the response is checked against the requested video ID. The lookup is capped at 10 readings per account and 200 site-wide per day, with an eight-second timeout. Manual entry works when TikWM is unavailable, and each reading records its source. This is on-demand tracking of supplied links, not automatic niche discovery or an unattended feed. TikTok Creative Center is linked for free manual discovery. `yt-dlp` and HTML scraping are not part of the hosted Worker.
+
 ## Trend scan
 
 Scored posts live in `trend_items` (migration `0021`). Each post's score is its views divided by its creator's median views, so a small account's breakout counts and a celebrity's normal post doesn't. `GET /api/trends?niche=` or `?topic=` returns the scan; the homepage shows the latest scanned niche and new plans feed matching rows into the briefs (`basedOn`, `shots`, `sound`).

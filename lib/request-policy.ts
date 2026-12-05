@@ -34,6 +34,7 @@ export function writeLimits(request: Request): Limit[] {
   if (request.method === "POST" && pathname === "/api/strategy/plans") limits.push({ scope: "strategy-create", max: 30, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/monitor/refresh") limits.push({ scope: "monitor-refresh", max: 12, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/monitor/outreach") limits.push({ scope: "monitor-outreach", max: 30, windowMs: hour });
+  if (request.method === "POST" && pathname === "/api/monitor/tiktok") limits.push({ scope: "monitor-tiktok", max: 50, windowMs: hour });
   if (request.method === "POST" && /^\/api\/strategy\/plans\/[^/]+\/videos$/.test(pathname)) limits.push({ scope: "strategy-video", max: 12, windowMs: hour });
   return limits;
 }

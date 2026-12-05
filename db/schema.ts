@@ -249,6 +249,24 @@ export const monitorOutreach = sqliteTable("monitor_outreach", {
   updatedAt: integer("updated_at").notNull(),
 }, (table) => [index("monitor_outreach_account_time_idx").on(table.accountId, table.createdAt)]);
 
+export const monitorTiktokVideos = sqliteTable("monitor_tiktok_videos", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  creator: text("creator").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [uniqueIndex("monitor_tiktok_account_url_unique").on(table.accountId, table.url)]);
+
+export const monitorTiktokReadings = sqliteTable("monitor_tiktok_readings", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  videoId: text("video_id").notNull().references(() => monitorTiktokVideos.id, { onDelete: "cascade" }),
+  views: integer("views").notNull(),
+  source: text("source").notNull().default("manual"),
+  recordedAt: integer("recorded_at").notNull(),
+}, (table) => [index("monitor_tiktok_readings_video_time_idx").on(table.videoId, table.recordedAt)]);
+
 // A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
 export const proofCards = sqliteTable("proof_cards", {
   id: text("id").primaryKey(),
