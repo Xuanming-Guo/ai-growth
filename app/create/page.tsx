@@ -11,7 +11,7 @@ type VisualAnalysis = { opening: string; sequence: string; visibleText: string; 
 type PublicPost = { videoId: string; url: string; caption: string; views: number | null; postedAt: number | null; mediaKind?: string | null; analysis?: VisualAnalysis | null };
 type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; requestedAt?: number; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
 type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "inspecting" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; remixError?: string | null; message?: string };
-type Lead = { name: string; website: string; reason: string; sourceUrl: string; emailDraft: string };
+type Lead = { name: string; website: string; reason: string; sourceUrl: string; contactEmail?: string; contactSourceUrl?: string; emailDraft: string };
 const maxBytes = 150 * 1024 * 1024;
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -24,9 +24,10 @@ function opening(caption: string) {
   return caption.split("\n").map((line) => line.replace(/[#@][\w.]+/g, "").trim()).find((line) => line.length > 3)?.slice(0, 80) || "";
 }
 
-function safeLink(value: string) {
-  try { const url = new URL(value); return url.protocol === "https:" ? url.toString() : null; }
-  catch { return null; }
+function emailLink(email: string, draft: string) {
+  if (!/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(email)) return null;
+  const [subjectLine, ...body] = draft.split("\n");
+  return `mailto:${email}?subject=${encodeURIComponent(subjectLine.replace(/^Subject:\s*/i, ""))}&body=${encodeURIComponent(body.join("\n").trim())}`;
 }
 
 export default function CreatePage() {
@@ -44,6 +45,7 @@ export default function CreatePage() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [leadStatus, setLeadStatus] = useState("");
   const [leadsError, setLeadsError] = useState("");
+  const [leadDrafts, setLeadDrafts] = useState<Record<string, string>>({});
   const leadsRequested = useRef("");
   const activeRequest = useRef("");
   const [source, setSource] = useState<File | null>(null);
@@ -86,15 +88,15 @@ export default function CreatePage() {
       const response = await fetch("/api/agent/prepared-video/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: name }) });
       const result = await readJson<{ leads?: Lead[]; status?: string; error?: string }>(response);
       if (!response.ok) throw new Error(result.error || "Could not find local businesses.");
-      if (activeRequest.current === `tiktok:${name}`) { setLeads(result.leads || []); setLeadStatus(result.status || "available"); }
-    } catch (cause) { if (activeRequest.current === `tiktok:${name}`) setLeadsError(cause instanceof Error ? cause.message : "Could not find local businesses."); }
+      if (activeRequest.current === `tiktok:${name}`) { setLeads(result.leads || []); setLeadStatus(result.status || "available"); if (result.leads?.length) setShowProgress(false); }
+    } catch (cause) { if (activeRequest.current === `tiktok:${name}`) { setLeadsError(cause instanceof Error ? cause.message : "Could not find local businesses."); leadsRequested.current = ""; } }
   }
 
   async function begin(name: string, chosen: Platform) {
     const clean = name.trim().replace(/^@/, "");
     if (!new RegExp(`^[A-Za-z0-9._]{2,${chosen === "tiktok" ? 24 : 30}}$`).test(clean)) { setError("Enter a valid account handle."); return; }
     activeRequest.current = `${chosen}:${clean}`;
-    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setLeadsError(""); setLeadStatus(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = "";
+    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = "";
     window.history.replaceState(null, "", `/create?platform=${chosen}&handle=${encodeURIComponent(clean)}`);
     if (chosen !== "tiktok") return;
     setScanBusy(true);
@@ -159,11 +161,11 @@ export default function CreatePage() {
     // Recheck while the public scan and sampled-frame inspection progress.
   }, [activeHandle, prepared?.status]);
   useEffect(() => {
-    if (prepared?.status !== "ready" || !activeHandle) return;
+    if (platform !== "tiktok" || !prepared?.script?.topic || !activeHandle) return;
     const timer = window.setTimeout(() => { void requestLeads(activeHandle); }, 0);
     return () => window.clearTimeout(timer);
-    // Local leads are optional and should not block the video result.
-  }, [prepared?.status, activeHandle]);
+    // Research can start once the post plan exists; rendering may continue.
+  }, [platform, prepared?.script?.topic, activeHandle]);
   useEffect(() => {
     if (platform !== "tiktok" || !activeHandle || prepared?.status !== "ready" || prepared.mediaSource !== "text-only-fallback") return;
     const timer = window.setInterval(() => { void loadScan(activeHandle).catch(() => {}); }, 20_000);
@@ -260,19 +262,29 @@ export default function CreatePage() {
     <main className={styles.main}>
       <div className={styles.hero}>
       <div className={styles.heroCopy}>
-        <p className={styles.eyebrow}>CREATE YOUR NEXT POST</p>
-        <h1>Make more of<br /><em>what works.</em></h1>
-        <p className={styles.intro}>{platform === "tiktok" ? "Enter a public TikTok handle. We use the accessible posts to prepare a vertical video and caption, with the evidence behind the idea." : "Enter your Instagram handle to continue with your own footage. Automatic Instagram scans are not connected yet."}</p>
+        <p className={styles.eyebrow}>FROM REACH TO A REAL CONVERSATION</p>
+        <h1>Find the right brand.<br /><em>Make your pitch.</em></h1>
+        <p className={styles.intro}>{platform === "tiktok" ? "Enter a TikTok handle. We measure accessible posts, suggest Manchester businesses to approach, and prepare a video and pitch you can review." : "Enter your Instagram handle to make a proof card and pitch. Automatic Instagram scans are not connected yet."}</p>
       </div>
       <form className={styles.handleForm} onSubmit={submit}>
         <fieldset><legend>Choose a platform</legend><div className={styles.platforms}>{(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => { activeRequest.current = ""; setPlatform(item); setActiveHandle(""); setScan(null); setPrepared(null); setLeads(null); preparedRequested.current = ""; leadsRequested.current = ""; }}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}</div></fieldset>
-        <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy ? "Reading posts…" : prepareBusy ? "Preparing…" : platform === "tiktok" ? "Make my video" : "Continue"}</button></div>
+        <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy ? "Reading posts…" : prepareBusy ? "Preparing…" : platform === "tiktok" ? "Find my next move" : "Continue"}</button></div>
         {platform === "tiktok" && <p className={styles.rights}>Some public TikTok posts or footage may not be retrievable.</p>}
       </form>
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {ready && <>
-        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>01 / YOUR NEXT POST</span><h2 id="video-title">{prepared?.status === "ready" ? "Your post is ready" : error && !preparing && !prepared ? "Video not started" : "Building your next post"}</h2>{prepared?.status === "ready" && <p>Review the cut, copy its caption, then publish from your account.</p>}</div>
+        {platform === "tiktok" && <section className={`${styles.panel} ${styles.dealPanel}`} aria-labelledby="leads-title">
+          <div className={styles.sectionHead}><span>01 / YOUR NEXT DEAL CONVERSATION</span><h2 id="leads-title">A local business you could pitch</h2><p>Manchester pilot. These are potential fits, not businesses that have agreed to sponsor anyone. The public account and view counts are not proof that you own it.</p></div>
+          {scan?.status === "ready" && <div className={styles.dealEvidence}><span>{scan.postCount || 0} accessible posts measured</span><span>{scan.usualViews?.toLocaleString("en-GB") ?? "—"} median views</span><span>Public snapshot · counts can change</span><a href={proofHref}>Make a shareable proof card ↗</a></div>}
+          {leads?.length ? <div className={styles.leads}>{leads.map((lead, index) => { const draft = leadDrafts[lead.website] ?? lead.emailDraft; const mailto = lead.contactEmail ? emailLink(lead.contactEmail, draft) : null; return <article key={`${lead.name}:${lead.website}`} className={index === 0 ? styles.featuredLead : undefined}>
+            <span className={styles.leadEyebrow}>{index === 0 ? "START HERE" : "ALSO WORTH REVIEWING"}</span><h3>{lead.name}</h3><p>{lead.reason}</p>
+            <div className={styles.leadContact}><strong>Where to reach them</strong>{lead.contactEmail ? <><a href={mailto || undefined}>{lead.contactEmail}</a><small>Public business email from a community map listing. Check it before sending.</small></> : <><span>No public email found in the source.</span><small>Use the business website to find a current contact.</small></>}</div>
+            <div className={styles.leadDraft}><label htmlFor={`pitch-${index}`}>Your editable pitch</label><textarea id={`pitch-${index}`} rows={8} value={draft} onChange={(event) => setLeadDrafts((current) => ({ ...current, [lead.website]: event.target.value.slice(0, 1800) }))} /><div className={styles.leadActions}>{mailto && <a className={styles.leadPrimary} href={mailto}>Open email draft ↗</a>}<button type="button" onClick={() => void copyCaption(draft, `lead:${lead.website}`)}>{copiedTarget === `lead:${lead.website}` ? "Copied" : "Copy pitch"}</button><a href={lead.website} target="_blank" rel="noopener noreferrer">Business website ↗</a><a href={lead.contactSourceUrl || lead.sourceUrl} target="_blank" rel="noopener noreferrer">View source ↗</a></div></div>
+          </article>; })}</div> : leads ? <p>{leadStatus === "unavailable" ? "Local research is temporarily unavailable." : "No suitable Manchester business match was found for this account yet."} <a href="/local">Browse open campaigns</a>.</p> : leadsError ? <p>{leadsError} <button className={styles.inline} type="button" onClick={() => void requestLeads(activeHandle)}>Try business search again</button>.</p> : <p role="status">{prepared?.script ? "Finding relevant Manchester businesses and preparing a pitch…" : "First we need to read the account and plan the post. Business matches will appear here before the video finishes."}</p>}
+          <p className={styles.dealFootnote}>You decide whether to send a pitch. ABG has not verified business interest, a deal or payment. Only send as the account owner or with their permission. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+        </section>}
+        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>02 / YOUR NEXT POST</span><h2 id="video-title">{prepared?.status === "ready" ? "Your post is ready" : error && !preparing && !prepared ? "Video not started" : "Building your next post"}</h2>{prepared?.status === "ready" && <p>Review the cut, copy its caption, then publish from your account.</p>}</div>
           {platform === "instagram" ? <p>Automatic Instagram media access is not connected. TikTok public accounts can use the automatic video flow now. You can still make a post from your own footage in the editor below.</p> : <>
             {error && !preparing && !prepared && <p>The request stopped before a video was queued. See the message above, or use your own footage below.</p>}
             {preparing && <div className={styles.preparation} role="status"><span className={styles.liveDot} aria-hidden="true" /><div><strong>{progressTitles[activeStage]}</strong><p>{progressDescriptions[activeStage]}</p></div>{!progressVisible && <button type="button" className={styles.inline} onClick={() => setShowProgress(true)}>View progress</button>}</div>}
@@ -306,9 +318,7 @@ export default function CreatePage() {
             {!scan && !scanBusy && <p>Check the account to request its public TikTok scan.</p>}
           </> : <p>Automatic Instagram history is not connected on this site. You can still make a postable cut below, or <a href={`/start?handle=${encodeURIComponent(handle)}`}>enter recent views</a> to create a clearly labelled proof card.</p>}
         </section>
-        {platform === "tiktok" && prepared?.status === "ready" && <section className={styles.panel} aria-labelledby="leads-title"><div className={styles.sectionHead}><span>BRAND OPPORTUNITIES</span><h2 id="leads-title">Local brands to approach</h2></div><p>Manchester is our starting point. Some listings come from community supplied data. Sponsorship interest has not been verified; you choose whether to contact them. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
-          {leads?.length ? <div className={styles.leads}>{leads.map((lead) => <article key={`${lead.name}:${lead.website}`}><h3>{lead.name}</h3><p>{lead.reason}</p><div>{safeLink(lead.website) && <a href={safeLink(lead.website)!} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}{safeLink(lead.sourceUrl) && <a href={safeLink(lead.sourceUrl)!} target="_blank" rel="noopener noreferrer">See source ↗</a>}{lead.emailDraft && <button type="button" onClick={() => void copyCaption(lead.emailDraft, `lead:${lead.name}:${lead.website}`)}>{copiedTarget === `lead:${lead.name}:${lead.website}` ? "Copied" : "Copy outreach draft"}</button>}</div></article>)}</div> : leads ? <p>{leadStatus === "unavailable" ? "Local research is temporarily unavailable." : "No suitable local leads were found yet."} <a href="/local">Browse open campaigns</a>.</p> : leadsError ? <p>{leadsError} <a href="/local">Browse open campaigns</a>.</p> : <p role="status">Looking for relevant local businesses…</p>}
-        </section>}
+
         <details className={`${styles.panel} ${styles.manual}`}><summary>Use my own video instead</summary><p>Choose a file from your camera roll and edit it on this device. This is useful if your public footage cannot be retrieved or you want to film something new.</p>
           <label htmlFor="post-topic" className={styles.fieldLabel}>What is this next video about? <small>Optional if we found a past post</small></label><input id="post-topic" className={styles.topicInput} value={topic} onChange={(event) => setTopic(event.target.value.slice(0, 180))} maxLength={180} placeholder="e.g. a one-hour beginner gym session" />
           <button className={styles.suggest} type="button" disabled={draftBusy || ((best?.caption.trim().length || 0) < 5 && !scan?.analyzedCount && topic.trim().length < 5)} onClick={() => void suggestDraft()}>{draftBusy ? "Writing…" : "Suggest a fresh hook and caption"}</button>

@@ -14,10 +14,10 @@ const Scene = lazy(() => import("./landing/Scene"));
 
 const chapters = [
   { kicker: "01 · Start", title: "Start with your handle.", body: "Enter a public TikTok account whose posts you own or can reuse. ABG queues a scan of the accessible posts and their view counts." },
-  { kicker: "02 · Compare", title: "Find what worked.", body: "Compare the best accessible post with the account's usual reach. Sampled frames and dated counts help explain the choice." },
-  { kicker: "03 · Make", title: "Get a video to post.", body: "We prepare a vertical MP4 and caption from your own accessible posts. If source media cannot be retrieved, the result is clearly labelled as a text-led video." },
-  { kicker: "04 · Review", title: "See the evidence underneath.", body: "Preview and download the edit, copy the caption, and review the source posts. You publish from your own TikTok account." },
-  { kicker: "05 · Pitch", title: "Turn reach into income.", body: "Save your real results, create a proof card, and review local businesses to approach. You approve any outreach before sending." },
+  { kicker: "02 · Measure", title: "Know what you can prove.", body: "Compare accessible posts with the account's usual reach. Dated public counts and sampled frames give a factual starting point for a pitch." },
+  { kicker: "03 · Match", title: "Find a local business.", body: "Review potential Manchester partners that fit the content. We show the public source, and a listed email when one is available." },
+  { kicker: "04 · Pitch", title: "Start the conversation.", body: "Edit a one-post paid pitch grounded in the measured account. You choose the recipient and send it yourself; no deal is assumed." },
+  { kicker: "05 · Make", title: "Create the post.", body: "We prepare a vertical MP4 and caption from accessible posts while you review the match. Check the cut and source rights before publishing." },
 ];
 
 export default function Landing() {
@@ -73,8 +73,8 @@ export default function Landing() {
     </header>
 
     <section className={styles.hero} data-hero>
-      <h1>Your growth team.<br /><em>In your pocket.</em></h1>
-      <p className={styles.lede}>Enter your TikTok handle. Get a ready-to-post video and caption, with the evidence behind the edit underneath.</p>
+      <h1>Your next deal.<br /><em>In your pocket.</em></h1>
+      <p className={styles.lede}>Enter a TikTok handle. See what the public posts can prove, find a potential local brand partner, and draft a pitch. We prepare a video to support the conversation.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-top")}
       <p className={styles.sources}>TikTok public scans can take a few minutes. Some public posts or footage may be unavailable. Instagram automatic media access is not connected yet.</p>

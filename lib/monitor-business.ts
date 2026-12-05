@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { database } from "@/lib/server";
 
-export type LocalBusinessLead = { name: string; website: string; reason: string; sourceUrl: string };
+export type LocalBusinessLead = { name: string; website: string; reason: string; sourceUrl: string; contactEmail?: string; contactSourceUrl?: string };
 export type LocalBusinessResearch = {
   status: "available" | "not_connected" | "quota_limited" | "unavailable";
   leads: LocalBusinessLead[];
@@ -37,6 +37,12 @@ function osmCategory(niche: string): keyof typeof osmCategories | null {
 function osmQuery(category: keyof typeof osmCategories): string {
   const selector = osmCategories[category].selector;
   return `[out:json][timeout:8];(nwr${selector}["website"](around:5000,${manchesterCentre});nwr${selector}["contact:website"](around:5000,${manchesterCentre}););out tags center 80;`;
+}
+
+function publicBusinessEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  return email.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email) ? email : null;
 }
 
 async function boundedResponse(response: Response): Promise<string> {
@@ -77,14 +83,19 @@ export function parseOsmLocalBusinesses(body: unknown, category: keyof typeof os
     const host = website.hostname.replace(/^www\./i, "");
     if (/^(facebook|instagram|tiktok|youtube|linktr)\.(com|ee)$/.test(host) || seen.has(host)) continue;
     seen.add(host);
+    const sourceUrl = `https://www.openstreetmap.org/${element.type}/${element.id}`;
+    const contactEmail = publicBusinessEmail(tags["contact:email"] || tags.email);
     candidates.push({ name, website: website.href,
       reason: `Listed as a ${osmCategories[category].description} near Manchester city centre on OpenStreetMap.`,
-      sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
+      sourceUrl, ...(contactEmail ? { contactEmail, contactSourceUrl: sourceUrl } : {}),
       branded: Boolean(tags.brand || tags["brand:wikidata"]),
     });
   }
-  candidates.sort((a, b) => Number(a.branded) - Number(b.branded));
-  return candidates.slice(0, 5).map(({ branded: _branded, ...lead }) => lead);
+  candidates.sort((a, b) => Number(Boolean(b.contactEmail)) - Number(Boolean(a.contactEmail)) || Number(a.branded) - Number(b.branded));
+  return candidates.slice(0, 5).map((candidate) => ({
+    name: candidate.name, website: candidate.website, reason: candidate.reason, sourceUrl: candidate.sourceUrl,
+    ...(candidate.contactEmail ? { contactEmail: candidate.contactEmail, contactSourceUrl: candidate.contactSourceUrl } : {}),
+  }));
 }
 
 async function osmLocalBusinesses(niche: string, area: string): Promise<LocalBusinessLead[]> {
@@ -113,7 +124,7 @@ async function osmLocalBusinesses(niche: string, area: string): Promise<LocalBus
 async function cacheKey(niche: string, area: string): Promise<string> {
   const query = JSON.stringify({ niche: niche.trim().toLowerCase().slice(0, 120), area: area.trim().toLowerCase().slice(0, 100) });
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(query)));
-  return `business_web:v1:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  return `business_web:v2:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
 async function mapFallback(niche: string, area: string, otherwise: LocalBusinessResearch["status"]): Promise<LocalBusinessResearch> {
@@ -190,6 +201,14 @@ export async function cachedLocalBusinesses(niche: string, area: string): Promis
 export async function discoverLocalBusinesses(niche: string, area: string): Promise<LocalBusinessResearch> {
   const cached = await cachedLocalBusinesses(niche, area);
   if (cached) return cached;
+  // The local map is faster and can contain a public business contact. Its
+  // address is labelled as a community listing, never as an official email.
+  const mapped = await osmLocalBusinesses(niche, area);
+  if (mapped.length) {
+    await database().prepare("INSERT INTO strategy_research_cache (query_key, results_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT(query_key) DO UPDATE SET results_json = excluded.results_json, fetched_at = excluded.fetched_at")
+      .bind(await cacheKey(niche, area), JSON.stringify(mapped), Date.now()).run();
+    return { status: "available", leads: mapped };
+  }
   const secret = env.ANTHROPIC_API_KEY?.trim();
   if (!secret) return mapFallback(niche, area, "not_connected");
 

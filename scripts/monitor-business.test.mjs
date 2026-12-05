@@ -45,3 +45,16 @@ test("maps cited local fashion shops without treating a listing as sponsorship i
     sourceUrl: "https://www.openstreetmap.org/node/357169391",
   }]);
 });
+
+test("shows only a public business email present in the cited map listing", () => {
+  const elements = [
+    { type: "node", id: 11, tags: { name: "No contact", website: "https://one.example/" } },
+    { type: "node", id: 12, tags: { name: "Listed contact", website: "https://two.example/", "contact:email": "Hello@Two.Example" } },
+    { type: "node", id: 13, tags: { name: "Unsafe contact", website: "https://three.example/", email: "hello@three.example?bcc=other@example.com" } },
+  ];
+  const leads = parseOsmLocalBusinesses({ elements }, "food");
+  assert.equal(leads[0].name, "Listed contact");
+  assert.equal(leads[0].contactEmail, "hello@two.example");
+  assert.equal(leads[0].contactSourceUrl, "https://www.openstreetmap.org/node/12");
+  assert.equal(leads.find((lead) => lead.name === "Unsafe contact").contactEmail, undefined);
+});
