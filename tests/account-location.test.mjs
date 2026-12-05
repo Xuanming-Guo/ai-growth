@@ -38,6 +38,18 @@ test("accepts repeated explicit location statements from different scanned posts
   assert.deepEqual(result?.location, { name: "Leeds", basis: "repeated_post_captions", sourceUrls: [first, second] });
 });
 
+test("uses a cited recurring operating area tentatively without claiming a home base", () => {
+  const result = parseAccountContextResearch(answer(
+    { name: "Manchester", basis: "cited_activity_area", sourceUrls: [official] },
+    [{ text: "This organisation supports students in Manchester throughout the year.", sourceUrl: official }], [official],
+  ));
+  assert.deepEqual(result?.location, { name: "Manchester", basis: "cited_activity_area", sourceUrls: [official] });
+  assert.equal(parseAccountContextResearch(answer(
+    { name: "Manchester", basis: "cited_activity_area", sourceUrls: [official] },
+    [{ text: "This creator attended one event in Manchester.", sourceUrl: official }], [official],
+  ))?.location, null);
+});
+
 test("keeps a web citation from a paused research turn when final JSON arrives later", () => {
   const result = parseAccountContextResearch({ content: [
     { type: "web_search_tool_result", content: [{ url: official, title: "About the creator" }] },

@@ -6,7 +6,7 @@ export type AccountContextResult = {
   accountType: "business" | "creator" | "unknown";
   captionInference: string;
   externalFacts: Array<{ text: string; sourceUrl: string; sourceTitle: string }>;
-  location: { name: string; basis: "official_source" | "repeated_post_captions"; sourceUrls: string[] } | null;
+  location: { name: string; basis: "official_source" | "cited_activity_area" | "repeated_post_captions"; sourceUrls: string[] } | null;
 };
 
 function publicSource(value: unknown): string | null {
@@ -66,6 +66,18 @@ export function parseAccountContextResearch(message: AccountResearchMessage, pos
       if (candidate.basis === "official_source") {
         const cited = urls.map((url) => publicSource(url)).find((url) => url && externalFacts.some((fact) => fact.sourceUrl === url && fact.text.toLocaleLowerCase().includes(name.toLocaleLowerCase())));
         if (cited) location = { name, basis: "official_source", sourceUrls: [cited] };
+      } else if (candidate.basis === "cited_activity_area") {
+        // A linked organisation may name the area it regularly serves without
+        // publishing a registered address. Treat that as a tentative search
+        // area, never a verified home base or creator residence.
+        const cited = urls.map((url) => publicSource(url)).find((url) => url && externalFacts.some((fact) => {
+          if (fact.sourceUrl !== url) return false;
+          const lower = fact.text.toLocaleLowerCase();
+          const place = name.toLocaleLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          return new RegExp(`(?:serves?|operates?|works?|supports?|engages?|based|active|community|students?|businesses?)\\b.{0,100}\\b(?:in|around|across|of)\\s+${place}\\b`, "iu").test(lower)
+            && !/\b(?:visited|travelled|traveled|attended|trip to)\b/i.test(lower);
+        }));
+        if (cited) location = { name, basis: "cited_activity_area", sourceUrls: [cited] };
       } else if (candidate.basis === "repeated_post_captions") {
         const supporting = [...new Set(urls)].filter((url) => {
           const caption = postCaptions.get(url);

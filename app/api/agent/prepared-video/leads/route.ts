@@ -91,7 +91,7 @@ export async function POST(request: Request) {
       tier: creatorTier(median) };
     const context = await researchAccountContext(handle, visitor.id);
     const location = context.location ? { area: context.location.name,
-      source: context.location.basis === "official_source" ? "Cited account source" : "Repeated public post captions",
+      source: context.location.basis === "official_source" ? "Cited account source" : context.location.basis === "cited_activity_area" ? "Cited account activity area" : "Repeated public post captions",
       confidence: context.location.basis === "official_source" ? "sourced" : "tentative",
       evidenceUrls: context.location.sourceUrls } : suppliedArea ? { area: suppliedArea, source: "Creator-entered area",
       confidence: "self_reported", evidenceUrls: [] as string[] } : null;

@@ -30,3 +30,16 @@ test("affiliate program requires a cited brand-hosted application page and expli
   assert.equal(result?.programs[0].sourceUrl, url);
   assert.match(result?.programs[0].reachFit || "", /early/);
 });
+
+test("an event creator programme without an affiliate or referral offer is excluded", () => {
+  const url = "https://events.example/creator-programme/";
+  const result = parseAffiliateResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url, title: "Creator Programme" }] },
+    { type: "text", text: JSON.stringify({ niche: "events", programs: [{
+      brand: "Events", programName: "Creator Programme", programUrl: url, sourceUrl: url,
+      applicationProcess: "Apply online", whyRelevant: "Events", eligibilityNote: "Not stated",
+      reachFit: "Tentative", applicationDraft: "Subject: Application\nHello",
+    }] }) },
+  ] });
+  assert.deepEqual(result?.programs, []);
+});

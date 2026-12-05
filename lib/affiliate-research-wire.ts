@@ -34,7 +34,9 @@ export type AffiliateProgram = {
 export type AffiliateResearchResult = { niche: string; programs: AffiliateProgram[] };
 
 const excludedHosts = /(^|\.)(facebook\.com|instagram\.com|tiktok\.com|youtube\.com|reddit\.com|pinterest\.com|awin\.com|impact\.com|partnerize\.com|rakutenadvertising\.com)$/i;
-const programmeSignal = /affiliate|ambassador|creator|partner|collab|programme|program/i;
+// A creator-access or ambassador page can offer only event perks. This panel
+// is for monetisable referrals, so its cited page must advertise that kind of program.
+const programmeSignal = /affiliate|referral|commission/i;
 
 function officialUrl(value: unknown): URL | null {
   if (typeof value !== "string" || value.length > 800) return null;
