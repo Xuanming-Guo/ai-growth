@@ -1,0 +1,24 @@
+.main { width: min(1180px, calc(100% - 32px)); margin-inline: auto; padding: 28px 0 70px; }
+.eyebrow { margin: 0 0 12px; font-family: "Tektur", "Hanken Grotesk", sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #ff3d7f; }
+.title { margin: 0 0 14px; font-family: "Tektur", "Hanken Grotesk", sans-serif; font-size: clamp(36px, 6vw, 64px); line-height: 1; letter-spacing: -0.03em; }
+.title em { font-style: normal; color: #ff3d7f; }
+.lede { max-width: 60ch; margin: 0 0 30px; color: #b7a9b2; font-size: 18px; line-height: 1.55; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
+.card { display: flex; flex-direction: column; border: 1px solid #ffffff1f; border-radius: 22px; background: #120e17; overflow: hidden; }
+.player { aspect-ratio: 9 / 16; max-height: 560px; background: #000; }
+.player iframe { width: 100%; height: 100%; border: 0; }
+.player button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 0; background: radial-gradient(70% 60% at 50% 40%, #3a1022, #07060a); color: #f4eef2; font: 700 15px "Hanken Grotesk", sans-serif; cursor: pointer; }
+.play { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #ff3d7f; font-size: 24px; box-shadow: 0 0 40px #ff3d7f88; }
+.body { padding: 18px 20px 20px; font-size: 15px; line-height: 1.55; color: #e6dde3; }
+.body p { margin: 0 0 10px; }
+.body b { color: #f4eef2; }
+.meta { color: #b7a9b2; }
+.meta strong { color: #ff3d7f; font-family: "Tektur", sans-serif; font-size: 22px; margin-right: 6px; }
+.hook { margin: 4px 0 14px; padding: 12px 14px; border-left: 4px solid #ff3d7f; border-radius: 8px; background: #1c1520; font-size: 17px; font-weight: 700; color: #f4eef2; }
+.recipeTitle { margin-top: 14px !important; font-weight: 800; color: #ff3d7f; }
+.recipe { margin: 0 0 12px; padding-left: 20px; }
+.recipe li { margin-bottom: 4px; }
+.actions { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 800; }
+.actions a { color: #ff3d7f; }
+.fine { font-size: 12px; color: #8f8189; }
+@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }

@@ -159,6 +159,9 @@ def video_frames(url):
         command = [
             sys.executable, "-m", "yt_dlp", "--no-playlist", "--no-warnings",
             "--max-filesize", "30M", "-f", "best[ext=mp4]/best",
+            # Spoken words come from the post's own caption track when TikTok has one.
+            "--write-subs", "--write-auto-subs", "--sub-format", "vtt", "--sub-langs", "en.*,eng.*",
+            "--write-info-json",
             "-o", str(destination / "clip.%(ext)s"),
             "--print", "after_move:%(duration)s", url,
         ]
@@ -173,10 +176,12 @@ def video_frames(url):
         duration = float(duration_match.group(1)) if duration_match else 5.0
         if not 0 < duration < 1800:
             duration = 5.0
-        positions = [max(0.1, duration * fraction) for fraction in (0.05, 0.5, 0.85)]
+        # The hook lives in the first two seconds, so sample it densely.
+        positions = [min(0.3, duration * 0.05), min(1.0, duration * 0.2), min(2.0, duration * 0.35), duration * 0.5, duration * 0.85]
+        labels = ("hook 0.3s", "hook 1s", "hook 2s", "middle", "ending")
         samples = []
-        for label, second in zip(("opening", "middle", "ending"), positions):
-            output = destination / f"{label}.jpg"
+        for label, second in zip(labels, positions):
+            output = destination / f"frame-{len(samples)}.jpg"
             command = [
                 imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error",
                 "-ss", f"{second:.2f}", "-i", str(videos[0]),
@@ -186,7 +191,94 @@ def video_frames(url):
             if process.returncode or not output.is_file():
                 raise RuntimeError("Could not sample public video frames")
             samples.append(frame(label, make_jpeg(output.read_bytes())))
-        return samples
+        transcript = read_transcript(destination) or speech_to_text(videos[0])
+        return samples, transcript, read_info(destination)
+
+
+def read_transcript(directory):
+    """First 30 seconds of the post's caption track, as '[0.0s] words' lines."""
+    tracks = sorted(directory.glob("clip*.vtt"))
+    if not tracks:
+        return ""
+    lines, seen = [], set()
+    start = None
+    for raw in tracks[0].read_text(encoding="utf-8", errors="ignore").splitlines():
+        timing = re.match(r"(\d+):(\d{2}):(\d{2})[.,](\d{3})\s+-->", raw) or re.match(r"(\d{2}):(\d{2})[.,](\d{3})\s+-->", raw)
+        if timing:
+            parts = [int(value) for value in timing.groups()]
+            start = parts[0] * 3600 + parts[1] * 60 + parts[2] + parts[3] / 1000 if len(parts) == 4 else parts[0] * 60 + parts[1] + parts[2] / 1000
+            continue
+        text = re.sub(r"<[^>]+>", "", raw).strip()
+        if not text or text == "WEBVTT" or start is None or start > 30 or text in seen:
+            continue
+        seen.add(text)
+        lines.append(f"[{start:.1f}s] {text}")
+    return "\n".join(lines)[:2000]
+
+
+def speech_to_text(video):
+    """Whisper on the first 30 seconds when the post has no caption track. Empty if unavailable."""
+    try:
+        import numpy
+        from faster_whisper import WhisperModel
+    except ImportError:
+        return ""
+    try:
+        raw = subprocess.run(
+            [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-t", "30", "-i", str(video),
+             "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+            capture_output=True, timeout=40, check=True,
+        ).stdout
+        global WHISPER
+        if WHISPER is None:
+            WHISPER = WhisperModel("base", device="cpu", compute_type="int8")
+        segments, _ = WHISPER.transcribe(numpy.frombuffer(raw, numpy.float32), vad_filter=True)
+        return "\n".join(f"[{segment.start:.1f}s] {segment.text.strip()}" for segment in segments if segment.text.strip())[:2000]
+    except Exception as exc:
+        print(f"speech-to-text skipped ({exc})", file=sys.stderr)
+        return ""
+
+
+WHISPER = None
+
+
+def read_info(directory):
+    """Counts and sound from yt-dlp's own metadata, used when the post page could not be read."""
+    files = list(directory.glob("clip*.info.json"))
+    if not files:
+        return {}
+    try:
+        info = json.loads(files[0].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    def count(key):
+        value = info.get(key)
+        return value if isinstance(value, int) and value >= 0 else None
+    context = {
+        "plays": count("view_count"), "likes": count("like_count"), "comments": count("comment_count"),
+        "shares": count("repost_count"), "saves": count("save_count"),
+        "sound": " - ".join(str(part) for part in (info.get("track"), info.get("artist")) if part)[:120],
+    }
+    return {key: value for key, value in context.items() if value not in (None, "")}
+
+
+def public_context(item):
+    """Public counts and the sound, from the post's own public page."""
+    stats = item.get("statsV2") or item.get("stats") or {}
+    music = item.get("music") or {}
+    def count(key):
+        try:
+            return max(0, int(stats.get(key)))
+        except (TypeError, ValueError):
+            return None
+    tags = [entry.get("hashtagName") for entry in (item.get("textExtra") or []) if isinstance(entry, dict) and entry.get("hashtagName")]
+    context = {
+        "plays": count("playCount"), "likes": count("diggCount"), "comments": count("commentCount"),
+        "shares": count("shareCount"), "saves": count("collectCount"),
+        "sound": str(music.get("title") or "")[:120], "soundIsOriginal": bool(music.get("original")),
+        "hashtags": [str(tag)[:40] for tag in tags[:10]],
+    }
+    return {"context": {key: value for key, value in context.items() if value not in (None, "", [])}}
 
 
 def inspect_post(handle, video_id):
@@ -205,8 +297,15 @@ def inspect_post(handle, video_id):
             images = slideshow_urls(item)
             if not images:
                 raise UnsupportedMedia("No public slideshow images were available")
-            return {"mediaKind": "slideshow", "frames": slideshow_frames(images)}
-    return {"mediaKind": "video", "frames": video_frames(url)}
+            return {"mediaKind": "slideshow", "frames": slideshow_frames(images), **public_context(item)}
+    frames, transcript, info = video_frames(url)
+    page = public_context(item)["context"] if item is not None else {}
+    # The post page wins where it has a value; yt-dlp's metadata fills the gaps.
+    context = {**info, **page}
+    result = {"mediaKind": "video", "frames": frames, **({"context": context} if context else {})}
+    if transcript:
+        result["transcript"] = transcript
+    return result
 
 
 def main():
