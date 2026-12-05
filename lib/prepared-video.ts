@@ -12,7 +12,7 @@ export function preparedVideoTimeout(status: string, updatedAt: number, now: num
 export function parseVideoProvenance(source: string | null, idsHeader: string | null, eligible: string[]): VideoProvenance | null {
   const ids = idsHeader ? idsHeader.split(",") : [];
   if (source === "text-only-fallback") return ids.length ? null : { mediaSource: source, sourceVideoIds: [] };
-  if (source !== "recycled" || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length ||
+  if (source !== "recycled" || ids.length < 1 || ids.length > 6 || new Set(ids).size !== ids.length ||
     ids.some((id) => !/^\d{10,24}$/.test(id) || !eligible.includes(id))) return null;
   return { mediaSource: source, sourceVideoIds: ids };
 }
