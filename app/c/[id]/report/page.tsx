@@ -56,7 +56,7 @@ export default function CampaignReport() {
         <h1>{report.campaign.business}</h1>
         <div className={styles.stats}>
           <div><strong>{report.totals.posts}</strong><span>posts</span></div>
-          <div><strong>{report.totals.views.toLocaleString("en-GB")}</strong><span>views recorded, including self-reported</span></div>
+          <div><strong>{report.totals.views.toLocaleString("en-GB")}</strong><span>views so far, including ones creators typed in</span></div>
           <div><strong>{report.totals.redemptions}</strong><span>came in with {report.campaign.code}</span></div>
           <div><strong>{pounds(report.totals.owedPence)}</strong><span>estimated due of {pounds(report.campaign.budgetPence)} stated budget</span></div>
         </div>

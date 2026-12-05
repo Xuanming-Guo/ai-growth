@@ -57,7 +57,7 @@ export default function Leaderboard() {
     <main className="studio-main"><section className="studio-board">
       <a className="studio-back" href="/studio"><ArrowLeft size={16} /> Back to studio</a>
       <div className="studio-eyebrow">CREATOR GALLERY</div><h1>Reels made here.</h1>
-      <p className="studio-lead">Watch what creators made. A pasted Instagram link and creator-entered counts are labelled as such; views alone cannot explain why a Reel grew.</p>
+      <p className="studio-lead">Watch what creators made. Counts creators typed in are marked.</p>
       <div className="studio-board-controls" aria-label="Gallery order"><button className={sort === "views" ? "active" : ""} type="button" disabled={loading} aria-pressed={sort === "views"} onClick={() => setSort("views")}>Most views</button><button className={sort === "latest" ? "active" : ""} type="button" disabled={loading} aria-pressed={sort === "latest"} onClick={() => setSort("latest")}>Recently linked</button><button className="studio-board-refresh" type="button" disabled={loading} onClick={() => void load(sort)}><RefreshCw size={15} /> Refresh</button></div>
       {error && <p role="alert" className="studio-error">{error}</p>}
       {loading ? <p>Loading Reels...</p> : reels.length ?

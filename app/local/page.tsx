@@ -33,7 +33,7 @@ export default function LocalCampaign() {
     <main className={styles.main}>
       {made ? <section className={styles.screen}>
         <h1>Your campaign is listed.</h1>
-        <p className={styles.lede}>Send the creator link to local creators. Keep the report link private and save it now: we cannot recover it for you. It shows applications, submitted posts, checked views, estimated amounts due, and code redemptions.</p>
+        <p className={styles.lede}>Send the creator link to local creators. Save the report link now and keep it private. We can&apos;t get it back for you. It shows who applied, their posts, their views, what you owe and how many customers used your code.</p>
         <label className={styles.label}>Creator link</label>
         <div className={styles.copyRow}><code>{origin}/c/{made.id}</code><button className={styles.textButton} onClick={() => void copy(`${origin}/c/${made.id}`, "creator")}>{copied === "creator" ? "Copied" : "Copy"}</button></div>
         <label className={styles.label}>Your private report link <small>save this now</small></label>
@@ -42,7 +42,7 @@ export default function LocalCampaign() {
         <a className={styles.primary} href={`/c/${made.id}/report#${made.ownerKey}`}>Open my report</a>
       </section> : <section className={styles.screen}>
         <h1>Work with local creators. <em>Track the results.</em></h1>
-        <p className={styles.lede}>Propose a campaign and budget, review creator applications, then track their posts and a code shown at your till. Public view checking is available when connected; you arrange and pay creators directly.</p>
+        <p className={styles.lede}>Set a price per 1,000 views and a budget. Pick the creators you like, then track their posts and the customers who show your code at the till. You pay creators directly, only for real views.</p>
         <form onSubmit={(event) => void submit(event)}>
           <label className={styles.label} htmlFor="business">Business name</label><input id="business" className={styles.input} value={form.business} onChange={set("business")} maxLength={80} required placeholder="e.g. Ancoats Coffee Co." />
           <label className={styles.label} htmlFor="area">Area</label><input id="area" className={styles.input} value={form.area} onChange={set("area")} maxLength={60} />
@@ -57,7 +57,7 @@ export default function LocalCampaign() {
           <button className={styles.primary} disabled={busy}>{busy ? "Setting it up…" : "Launch my campaign"}</button>
           {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
-        <p className={styles.small}>Your business details and budget will be publicly listed as self-submitted. ABG does not verify your identity, reserve funds, or process payments. Agree terms with each creator before they post.</p>
+        <p className={styles.small}>Your business name and budget will be public. ABG doesn&apos;t check who you are or hold any money. Agree terms with each creator before they post.</p>
       </section>}
     </main>
   </div>;

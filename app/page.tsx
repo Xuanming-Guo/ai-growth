@@ -13,11 +13,11 @@ import styles from "./landing.module.css";
 const Scene = lazy(() => import("./landing/Scene"));
 
 const chapters = [
-  { kicker: "01 · Start", title: "Start with your handle.", body: "Enter a public TikTok account whose posts you own or can reuse. ABG queues a scan of the accessible posts and their view counts." },
-  { kicker: "02 · Measure", title: "Know what you can prove.", body: "Compare accessible posts with the account's usual reach. Dated public counts and sampled frames give a factual starting point for a pitch." },
-  { kicker: "03 · Match", title: "Find a local business.", body: "Review potential Manchester partners that fit the content. We show the public source, and a listed email when one is available." },
-  { kicker: "04 · Pitch", title: "Start the conversation.", body: "Edit a one-post paid pitch grounded in the measured account. You choose the recipient and send it yourself; no deal is assumed." },
-  { kicker: "05 · Make", title: "Create the post.", body: "We prepare a vertical MP4 and caption from accessible posts while you review the match. Check the cut and source rights before publishing." },
+  { kicker: "01 · Start", title: "Paste your TikTok.", body: "Use an account whose posts are yours. ABG reads the public posts and their views. It takes a few minutes." },
+  { kicker: "02 · Measure", title: "See what your posts are worth.", body: "ABG compares each post with your usual views. Your best one becomes the proof you pitch with." },
+  { kicker: "03 · Match", title: "Find a local business.", body: "ABG lists Manchester businesses that fit your content. Each one shows where we found it, plus an email if they list one." },
+  { kicker: "04 · Pitch", title: "Pitch one paid post.", body: "ABG drafts the pitch from your real numbers. You edit it, pick who gets it and send it yourself." },
+  { kicker: "05 · Make", title: "Get the video.", body: "ABG cuts a vertical video and caption from your posts while you pitch. Check the cut, and that you own the footage, before you post." },
 ];
 
 export default function Landing() {
@@ -74,10 +74,10 @@ export default function Landing() {
 
     <section className={styles.hero} data-hero>
       <h1>Your next deal.<br /><em>In your pocket.</em></h1>
-      <p className={styles.lede}>Enter a TikTok handle. See what the public posts can prove, find a potential local brand partner, and draft a pitch. We prepare a video to support the conversation.</p>
+      <p className={styles.lede}>Paste your TikTok. ABG shows what your posts are worth, finds a local business to pitch and writes the pitch. It makes the video too.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-top")}
-      <p className={styles.sources}>TikTok public scans can take a few minutes. Some public posts or footage may be unavailable. Instagram automatic media access is not connected yet.</p>
+      <p className={styles.sources}>TikTok scans take a few minutes, and some posts can&apos;t be read. Instagram isn&apos;t connected yet.</p>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
     </section>
 
@@ -91,7 +91,7 @@ export default function Landing() {
 
     <section className={styles.final} data-reveal>
       <h2>Making money from posting should be <em>easy.</em></h2>
-      <p className={styles.lede}>Free for creators. Public scanning and video preparation can take a few minutes.</p>
+      <p className={styles.lede}>Free for creators. A scan and a video take a few minutes.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-bottom")}
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
