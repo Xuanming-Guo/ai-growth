@@ -11,28 +11,28 @@
   color: var(--abg-ink);
   font-family: "Hanken Grotesk", system-ui, sans-serif;
 }
-.abg-social-board :focus-visible { outline: 3px solid #170b1f; outline-offset: 3px; }
+.abg-social-board :focus-visible { outline: 3px solid var(--abg-yellow); outline-offset: 3px; }
 .abg-social-board .studio-header { height: 78px; border-color: var(--abg-line); background: #fff; }
 .abg-social-board .studio-header > div,
 .abg-social-board .studio-main { width: min(1120px, calc(100% - 48px)); }
 .abg-social-board .studio-logo { display: inline-flex; align-items: center; font: 400 27px "Bagel Fat One", system-ui, sans-serif; letter-spacing: -.045em; color: var(--abg-ink); }
-.abg-social-board .studio-logo span { color: #ad0052; }
+.abg-social-board .studio-logo span { color: var(--abg-pink); }
 .abg-social-board .abg-full-name { max-width: 135px; margin-left: 13px; padding-left: 13px; border-left: 2px solid #170b1f; color: var(--abg-muted); font: 800 10px/1.2 "Hanken Grotesk", system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: normal; }
 .abg-social-board .studio-header nav a { color: var(--abg-muted); }
-.abg-social-board .studio-header nav a:hover { background: #170b1f0a; color: #805900; }
+.abg-social-board .studio-header nav a:hover { background: #170b1f0a; color: var(--abg-yellow); }
 .abg-social-board .studio-main section { padding: clamp(30px, 5vw, 62px) 0 96px; }
 .abg-social-board .studio-back { margin-bottom: 45px; color: var(--abg-muted); }
 .abg-social-board .studio-back:hover,
-.abg-social-board .studio-text-button:hover { color: #805900; }
-.abg-social-board .studio-eyebrow { display: inline-block; margin-bottom: 22px; padding: 7px 10px; border: 2px solid #170b1f; border-radius: 5px; color: #805900; font: 700 11px "IBM Plex Mono", monospace; letter-spacing: .05em; }
+.abg-social-board .studio-text-button:hover { color: var(--abg-yellow); }
+.abg-social-board .studio-eyebrow { display: inline-block; margin-bottom: 22px; padding: 7px 10px; border: 2px solid #170b1f; border-radius: 5px; color: var(--abg-yellow); font: 700 11px "IBM Plex Mono", monospace; letter-spacing: .05em; }
 .abg-social-board .studio-main h1 { max-width: 15ch; color: var(--abg-ink); font: 400 clamp(46px, 6vw, 75px)/1.01 "Bagel Fat One", "Bagel Fat One", system-ui, sans-serif; letter-spacing: 0; }
-.abg-title-dot { color: #ad0052; }
+.abg-title-dot { color: var(--abg-pink); }
 .abg-social-board .studio-lead { max-width: 62ch; color: var(--abg-muted); font-size: clamp(16px, 1.7vw, 19px); }
 .abg-social-board .studio-board-controls { gap: 9px; margin: 30px 0 10px; }
 .abg-social-board .studio-board-controls button { min-height: 44px; padding: 9px 16px; border-color: var(--abg-line); border-radius: 8px; background: #fff; color: var(--abg-ink); font-family: "Hanken Grotesk", system-ui, sans-serif; }
 .abg-social-board .studio-board-controls button:hover:not(:disabled) { border-color: var(--abg-yellow); }
 .abg-social-board .studio-board-controls button.active { border-color: var(--abg-yellow); background: var(--abg-yellow); color: #170b1f; }
-.abg-social-board .studio-board-controls .studio-board-refresh { color: #805900; }
+.abg-social-board .studio-board-controls .studio-board-refresh { color: var(--abg-yellow); }
 .abg-social-board .studio-board-group { margin-top: 44px; }
 .abg-social-board .studio-board-group > h2,
 .abg-social-board .studio-live h2 { margin: 0 0 19px; color: var(--abg-ink); font: 400 clamp(25px, 3vw, 34px)/1.15 "Bagel Fat One", system-ui, sans-serif; letter-spacing: 0; }
@@ -42,19 +42,19 @@
 .abg-social-board .studio-board-cover::after { background: linear-gradient(180deg, #fff7fb12, #fff7fbc4); }
 .abg-social-board .studio-board-cover span { font-size: 12px; }
 .abg-social-board .studio-board-card > div { padding: 22px; }
-.abg-social-board .studio-board-rank { color: #805900; font: 700 12px "IBM Plex Mono", monospace; }
+.abg-social-board .studio-board-rank { color: var(--abg-yellow); font: 700 12px "IBM Plex Mono", monospace; }
 .abg-social-board .studio-board-card h2 { margin: 12px 0 7px; color: var(--abg-ink); }
-.abg-social-board .studio-board-card h2 a:hover { color: #805900; }
+.abg-social-board .studio-board-card h2 a:hover { color: var(--abg-yellow); }
 .abg-social-board .studio-board-card p,
 .abg-social-board .studio-board-stats small { color: var(--abg-muted); }
 .abg-social-board .studio-board-stats { padding-top: 16px; border-top: 2px solid var(--abg-line); }
 .abg-social-board .studio-board-stats strong { color: var(--abg-ink); }
-.abg-social-board .studio-text-button { color: #ad0052; }
+.abg-social-board .studio-text-button { color: var(--abg-pink); }
 .abg-social-board .studio-empty { max-width: 680px; padding: clamp(28px, 4vw, 45px); border: 1px dashed #170b1f; border-radius: 12px; background: #fff; }
 .abg-social-board .studio-empty h2 { margin-top: 20px; font-size: 30px; }
 .abg-social-board .studio-empty p,
 .abg-social-board .studio-muted { color: var(--abg-muted); }
-.abg-empty-stamp { display: inline-block; padding: 7px 9px; border: 2px solid var(--abg-pink); color: #ad0052; font: 800 11px "IBM Plex Mono", monospace; transform: rotate(-3deg); }
+.abg-empty-stamp { display: inline-block; padding: 7px 9px; border: 2px solid var(--abg-pink); color: var(--abg-pink); font: 800 11px "IBM Plex Mono", monospace; transform: rotate(-3deg); }
 .abg-social-board .studio-primary { border-color: var(--abg-pink); border-radius: 8px; background: var(--abg-pink); color: #170b1f; }
 .abg-social-board .studio-primary:hover { background: #ff2e93; }
 .abg-social-board .studio-footer { border-color: var(--abg-line); color: var(--abg-muted); }
@@ -65,14 +65,14 @@
 .abg-live .studio-live h2 { margin-top: 56px; }
 .abg-live .studio-live-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 16px; }
 .abg-live .studio-live-counts > div { min-height: 150px; justify-content: space-between; padding: 19px; border-color: var(--abg-line); border-radius: 10px; background: #fff; }
-.abg-live .studio-live-counts strong { color: #805900; font: 400 clamp(33px, 4vw, 52px)/1 "Bagel Fat One", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.abg-live .studio-live-counts strong { color: var(--abg-yellow); font: 400 clamp(33px, 4vw, 52px)/1 "Bagel Fat One", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .abg-live .studio-live-counts span { max-width: 29ch; color: var(--abg-ink); font-size: 14px; font-weight: 650; }
 .abg-live .studio-footnote { max-width: 100%; margin-top: 14px; color: var(--abg-muted); font-size: 12px !important; line-height: 1.55; }
 .abg-live .studio-live-links { border-color: var(--abg-line); }
 .abg-live .studio-live-links li { border-color: var(--abg-line); }
 .abg-live .studio-live-links span,
 .abg-live .studio-live-links small { color: var(--abg-muted); }
-.abg-live .studio-live-links a { color: #805900; }
+.abg-live .studio-live-links a { color: var(--abg-yellow); }
 
 .abg-device-check .device-check { max-width: 720px; }
 .abg-device-check .device-check .studio-primary { width: auto; min-width: 220px; }
@@ -80,7 +80,7 @@
 .abg-device-check .device-check-result p,
 .abg-device-check .device-check-result small { color: var(--abg-muted); }
 .abg-device-check .device-check-success { border-color: #170b1f; }
-.abg-device-check .device-check-success strong { color: #19613b; }
+.abg-device-check .device-check-success strong { color: var(--abg-yellow); }
 .abg-device-check .device-check-fail { border-color: var(--abg-pink); background: #fff; }
 .abg-device-check .device-check-fail strong { color: #d10068; }
 .abg-device-check .device-check-preview video { border: 2px solid var(--abg-line); background: #fff; }

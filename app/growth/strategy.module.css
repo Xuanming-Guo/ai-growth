@@ -182,10 +182,3 @@
   .briefGrid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .choiceGrid button, .choiceGrid button::after { transition: none; } }
-
-.page { scrollbar-color: #6d5a74 #fff; }
-@media(max-width:650px) {
-  .header { flex-wrap: wrap; gap: 12px; padding-block: 14px; }
-  .header nav { flex-wrap: wrap; gap: 16px; }
-  .header nav a { display: inline-flex; align-items: center; min-height: 44px; }
-}

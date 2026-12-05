@@ -52,6 +52,6 @@
 .table tr[data-move="up"] td:last-child { color: #8a6100; }
 .page button { border-radius: 10px; color: #170b1f; }
 .page button:hover:not(:disabled) { background: #ff2e93; }
-.ok { color: #19613b; }
+.ok { color: #8a6100; }
 .error { color: #d10068; }
 @media(max-width:560px) { .page { width: calc(100% - 32px); } .eyebrow { margin-top: 48px; } .row { padding: 18px; } .auto { padding: 20px; } .table { display: block; overflow-x: auto; } }

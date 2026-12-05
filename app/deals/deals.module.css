@@ -41,13 +41,3 @@
 @media(max-width:700px){.dealSnapshot>div{padding:17px}.heading h1{font-size:clamp(39px,9vw,58px)}}
 @media(max-width:480px){.dealSnapshot{grid-template-columns:1fr 1fr}.dealSnapshot>div:first-child{grid-column:1 / -1}.dealSnapshot strong{font-size:32px}.dealSnapshot small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.agreementCard,.briefCard{transition:none}.agreementCard:hover,.briefCard:hover{transform:none}}
-
-/* Yellow stays on surfaces; labels and figures need dark ink on pale paper. */
-.heading .eyebrow, .heading em, .dealSnapshot strong, .agreementsHead .eyebrow,
-.agreementLocation, .agreementFigures strong, .agreementCard > a, .empty > span,
-.headerLink:hover { color: #8a6100; }
-.page :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-@media(max-width:650px) {
-  .header { flex-wrap: wrap; gap: 12px; padding-block: 14px; }
-  .headerLink { max-width: none; text-align: left; }
-}
