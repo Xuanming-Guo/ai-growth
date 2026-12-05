@@ -251,6 +251,21 @@ export const monitorOutreach = sqliteTable("monitor_outreach", {
   updatedAt: integer("updated_at").notNull(),
 }, (table) => [index("monitor_outreach_account_time_idx").on(table.accountId, table.createdAt)]);
 
+export const creatorDeals = sqliteTable("creator_deals", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  platform: text("platform").notNull(),
+  creatorHandle: text("creator_handle").notNull(),
+  business: text("business").notNull(),
+  website: text("website").notNull(),
+  contactEmail: text("contact_email"),
+  contactSourceUrl: text("contact_source_url"),
+  pitch: text("pitch").notNull(),
+  status: text("status").notNull().default("draft"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (table) => [index("creator_deals_account_time_idx").on(table.accountId, table.createdAt)]);
+
 export const monitorTiktokVideos = sqliteTable("monitor_tiktok_videos", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
@@ -432,6 +447,40 @@ export const campaignApplications = sqliteTable("campaign_applications", {
   createdAt: integer("created_at").notNull(),
   decidedAt: integer("decided_at"),
 }, (table) => [uniqueIndex("campaign_applications_unique").on(table.campaignId, table.accountId), index("campaign_applications_status_idx").on(table.campaignId, table.status)]);
+
+export const billingCustomers = sqliteTable("billing_customers", {
+  accountId: text("account_id").primaryKey().references(() => authAccounts.id, { onDelete: "cascade" }),
+  stripeCustomerId: text("stripe_customer_id").notNull().unique(),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const billingSubscriptions = sqliteTable("billing_subscriptions", {
+  stripeSubscriptionId: text("stripe_subscription_id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  stripeCustomerId: text("stripe_customer_id").notNull(),
+  status: text("status").notNull(),
+  priceId: text("price_id").notNull(),
+  cancelAtPeriodEnd: integer("cancel_at_period_end").notNull().default(0),
+  lastEventCreated: integer("last_event_created").notNull(),
+  lastEventId: text("last_event_id").notNull(),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (table) => [index("billing_subscriptions_account_idx").on(table.accountId, table.status)]);
+
+export const billingCheckoutSessions = sqliteTable("billing_checkout_sessions", {
+  sessionId: text("session_id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  stripeCustomerId: text("stripe_customer_id").notNull(),
+  checkoutUrl: text("checkout_url").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [index("billing_checkout_sessions_account_idx").on(table.accountId, table.expiresAt)]);
+
+export const billingCheckoutLocks = sqliteTable("billing_checkout_locks", {
+  accountId: text("account_id").primaryKey().references(() => authAccounts.id, { onDelete: "cascade" }),
+  requestId: text("request_id").notNull(),
+  startedAt: integer("started_at").notNull(),
+});
 
 // One growth-agent run per handle: everything it found, cached so re-opening the report costs no scraper credit.
 export const agentScans = sqliteTable("agent_scans", {

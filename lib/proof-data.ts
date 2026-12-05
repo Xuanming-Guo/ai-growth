@@ -17,6 +17,21 @@ export async function proofById(id: string): Promise<ProofCard | null> {
   return row ? toCard(row) : null;
 }
 
+/** Signed-up creators a business can browse: each creator's latest proof card. Only account holders, so everyone listed opted in. */
+export async function creatorPool(exclude: Set<string>, limit = 40): Promise<ProofCard[]> {
+  // ponytail: newest 300 cards deduped in JS; move to a per-handle query once there are thousands of creators.
+  const rows = await database().prepare(`SELECT ${columns} FROM proof_cards WHERE account_id IS NOT NULL ORDER BY created_at DESC LIMIT 300`).all<Row>();
+  const seen = new Set(exclude);
+  const pool: ProofCard[] = [];
+  for (const row of rows.results || []) {
+    if (seen.has(row.handle)) continue;
+    seen.add(row.handle);
+    pool.push(toCard(row));
+    if (pool.length >= limit) break;
+  }
+  return pool.sort((a, b) => b.score - a.score);
+}
+
 export async function recentPublicProof(handle: string): Promise<ProofCard | null> {
   const row = await database().prepare(`SELECT ${columns} FROM proof_cards WHERE handle = ? AND source = 'instagram_public' AND created_at > ? ORDER BY created_at DESC LIMIT 1`)
     .bind(handle, Date.now() - 86_400_000).first<Row>();

@@ -69,15 +69,17 @@ export default function Landing() {
 
     <header className={styles.header}>
       <Link href="/" className={styles.brand}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link>
-      <nav><a href="/local">For businesses</a><a href="/create" className={styles.navCta}>Start</a></nav>
+      <nav><a href="/local">For businesses</a><a href="/deals">My deals</a><a href="/create" className={styles.navCta}>Start</a></nav>
     </header>
 
     <section className={styles.hero} data-hero>
+      <p className={styles.eyebrow}>ABG · Automated brand growth</p>
       <h1>Your next deal.<br /><em>In your pocket.</em></h1>
       <p className={styles.lede}>Enter a TikTok handle. See what the public posts can prove, find a potential local brand partner, and draft a pitch. We prepare a video to support the conversation.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-top")}
       <p className={styles.sources}>TikTok public scans can take a few minutes. Some public posts or footage may be unavailable. Instagram automatic media access is not connected yet.</p>
+      <ul className={styles.trust}><li>Free</li><li>No login to scan</li><li>Reads public posts only</li><li>Never posts or messages for you</li></ul>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
     </section>
 
@@ -91,12 +93,12 @@ export default function Landing() {
 
     <section className={styles.final} data-reveal>
       <h2>Making money from posting should be <em>easy.</em></h2>
-      <p className={styles.lede}>Free for creators. Public scanning and video preparation can take a few minutes.</p>
+      <p className={styles.lede}>Explore your public results and draft a pitch before signing in. Public scanning and video preparation can take a few minutes.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-bottom")}
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
     </section>
 
-    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/viral">What's working</a><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
+    <footer className={styles.footer}><span>ABG · Automated brand growth. Built by Micky and Xuanming at Accelerate:ME, Manchester.</span><span><a href="/deals">My deals</a><a href="/viral">What&apos;s working</a><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
   </div>;
 }

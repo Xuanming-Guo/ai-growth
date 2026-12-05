@@ -137,3 +137,16 @@
 .card { background: radial-gradient(120% 90% at 85% 0%, #3a0f22 0%, #120e17 60%); border: 1px solid #ff3d7f33; color: var(--ink); box-shadow: 0 24px 60px -24px #ff3d7f55; }
 .screen h1 { letter-spacing: -0.03em; }
 :global(html):has(.page), :global(body):has(.page) { background: #07060a; }
+.agentSteps { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; }
+.agentSteps li { position: relative; padding-left: 34px; font-size: 18px; font-weight: 600; color: #b7a9b2; opacity: 0.35; transition: opacity 0.5s, color 0.5s; }
+.agentSteps li::before { content: ""; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #ffffff33; transition: all 0.5s; }
+.agentSteps li[data-state="now"] { opacity: 1; color: #f4eef2; }
+.agentSteps li[data-state="now"]::before { border-color: #ff3d7f; border-top-color: transparent; animation: agentSpin 0.8s linear infinite; }
+.agentSteps li[data-state="done"] { opacity: 0.85; }
+.agentSteps li[data-state="done"]::before { background: #ff3d7f; border-color: #ff3d7f; box-shadow: 0 0 16px #ff3d7f88; }
+@keyframes agentSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .agentSteps li[data-state="now"]::before { animation: none; } }
+.shortlist { list-style: none; margin: 18px 0 10px; padding: 0; display: grid; gap: 8px; }
+.shortlist li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 1px solid #ffffff22; border-radius: 14px; background: #120e17; }
+.shortlist a { font-weight: 800; color: #f4eef2; }
+.shortlist span { color: #b7a9b2; font-size: 14px; }

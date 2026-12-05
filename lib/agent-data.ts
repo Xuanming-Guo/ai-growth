@@ -11,7 +11,26 @@ const actors = {
 };
 
 export const scraperReady = () => Boolean(env.APIFY_TOKEN?.trim()) || env.APIFY_MOCK === "1";
-export const youtubeReady = () => Boolean(env.YOUTUBE_API_KEY?.trim()) || env.APIFY_MOCK === "1";
+// YouTube always works: the Data API when a key is set, otherwise the channel's public RSS feed.
+export const youtubeReady = () => true;
+
+/** Keyless fallback: the channel page names its channel id, and its public feed lists the last 15 uploads with views. */
+async function youtubeFeed(handle: string): Promise<Post[]> {
+  const page = await fetch(`https://www.youtube.com/@${encodeURIComponent(handle)}`, { headers: { "accept-language": "en-GB,en", cookie: "SOCS=CAI; CONSENT=YES+", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36" }, signal: AbortSignal.timeout(10_000) });
+  if (!page.ok) return [];
+  const channel = /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/.exec(await page.text())?.[1];
+  if (!channel) return [];
+  const feed = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`, { signal: AbortSignal.timeout(10_000) });
+  if (!feed.ok) return [];
+  const decode = (text: string) => text.replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  return (await feed.text()).split("<entry>").slice(1).flatMap((entry) => {
+    const id = /<yt:videoId>([\w-]{11})</.exec(entry)?.[1];
+    const views = Number(/<media:statistics views="(\d+)"/.exec(entry)?.[1]);
+    if (!id || !Number.isSafeInteger(views)) return [];
+    const caption = `${decode(/<media:title>([^<]*)/.exec(entry)?.[1] || "")}\n${decode(/<media:description>([^<]*)/.exec(entry)?.[1] || "")}`;
+    return [{ platform: "youtube" as const, url: `https://www.youtube.com/watch?v=${id}`, caption, views, likes: num(Number(/<media:starRating count="(\d+)"/.exec(entry)?.[1])), comments: null, postedAt: time(/<published>([^<]*)/.exec(entry)?.[1]) }];
+  });
+}
 
 async function youtubeApi(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
   const query = new URLSearchParams({ ...params, key: env.YOUTUBE_API_KEY!.trim() });
@@ -25,6 +44,7 @@ const seconds = (iso: string) => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)
 /** A channel's last 12 uploads with public view counts (official YouTube Data API, free key, ~4 quota units). */
 export async function youtubePosts(handle: string): Promise<Post[]> {
   if (env.APIFY_MOCK === "1") return mock.youtube(handle);
+  if (!env.YOUTUBE_API_KEY?.trim()) return youtubeFeed(handle);
   const channel = await youtubeApi("channels", { part: "contentDetails", forHandle: `@${handle}` });
   const uploads = ((channel.items as Array<{ contentDetails?: { relatedPlaylists?: { uploads?: string } } }>) || [])[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploads) return [];

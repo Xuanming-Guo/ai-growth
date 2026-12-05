@@ -10,7 +10,7 @@ import styles from "../onboard.module.css";
 
 type Card = { id: string; claimToken?: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
 type Pitch = { brand: string; message: string; followUp: string };
-type Step = "handle" | "views" | "report" | "card" | "brand" | "account" | "pitch";
+type Step = "handle" | "scanning" | "views" | "report" | "card" | "brand" | "account" | "pitch";
 type ProofPlatform = "instagram" | "tiktok";
 type ScanPost = { platform: "instagram" | "tiktok" | "youtube"; url: string; caption: string; views: number; score: number };
 type Report = {
@@ -35,6 +35,8 @@ export default function Home() {
   const [handle, setHandle] = useState("");
   const [platform, setPlatform] = useState<ProofPlatform>("instagram");
   const [views, setViews] = useState(["", "", "", "", ""]);
+  const [youtube, setYoutube] = useState("");
+  const [tick, setTick] = useState(0);
   const [bestHook, setBestHook] = useState("");
   const [card, setCard] = useState<Card | null>(null);
   const [report, setReport] = useState<Report | null>(null);
@@ -75,24 +77,33 @@ export default function Home() {
 
   function go(next: Step) { setError(""); setStep(next); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
-  async function makeCard(event?: FormEvent, typed?: string[]) {
+  // While the agent works, show each thing it is doing, one after another.
+  useEffect(() => {
+    if (step !== "scanning") return;
+    const timer = setInterval(() => setTick((value) => value + 1), 1400);
+    return () => clearInterval(timer);
+  }, [step]);
+
+  async function makeCard(event?: FormEvent, typed?: string[], youtubeHandle?: string) {
     event?.preventDefault(); if (busy) return;
     setBusy(true); setError("");
     try {
       if (!typed && platform === "instagram") {
         // The agent goes out first: finds the creator's accounts and reads their public posts.
-        const scan = await postJson<{ result: Report; proof: Card | null }>("/api/agent/scan", { handle });
+        setTick(0); go("scanning");
+        const scan = await postJson<{ result: Report; proof: Card | null }>("/api/agent/scan", { handle, ...(youtubeHandle ? { youtube: youtubeHandle } : {}) });
         if (scan.ok && scan.data.result) {
           setReport(scan.data.result);
           if (scan.data.proof) { saveProofClaim(scan.data.proof.id, scan.data.proof.claimToken); setCard(scan.data.proof); }
           go("report"); return;
         }
+        if (youtubeHandle) { go("views"); setError(scan.data.error || "Couldn't read that YouTube. Type your views instead."); return; }
       }
       const { ok, data } = await postJson<Card>("/api/proof", { handle, platform, ...(typed ? { views: typed, bestHook } : {}) });
       if (data.needViews) { go("views"); if (typed) setError(data.error || ""); return; }
       if (ok) { saveProofClaim(data.id, data.claimToken); setCard(data); go("card"); return; }
-      setError(data.error || "Something went wrong. Try again.");
-    } catch { setError("Couldn't connect. Check your connection and try again."); }
+      go(typed ? "views" : "handle"); setError(data.error || "Something went wrong. Try again.");
+    } catch { go(typed ? "views" : "handle"); setError("Couldn't connect. Check your connection and try again."); }
     finally { setBusy(false); }
   }
 
@@ -114,7 +125,7 @@ export default function Home() {
   }
 
   const shareUrl = card ? `${typeof window === "undefined" ? "" : window.location.origin}/p/${card.id}` : "";
-  const progress = { handle: 1, views: 1, report: 2, card: 2, brand: 3, account: 3, pitch: 4 }[step];
+  const progress = { handle: 1, scanning: 1, views: 1, report: 2, card: 2, brand: 3, account: 3, pitch: 4 }[step];
 
   return <div className={styles.page}>
     <header className={styles.header}>
@@ -144,10 +155,21 @@ export default function Home() {
         </div>}
       </section>}
 
+      {step === "scanning" && <section className={styles.screen} aria-live="polite">
+        <h1>Scanning <em>@{handle}</em></h1>
+        <p className={styles.lede}>Reading your public posts. Nothing is posted and no login is needed.</p>
+        <ol className={styles.agentSteps}>{["Finding your accounts", "Reading your recent public posts", "Comparing each post to your usual views", "Picking posts you can reuse with no filming", "Looking for brands that pay creators like you"].map((line, index) => <li key={line} data-state={index < tick ? "done" : index === tick ? "now" : "next"}>{line}</li>)}</ol>
+      </section>}
+
       {step === "views" && <section className={styles.screen}>
         <button className={styles.back} onClick={() => go("handle")}>Back</button>
-        <h1>Your last 5 posts.</h1>
-        <p className={styles.lede}>Open your {platformName(platform)} profile and type the view counts under your last 5 posts. 12k and 1.2m work.</p>
+        <h1>Let&apos;s find your <em>numbers.</em></h1>
+        <p className={styles.lede}>We couldn&apos;t read those {platformName(platform)} posts automatically yet. Scan your YouTube, or type the views under your last 5 posts (12k and 1.2m work).</p>
+        <form className={styles.field} onSubmit={(event) => { event.preventDefault(); void makeCard(undefined, undefined, youtube); }}>
+          <label htmlFor="youtube">Got a YouTube channel? We can read it automatically.</label>
+          <div><span>@</span><input id="youtube" value={youtube} onChange={(event) => setYoutube(event.target.value.replace(/^@/, ""))} placeholder="yourchannel" autoComplete="off" autoCapitalize="none" maxLength={60} /><button disabled={busy || youtube.trim().length < 3}>Scan it</button></div>
+        </form>
+        <p className={styles.small}>Or type your numbers below.</p>
         <form onSubmit={(event) => { event.preventDefault(); void makeCard(undefined, views.filter((value) => value.trim())); }}>
           <div className={styles.viewsGrid}>{views.map((value, index) => <input key={index} aria-label={`Views on post ${index + 1}`} inputMode="decimal" placeholder={["2.1k", "980", "1.4k", "12k", "1.1k"][index]} value={value} onChange={(event) => setViews(views.map((old, i) => i === index ? event.target.value : old))} />)}</div>
           <label className={styles.label} htmlFor="hook">What was your best one about? <small>optional</small></label>
@@ -158,7 +180,7 @@ export default function Home() {
 
       {step === "report" && report && <section className={styles.screen}>
         <h1>Here&apos;s what&apos;s <em>working.</em></h1>
-        <p className={styles.lede}>@{report.handle}{report.tiktokHandle ? ` and TikTok @${report.tiktokHandle}${report.tiktokFoundBy === "bio" ? " (found in your bio)" : report.tiktokFoundBy === "same_handle" ? " (same handle)" : ""}` : ""}{report.youtubeHandle ? ` and YouTube @${report.youtubeHandle}` : ""}. Read from your public posts just now.</p>
+        <p className={styles.lede}>Read just now from your public {report.platforms.map((item) => `${platformName(item.platform)} @${item.handle}`).join(", ")}{report.tiktokFoundBy === "bio" ? " (TikTok found in your bio)" : ""}.</p>
         <div className={styles.stats}>{report.platforms.map((item) => <div key={item.platform}><strong><PlatformIcon platform={item.platform} size={18} /> {item.best ? `${item.best.score}×` : "–"}</strong><span>best {platformName(item.platform)} post vs your usual {n(item.usualViews)} views</span></div>)}</div>
 
         {report.repost.length > 0 && <div className={styles.followUp}>

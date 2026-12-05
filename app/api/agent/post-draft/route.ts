@@ -3,7 +3,7 @@ import { z } from "zod";
 import { finishAi, reserveAi, structuredAi } from "@/lib/ai";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
 
-const inputSchema = z.object({ platform: z.enum(["instagram", "tiktok"]), handle: z.string().regex(/^[a-zA-Z0-9._]{2,30}$/), exampleCaption: z.string().trim().max(500), topic: z.string().trim().max(180) }).strict();
+const inputSchema = z.object({ platform: z.enum(["instagram", "tiktok", "youtube"]), handle: z.string().regex(/^[a-zA-Z0-9._-]{2,30}$/), exampleCaption: z.string().trim().max(500), topic: z.string().trim().max(180) }).strict();
 const draftSchema = z.object({ hook: z.string().trim().min(5).max(90), caption: z.string().trim().min(10).max(500), reason: z.string().trim().min(10).max(200) }).strict();
 const schema = { type: "object", properties: {
   hook: { type: "string", description: "A filmable opening line, at most 80 characters." },
