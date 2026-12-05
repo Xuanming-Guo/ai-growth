@@ -10,6 +10,8 @@ helpers = {"re": re, "pathlib": pathlib, "Image": Image, "ImageDraw": ImageDraw,
            "COLORS": {"pink": "#ff2e88", "white": "#f7f3f7"}}
 exec(SOURCE[SOURCE.index("def font("):SOURCE.index("def wrapped_lines(")], helpers)
 exec(SOURCE[SOURCE.index("def ease_out_back("):SOURCE.index("def public_sources(")], helpers)
+exec(SOURCE[SOURCE.index("def clean_text("):SOURCE.index("def validated_job(")], helpers)
+exec(SOURCE[SOURCE.index("def end_card("):SOURCE.index("def font(")], helpers)
 
 
 class EditorV2(unittest.TestCase):
@@ -32,6 +34,14 @@ class EditorV2(unittest.TestCase):
     def test_punch_in_keeps_frame_size(self):
         frame = Image.new("RGB", (720, 1280), "red")
         self.assertEqual(helpers["punch_in"](frame, 0).size, (720, 1280))
+
+
+    def test_end_card_keeps_business_offer_and_safe_code(self):
+        card = helpers["end_card"]({"business": "Ancoats Coffee Co.", "offer": "20% off", "code": "ABG20"})
+        self.assertEqual(card, {"endCard": {"business": "Ancoats Coffee Co.", "offer": "20% off", "code": "ABG20"}})
+        self.assertEqual(helpers["end_card"]({"business": "X", "offer": "Y", "code": "<b>"}), {"endCard": {"business": "X", "offer": "Y"}})
+        self.assertEqual(helpers["end_card"]({"business": "", "offer": "Y"}), {})
+        self.assertEqual(helpers["end_card"](None), {})
 
 
 if __name__ == "__main__":

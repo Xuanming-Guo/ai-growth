@@ -71,8 +71,23 @@ def validated_job(raw):
             "caption": clean_text(script.get("caption"), 1000),
             "topic": clean_text(script.get("topic"), 60),
             "sourceSummary": clean_text(script.get("sourceSummary"), 500),
+            **end_card(script.get("endCard")),
         },
     }
+
+
+def end_card(raw):
+    """Campaign videos name the business, its offer and the till code on the last scene."""
+    if not isinstance(raw, dict):
+        return {}
+    try:
+        card = {"business": clean_text(raw.get("business"), 60), "offer": clean_text(raw.get("offer"), 80)}
+    except ValueError:
+        return {}
+    code = raw.get("code")
+    if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9-]{2,20}", code):
+        card["code"] = code
+    return {"endCard": card}
 
 
 def font(size, bold=False):
@@ -121,6 +136,18 @@ def scene_overlay(job, index, source_id):
     draw.text((55, 776), eyebrow[:55], font=font(23, True), fill=COLORS["pink"])
     draw.rounded_rectangle((55, 1109, 665, 1116), radius=3, fill="#514c57")
     draw.rounded_rectangle((55, 1109, 55 + int(610 * (index + 1) / 4), 1116), radius=3, fill=COLORS["pink"])
+    card = script.get("endCard")
+    if index == 3 and card:
+        draw.rounded_rectangle((34, 170, 686, 420 if card.get("code") else 340), radius=28, fill=(255, 46, 136, 235))
+        draw.text((62, 198), "MADE FOR", font=font(22, True), fill=COLORS["white"])
+        name_face = font(48, True)
+        for line_index, line in enumerate(wrapped_lines(draw, card["business"], name_face, WIDTH - 130, 1)):
+            draw.text((62, 230 + line_index * 56), line, font=name_face, fill=COLORS["white"])
+        for line_index, line in enumerate(wrapped_lines(draw, card["offer"], font(26, True), WIDTH - 130, 1)):
+            draw.text((62, 296), line, font=font(26, True), fill=COLORS["white"])
+        if card.get("code"):
+            draw.rounded_rectangle((62, 344, 62 + 30 + int(draw.textlength(f"CODE {card['code']}", font=font(28, True))), 396), radius=14, fill=(16, 13, 23, 255))
+            draw.text((77, 352), f"CODE {card['code']}", font=font(28, True), fill=COLORS["white"])
     if not source_id:
         draw.text((50, 1170), "TEXT-ONLY FALLBACK · NO ACCOUNT FOOTAGE", font=font(16, True), fill=COLORS["white"])
     return image
@@ -311,7 +338,8 @@ def render(job, destination, sources=None):
     sources = sources or []
     scenes = [scene_overlay(job, index, sources[0]["id"] if sources else None) for index in range(4)]
     script = job["script"]
-    words_for = [script["hook"], script["lines"][0], script["lines"][1], f'{script["lines"][2]} {script["cta"]}']
+    last = script["lines"][2] if script["lines"][2][-1:] in ".!?" else script["lines"][2] + "."
+    words_for = [script["hook"], script["lines"][0], script["lines"][1], f'{last} {script["cta"]}']
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     command = [
         ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
