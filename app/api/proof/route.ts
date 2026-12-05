@@ -5,25 +5,43 @@ import { buildProof, parseCount } from "@/lib/proof";
 import { median } from "@/lib/trend-score";
 import { recentPublicProof, saveProof } from "@/lib/proof-data";
 import { captionHook, cleanHandle } from "@/lib/reel-trends";
+import { tiktokAccount } from "@/lib/monitor";
 import { apiJson, database, sameOrigin } from "@/lib/server";
 
 const dailyScanCap = 150;
 
-/** Make a proof card from public reels (when APIFY_TOKEN is set) or from view counts the creator types. */
+/** Make a proof card from the saved public snapshot, or from view counts the creator types. */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
-  const body = await request.json().catch(() => null) as { handle?: unknown; views?: unknown; bestUrl?: unknown; bestHook?: unknown } | null;
-  const handle = typeof body?.handle === "string" ? cleanHandle(body.handle) : null;
-  if (!handle) return apiJson({ error: "Type your Instagram username, like @yourname." }, 400);
+  const raw = await request.text();
+  if (raw.length > 2_000) return apiJson({ error: "Request too large." }, 413);
+  let body: { platform?: unknown; handle?: unknown; views?: unknown; bestUrl?: unknown; bestHook?: unknown } | null = null;
+  try { body = JSON.parse(raw); } catch { return apiJson({ error: "Invalid request." }, 400); }
+  const platform = body?.platform === "tiktok" ? "tiktok" : "instagram";
+  const handle = typeof body?.handle === "string" ? (platform === "tiktok" ? tiktokAccount(body.handle) : cleanHandle(body.handle)) : null;
+  if (!handle) return apiJson({ error: `Type a valid ${platform === "tiktok" ? "TikTok" : "Instagram"} username, like @yourname.` }, 400);
   const account = await getAccount(request).catch(() => null);
 
   const typed = Array.isArray(body?.views) ? body.views.slice(0, 12).map((value) => typeof value === "number" ? value : typeof value === "string" ? parseCount(value) : NaN).filter((value) => Number.isFinite(value) && value >= 0) : [];
   if (typed.length) {
     const proof = buildProof(typed);
     if (!proof) return apiJson({ error: "Add the views from at least 3 of your recent posts." }, 400);
-    const bestUrl = typeof body?.bestUrl === "string" && /^https:\/\/(www\.)?instagram\.com\//.test(body.bestUrl.trim()) ? body.bestUrl.trim().slice(0, 250) : "";
+    const bestUrl = typeof body?.bestUrl === "string" && (platform === "tiktok" ? /^https:\/\/(www\.)?tiktok\.com\/@[a-zA-Z0-9._]+\/video\/\d+\/?$/.test(body.bestUrl.trim()) : /^https:\/\/(www\.)?instagram\.com\//.test(body.bestUrl.trim())) ? body.bestUrl.trim().slice(0, 250) : "";
     const bestHook = typeof body?.bestHook === "string" ? body.bestHook.trim().slice(0, 120) : "";
-    return apiJson(await saveProof({ ...proof, handle, source: "self_reported", bestUrl, bestHook, engagementPerThousand: null }, account?.id || null), 201);
+    return apiJson(await saveProof({ ...proof, handle, source: platform === "tiktok" ? "tiktok_self_reported" : "self_reported", bestUrl, bestHook, engagementPerThousand: null }, account?.id || null), 201);
+  }
+
+  if (platform === "tiktok") {
+    const db = database();
+    const scan = await db.prepare("SELECT status FROM public_tiktok_scans WHERE handle = ?").bind(handle).first<{ status: string }>();
+    if (scan?.status !== "ready") return apiJson({ pendingScan: true, error: "Your TikTok scan is still running. Return to your account scan and try the proof card when it is ready." }, 409);
+    const rows = await db.prepare("SELECT p.video_id AS videoId, p.caption, p.views FROM public_tiktok_posts p JOIN public_tiktok_scans s ON s.handle = p.handle WHERE p.handle = ? AND p.observed_at = s.requested_at AND s.status = 'ready' ORDER BY p.posted_at DESC LIMIT 500")
+      .bind(handle).all<{ videoId: string; caption: string; views: number | null }>();
+    const posts = (rows.results || []).filter((row): row is { videoId: string; caption: string; views: number } => Number.isSafeInteger(row.views) && row.views !== null && row.views >= 0);
+    const proof = buildProof(posts.map((post) => post.views));
+    if (!proof) return apiJson({ needViews: true, error: "The public scan did not return enough readable view counts. Enter three recent counts to make a clearly labelled card." }, 200);
+    const best = posts.reduce((top, post) => post.views > top.views ? post : top);
+    return apiJson(await saveProof({ ...proof, handle, source: "tiktok_public", bestUrl: `https://www.tiktok.com/@${handle}/video/${best.videoId}`, bestHook: captionHook(best.caption), engagementPerThousand: null }, account?.id || null), 201);
   }
 
   if (!env.APIFY_TOKEN?.trim()) return apiJson({ needViews: true, error: "Type the views from your last few posts and we'll do the rest." }, 200);

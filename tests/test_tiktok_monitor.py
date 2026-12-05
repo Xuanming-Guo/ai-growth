@@ -1,6 +1,8 @@
 import importlib.util
 import pathlib
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 
 MODULE = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "tiktok-monitor.py"
 spec = importlib.util.spec_from_file_location("tiktok_monitor", MODULE)
@@ -23,6 +25,21 @@ class MetadataTests(unittest.TestCase):
     def test_rejects_bad_ids_and_unknown_counts(self):
         self.assertIsNone(monitor.normalize_video({"id": "bad"}))
         self.assertIsNone(monitor.normalize_video({"id": "7381234567890123456", "view_count": True})["views"])
+
+    def test_caption_fits_worker_limit_with_emoji(self):
+        result = monitor.normalize_video({"id": "7381234567890123456", "description": "a" * 299 + "😀"})
+        self.assertLessEqual(len(result["caption"].encode("utf-16-le")) // 2, 300)
+        self.assertEqual(result["caption"], "a" * 299)
+
+    def test_profile_listing_uses_requested_limit_without_changing_monitor_default(self):
+        row = '{"id":"7381234567890123456","view_count":120,"description":"test"}\n'
+        with patch.object(monitor.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout=row, stderr="")) as run:
+            self.assertEqual(len(monitor.scan_profile("mouse_house06", limit=501)), 1)
+            self.assertEqual(run.call_args.args[0][run.call_args.args[0].index("--playlist-end") + 1], "501")
+            monitor.scan_profile("mouse_house06")
+            self.assertEqual(run.call_args.args[0][run.call_args.args[0].index("--playlist-end") + 1], "20")
+        with self.assertRaises(ValueError):
+            monitor.scan_profile("mouse_house06", limit=502)
 
 
 if __name__ == "__main__":

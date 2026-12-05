@@ -7,12 +7,13 @@ import { PlatformIcon } from "@/lib/platform-icons";
 import styles from "./create.module.css";
 
 type Platform = "instagram" | "tiktok";
-type PublicPost = { videoId: string; url: string; caption: string; views: number | null; postedAt: number | null };
-type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; scannedAt?: number | null; postCount?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; source?: string; error?: string };
+type VisualAnalysis = { opening: string; sequence: string; visibleText: string; format: string; reusableIdea: string };
+type PublicPost = { videoId: string; url: string; caption: string; views: number | null; postedAt: number | null; mediaKind?: string | null; analysis?: VisualAnalysis | null };
+type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
 const maxBytes = 150 * 1024 * 1024;
 
 function opening(caption: string) {
-  return caption.split("\n").map((line) => line.replace(/[#@][\w.]+/g, "").trim()).find((line) => line.length > 3)?.slice(0, 80) || "A better look at this";
+  return caption.split("\n").map((line) => line.replace(/[#@][\w.]+/g, "").trim()).find((line) => line.length > 3)?.slice(0, 80) || "";
 }
 
 export default function CreatePage() {
@@ -35,20 +36,19 @@ export default function CreatePage() {
     const result = await response.json() as PublicScan;
     if (!response.ok) throw new Error(result.error || "Could not read the public scan.");
     setScan(result);
-    if (result.best?.caption) setCaption((current) => current || result.best!.caption.slice(0, 500));
     return result;
   }
 
   async function begin(name: string, chosen: Platform) {
     const clean = name.trim().replace(/^@/, "");
-    if (!/^[A-Za-z0-9._]{2,30}$/.test(clean)) { setError("Enter a valid account handle."); return; }
+    if (!new RegExp(`^[A-Za-z0-9._]{2,${chosen === "tiktok" ? 24 : 30}}$`).test(clean)) { setError("Enter a valid account handle."); return; }
     setHandle(clean); setPlatform(chosen); setError(""); setScan(null);
     window.history.replaceState(null, "", `/create?platform=${chosen}&handle=${encodeURIComponent(clean)}`);
     if (chosen !== "tiktok") return;
     setScanBusy(true);
     try {
       const existing = await loadScan(clean);
-      if (existing.status === "ready" || existing.status === "queued") return;
+      if (existing.status === "queued" || (existing.status === "ready" && (existing.listingFinished || (existing.postCount || 0) >= 500))) return;
       const response = await fetch("/api/agent/public-tiktok", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: clean }) });
       const result = await response.json() as PublicScan;
       if (!response.ok) throw new Error(result.error || "Could not queue this scan.");
@@ -71,6 +71,11 @@ export default function CreatePage() {
     const timer = window.setInterval(() => { void loadScan(handle).catch(() => {}); }, 15_000);
     return () => window.clearInterval(timer);
   }, [platform, scan?.status, handle]);
+  useEffect(() => {
+    if (platform !== "tiktok" || scan?.status !== "ready" || !handle || (scan.analyzedCount || 0) + (scan.inspectionUnavailable || 0) >= (scan.postCount || 0)) return;
+    const timer = window.setInterval(() => { void loadScan(handle).catch(() => {}); }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [platform, scan?.status, scan?.analyzedCount, scan?.inspectionUnavailable, scan?.postCount, handle]);
 
   function submit(event: FormEvent) { event.preventDefault(); void begin(handle, platform); }
   function selectVideo(file: File | null) {
@@ -102,8 +107,9 @@ export default function CreatePage() {
   const best = scan?.best;
   const usual = scan?.usualViews;
   const ready = handle.length >= 2;
+  const proofHref = `/start?platform=${platform}&handle=${encodeURIComponent(handle)}`;
   return <div className={styles.page}>
-    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><a href="/start">Proof cards</a></header>
+    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><a href={ready ? proofHref : "/start"}>Proof cards</a></header>
     <main className={styles.main}>
       <p className={styles.eyebrow}>YOUR NEXT POST</p>
       <h1>Start with what<br /><em>already worked.</em></h1>
@@ -118,22 +124,23 @@ export default function CreatePage() {
           {platform === "tiktok" ? <>
             {scan?.status === "queued" && <p role="status">Your public TikTok scan is queued. It runs on a schedule and may take several minutes. You can prepare a video while it runs; this page checks for results automatically.</p>}
             {scan?.status === "unavailable" && <p>The public profile could not be read this time. <button className={styles.inline} onClick={() => void begin(handle, platform)}>Try again</button> or use your own footage below.</p>}
-            {scan?.status === "ready" && <><p className={styles.evidence}>Scanned {scan.postCount || 0} recent public videos {scan.scannedAt ? `on ${new Date(scan.scannedAt).toLocaleString("en-GB")}` : ""}. This is a sample, not a full account history. View counts are public snapshots.</p>
-              {best && usual !== null && usual !== undefined && <div className={styles.best}><div><span>BEST IN THIS SAMPLE</span><strong>{best.score}× <small>your usual {usual.toLocaleString("en-GB")} views</small></strong><p>{opening(best.caption)}</p><a href={best.url} target="_blank" rel="noopener noreferrer">Watch original ↗</a></div><span className={styles.viewCount}>{best.views?.toLocaleString("en-GB")} views</span></div>}
-              {scan.posts?.length ? <details className={styles.posts}><summary>See all {scan.posts.length} sampled posts</summary><ol>{scan.posts.map((post) => <li key={post.videoId}><a href={post.url} target="_blank" rel="noopener noreferrer">{opening(post.caption)}</a><span>{post.views?.toLocaleString("en-GB") ?? "Views unavailable"}</span></li>)}</ol></details> : <p>No public videos with usable view counts were returned.</p>}</>}
+            {scan?.status === "ready" && <><p className={styles.evidence}>Found {scan.postCount || 0} posts in the accessible public listing {scan.scannedAt ? `on ${new Date(scan.scannedAt).toLocaleString("en-GB")}` : ""}. {scan.listingFinished ? "The public listing ended here; private, deleted or blocked posts may be missing." : "The scan stopped at its 500-post cap; older posts may be missing."} View counts are dated snapshots. {scan.analyzedCount || 0} posts have been inspected using sampled visual frames{scan.inspectionUnavailable ? `; ${scan.inspectionUnavailable} could not be inspected` : ""}.</p>
+              {best && usual !== null && usual !== undefined && <div className={styles.best}><div><span>BEST IN PUBLIC LISTING</span><strong>{best.score}× <small>this account’s median {usual.toLocaleString("en-GB")} views</small></strong><p>{opening(best.caption) || "Caption has no descriptive text"}</p><a href={best.url} target="_blank" rel="noopener noreferrer">Watch original ↗</a></div><span className={styles.viewCount}>{best.views?.toLocaleString("en-GB")} views</span></div>}
+              {scan.visualExamples?.length ? <div className={styles.posts}><h3>What the top posts show</h3><p className={styles.evidence}>These observations come from a few sampled frames per post. They do not include full video, speech or audience retention.</p><ol>{scan.visualExamples.map((post) => <li key={post.videoId}><div><a href={post.url} target="_blank" rel="noopener noreferrer">{post.analysis?.format || "Public post"} · {post.views?.toLocaleString("en-GB") ?? "unknown"} views</a><p><strong>Opening:</strong> {post.analysis?.opening}</p><p><strong>Sequence:</strong> {post.analysis?.sequence}</p>{post.analysis?.visibleText && <p><strong>Visible text:</strong> {post.analysis.visibleText}</p>}<p><strong>Try with your own footage:</strong> {post.analysis?.reusableIdea}</p></div></li>)}</ol></div> : <p className={styles.evidence}>Visual inspection is queued. You can still use the public counts now.</p>}
+              {scan.posts?.length ? <details className={styles.posts}><summary>See the latest {scan.posts.length} posts</summary><ol>{scan.posts.map((post) => <li key={post.videoId}><a href={post.url} target="_blank" rel="noopener noreferrer">{opening(post.caption) || "Open public post"}</a><span>{post.views?.toLocaleString("en-GB") ?? "Views unavailable"}</span></li>)}</ol></details> : <p>No public videos with usable view counts were returned.</p>}</>}
             {!scan && !scanBusy && <p>Check the account to request its public TikTok scan.</p>}
           </> : <p>Automatic Instagram history is not connected on this site. You can still make a postable cut below, or <a href={`/start?handle=${encodeURIComponent(handle)}`}>enter recent views</a> to create a clearly labelled proof card.</p>}
         </section>
         <section className={styles.panel} aria-labelledby="make-title"><div className={styles.sectionHead}><span>02 / MAKE THE NEXT ONE</span><h2 id="make-title">Use footage you own.</h2></div><p>Choose the original file from your camera roll. We edit it on this device; a public handle alone does not provide a downloadable source video or prove ownership.</p>
           <label htmlFor="post-topic" className={styles.fieldLabel}>What is this next video about? <small>Optional if we found a past post</small></label><input id="post-topic" className={styles.topicInput} value={topic} onChange={(event) => setTopic(event.target.value.slice(0, 180))} maxLength={180} placeholder="e.g. a one-hour beginner gym session" />
-          <button className={styles.suggest} type="button" disabled={draftBusy || (!best?.caption && topic.trim().length < 5)} onClick={() => void suggestDraft()}>{draftBusy ? "Writing…" : "Suggest a fresh hook and caption"}</button>
-          {draftReason && <p className={styles.evidence}>Why this angle: {draftReason} This suggestion uses your topic and public caption; it has not watched your footage.</p>}
+          <button className={styles.suggest} type="button" disabled={draftBusy || ((best?.caption.trim().length || 0) < 5 && !scan?.analyzedCount && topic.trim().length < 5)} onClick={() => void suggestDraft()}>{draftBusy ? "Writing…" : "Suggest a fresh hook and caption"}</button>
+          {draftReason && <p className={styles.evidence}>Why this angle: {draftReason} {platform === "tiktok" && (scan?.analyzedCount || 0) > 0 ? "This suggestion can use sampled visual frames from a public past post." : "This suggestion uses your topic and a public caption."} It has not inspected the video you upload here.</p>}
           <input id="owned-video" className={styles.fileInput} type="file" accept="video/*,.mp4,.mov,.webm" onChange={(event) => selectVideo(event.currentTarget.files?.[0] || null)} /><label className={styles.filePicker} htmlFor="owned-video">{source ? `Change video · ${source.name}` : "Choose a video from your phone"}</label>
           {source && <VideoEditor key={source.name + source.lastModified} source={source} platform={platform} suggestedTitle={draftHook || (best?.caption ? opening(best.caption) : "")} onExport={recordExport} />}
-          <div className={styles.caption}><label htmlFor="post-caption">Caption for your next post</label><textarea id="post-caption" value={caption} onChange={(event) => setCaption(event.target.value.slice(0, 500))} placeholder="Write a caption, or use the best public post as a starting point." rows={4} maxLength={500} /><button type="button" onClick={() => void copyCaption()} disabled={!caption.trim()}>{copied ? "Copied" : "Copy caption"}</button></div>
+          <div className={styles.caption}><label htmlFor="post-caption">Caption for your next post</label><textarea id="post-caption" value={caption} onChange={(event) => setCaption(event.target.value.slice(0, 500))} placeholder="Write a caption, or ask for a fresh draft based on your topic." rows={4} maxLength={500} /><button type="button" onClick={() => void copyCaption()} disabled={!caption.trim()}>{copied ? "Copied" : "Copy caption"}</button></div>
           {exported && <p role="status" className={styles.evidence}>Your {exported.type === "video/mp4" ? "MP4" : "WebM"} cut is ready in the editor above. Preview it, download it, then publish from your social app. Some platforms require MP4; export format depends on your phone browser.</p>}
         </section>
-        <section className={styles.next}><span>03 / PROVE IT</span><h2>Post it. Track it. Get paid.</h2><p>Once it is live, save the link and results. Turn your real reach into a proof card and apply to local business campaigns. A leaderboard makes the next test more fun.</p><div><a href="/start">Make a proof card</a><a href="/monitor">Track your niche</a><a href="/local">Find business campaigns</a><a href="/leaderboard">See the leaderboard</a></div></section>
+        <section className={styles.next}><span>03 / PROVE IT</span><h2>Post it. Track it. Get paid.</h2><p>Once it is live, save the link and results. Turn your real reach into a proof card and apply to local business campaigns. A leaderboard makes the next test more fun.</p><div><a href={proofHref}>Make a proof card</a><a href="/monitor">Track your niche</a><a href="/local">Find business campaigns</a><a href="/leaderboard">See the leaderboard</a></div></section>
       </>}
     </main>
   </div>;

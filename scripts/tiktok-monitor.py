@@ -15,7 +15,7 @@ ENDPOINT = f"{SITE_URL}/api/monitor/tiktok-discovery"
 AUDIENCE = "sendwise-tiktok-monitor"
 
 
-def request_json(url, token, data=None):
+def request_json(url, token, data=None, timeout=25):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", token):
         raise RuntimeError("Invalid GitHub token format")
     payload = None if data is None else json.dumps(data, ensure_ascii=False)
@@ -27,11 +27,11 @@ def request_json(url, token, data=None):
         config_path = config.name
     os.chmod(config_path, 0o600)
     try:
-        command = ["curl", "--silent", "--show-error", "--max-time", "25", "--config", config_path,
+        command = ["curl", "--silent", "--show-error", "--max-time", str(timeout), "--config", config_path,
                    "--write-out", "\n%{http_code}", url]
         if payload is not None:
             command.extend(["--header", "Content-Type: application/json", "--data-binary", "@-"])
-        result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=30, check=False)
+        result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=timeout + 5, check=False)
     finally:
         os.unlink(config_path)
     body, separator, status = result.stdout.rpartition("\n")
@@ -83,23 +83,26 @@ def normalize_video(item):
         caption = ""
     return {
         "videoId": video_id,
-        "caption": caption[:300],
+        # The receiving Zod validator counts UTF-16 units, not Python code points.
+        "caption": caption.encode("utf-16-le")[:600].decode("utf-16-le", errors="ignore"),
         "views": views,
         "postedAt": timestamp_ms(item),
     }
 
 
-def scan_profile(handle):
+def scan_profile(handle, limit=20):
     if not isinstance(handle, str) or not 2 <= len(handle) <= 24 or not all(
         char.isascii() and (char.isalnum() or char in "._") for char in handle
     ):
         raise ValueError("Invalid profile handle")
+    if not isinstance(limit, int) or not 1 <= limit <= 501:
+        raise ValueError("Invalid profile scan limit")
     command = [
         sys.executable, "-m", "yt_dlp", "--flat-playlist", "--dump-json",
-        "--playlist-end", "20", "--ignore-errors", "--no-warnings",
+        "--playlist-end", str(limit), "--ignore-errors", "--no-warnings",
         f"https://www.tiktok.com/@{handle}",
     ]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=45, check=False)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=180 if limit > 20 else 45, check=False)
     if result.returncode != 0 and not result.stdout.strip():
         raise RuntimeError(result.stderr.strip()[-300:] or "yt-dlp failed")
     videos = []
@@ -112,7 +115,7 @@ def scan_profile(handle):
             videos.append(video)
     if not videos:
         raise RuntimeError("No public videos returned; scan was not recorded")
-    return list({video["videoId"]: video for video in videos}.values())[:20]
+    return list({video["videoId"]: video for video in videos}.values())[:limit]
 
 
 def main():
