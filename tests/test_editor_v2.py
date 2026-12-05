@@ -1,8 +1,13 @@
 """Editor helpers in scripts/auto_video_runner.py, checked without network or media tools."""
 import functools
+import importlib.util
+import json
 import pathlib
 import re
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
@@ -93,6 +98,89 @@ class EditorV3(unittest.TestCase):
         frame = Image.new("RGB", (720, 1280), "red")
         self.assertEqual(helpers["punch"](frame, 0).size, (720, 1280))
         self.assertIs(helpers["punch"](frame, 6), frame)  # no drift after the punch settles
+
+
+# --- End to end: each edit mode's queued job JSON through main(), with only the network swapped out ---
+
+def load_runner():
+    spec = importlib.util.spec_from_file_location("auto_video_runner_e2e", SCRIPTS / "auto_video_runner.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def queued(script, ids, slot=0):
+    """The job shape the worker GET returns (app/api/agent/prepared-video/worker/route.ts), after a JSON round trip."""
+    return json.loads(json.dumps({"id": "dc718a1e-c22b-4aa9-8d23-4c064b003043", "handle": "mouse_house06",
+                                  "scanRequestedAt": 1796465659278 + slot, "script": script, "sourceVideoIds": ids[:6]}))
+
+
+def run_queue(runner, job, media):
+    """main() end to end: TikTok fetches return local media, the upload is captured instead of sent."""
+    uploads = []
+
+    def upload(token, *, job, video_path=None, source_ids=None, error=None):
+        uploads.append({"error": error, "ids": source_ids, "mp4": pathlib.Path(video_path).read_bytes() if video_path else b""})
+    with patch.object(runner, "request_json", return_value={"jobs": [job]}), patch.object(runner, "github_token", return_value="token"),             patch.object(runner, "public_sources", side_effect=lambda job, directory: [media[i] for i in job["sourceVideoIds"] if i in media]),             patch.object(runner, "worker_request", side_effect=upload):
+        runner.main()
+    return uploads
+
+
+class EditModesEndToEnd(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runner = load_runner()
+        cls.directory = tempfile.TemporaryDirectory()
+        clip = pathlib.Path(cls.directory.name) / "clip.mp4"
+        subprocess.run([cls.runner.imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=360x640:rate=30:duration=8",
+                        "-f", "lavfi", "-i", r"aevalsrc=0.8*sin(2*PI*880*t)*exp(-30*mod(t\,0.5)):d=8", "-c:v", "libx264", "-preset", "ultrafast",
+                        "-c:a", "aac", "-shortest", str(clip)], check=True)
+        photo = Image.new("RGB", (720, 1280), (90, 120, 160))
+        cls.ids = {"clip": "7400000000000000001", "clip2": "7400000000000000002", "photo": "7100000000000000001"}
+        cls.media = {cls.ids["clip"]: {"kind": "video", "id": cls.ids["clip"], "path": clip, "duration": 8.0},
+                     cls.ids["clip2"]: {"kind": "video", "id": cls.ids["clip2"], "path": clip, "duration": 8.0},
+                     cls.ids["photo"]: {"kind": "slideshow", "id": cls.ids["photo"], "images": [photo]}}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.directory.cleanup()
+
+    def assert_one_mp4(self, uploads, ids):
+        self.assertEqual(len(uploads), 1)
+        self.assertIsNone(uploads[0]["error"])
+        self.assertEqual(uploads[0]["mp4"][4:8], b"ftyp")
+        self.assertEqual(uploads[0]["ids"], ids)
+
+    def test_prepared_video_and_footage_upgrade(self):
+        # app/api/agent/prepared-video/route.ts: slot +0, and +1 for the footage upgrade.
+        script = {"hook": "Leg day? Never heard of her", "lines": ["My back took two years", "Fuel first, lift after", "Same order every morning"],
+                  "cta": "Follow for day two", "caption": "Two years of back day", "topic": "Back day",
+                  "sourceSummary": "12 accessible public TikTok posts; median 992 views. 2 posts were visually sampled as candidate footage."}
+        ids = [self.ids["clip"], self.ids["photo"]]
+        for slot in (0, 1):
+            self.assert_one_mp4(run_queue(self.runner, queued(script, ids, slot), self.media), ids)
+
+    def test_campaign_video_with_made_for_card(self):
+        # app/api/campaigns/[id]/video/route.ts: main post plus extraSourceVideoIds, and the business end card.
+        script = {"hook": "Where I refuel after back day", "lines": ["Back first", "Then a flat white", "Same table every time"],
+                  "cta": "Show the code at the till", "caption": "My post-gym stop", "topic": "Gym and coffee",
+                  "endCard": {"business": "Ancoats Coffee Co.", "offer": "20% off your first flat white", "code": "ABG20"},
+                  "sourceSummary": "Campaign for Ancoats Coffee Co.; remix of one inspected post from @mouse_house06."}
+        job = queued(script, [self.ids["clip"], self.ids["clip2"], self.ids["photo"]])
+        self.assertEqual(self.runner.validated_job(job)["script"]["endCard"]["code"], "ABG20")
+        self.assert_one_mp4(run_queue(self.runner, job, self.media), job["sourceVideoIds"])
+
+    def test_trend_recut(self):
+        # app/api/agent/trend-recut/route.ts: the plan rides in script.recut, the text slots are filled from it.
+        plan = {"trendName": "Creep progress", "trendSourceUrl": "https://www.tiktok.com/discover/creep", "sound": "Creep", "caption": "",
+                "before": "far from my goal but", "after": "better than where i started", "thenLabel": "2016", "nowLabel": "2026", "why": "",
+                "shots": [{"videoId": self.ids["photo"], "pick": "first", "seconds": 1.2, "era": "then", "speed": "normal"},
+                          {"videoId": self.ids["clip"], "pick": "first", "seconds": 4.5, "era": "now", "speed": "slow"}]}
+        script = {"hook": plan["before"], "lines": [plan["after"], plan["trendName"], plan["sound"]], "cta": 'Add "Creep" in TikTok',
+                  "caption": plan["after"], "topic": plan["trendName"], "sourceSummary": "Trend recut of 2 posts from @mouse_house06: Creep progress.", "recut": plan}
+        job = queued(script, [self.ids["photo"], self.ids["clip"]], 2)
+        self.assertEqual(len(self.runner.validated_job(job)["script"]["recut"]["shots"]), 2)
+        self.assert_one_mp4(run_queue(self.runner, job, self.media), [self.ids["photo"], self.ids["clip"]])
 
 
 if __name__ == "__main__":
