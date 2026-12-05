@@ -78,7 +78,7 @@ export default function JoinCampaign() {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
     <main className={styles.main}>
       {missing && <section className={styles.screen}><h1>This campaign has ended.</h1><a className={styles.primary} href="/start">See what your posts are worth</a></section>}
       {campaign && <section className={styles.screen}>

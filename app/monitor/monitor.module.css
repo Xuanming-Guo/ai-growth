@@ -18,3 +18,12 @@
 .hero h1,.authPanel h2,.settingsTop h2,.actionRow h2,.sectionHeading h3,.brand{font-family:"Tektur","Hanken Grotesk",sans-serif;letter-spacing:-.03em}
 .hero h1 em{font-family:inherit;color:#ff3d7f;font-style:normal}
 .primary{color:#fff}
+.watchHint{margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+.discoveryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.discoveryCard{min-width:0;padding:22px;border:1px solid var(--line);border-radius:12px;background:#120e17}
+.discoveryTop{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:12px;font-weight:800}
+.discoveryTop strong{padding:5px 8px;border-radius:99px;background:var(--mint);color:var(--green);font-size:11px}
+.discoveryCard h4{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:12px 0;min-height:65px;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.discoveryCard h4 a:hover{text-decoration:underline}
+.discoveryStats{display:flex;align-items:baseline;gap:7px;margin-bottom:11px}.discoveryStats strong{font-size:30px;letter-spacing:-.05em}.discoveryStats span{color:var(--muted);font-size:12px}
+@media(max-width:720px){.discoveryGrid{grid-template-columns:1fr}.discoveryCard h4{min-height:0}}

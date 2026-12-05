@@ -218,7 +218,9 @@ export const monitorSettings = sqliteTable("monitor_settings", {
   platform: text("platform").notNull(),
   instagramHandlesJson: text("instagram_handles_json").notNull().default("[]"),
   youtubeChannelsJson: text("youtube_channels_json").notNull().default("[]"),
+  tiktokHandlesJson: text("tiktok_handles_json").notNull().default("[]"),
   lastCheckedAt: integer("last_checked_at"),
+  tiktokLastCheckedAt: integer("tiktok_last_checked_at"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
@@ -266,6 +268,23 @@ export const monitorTiktokReadings = sqliteTable("monitor_tiktok_readings", {
   source: text("source").notNull().default("manual"),
   recordedAt: integer("recorded_at").notNull(),
 }, (table) => [index("monitor_tiktok_readings_video_time_idx").on(table.videoId, table.recordedAt)]);
+
+export const monitorTiktokDiscoveries = sqliteTable("monitor_tiktok_discoveries", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => authAccounts.id, { onDelete: "cascade" }),
+  handle: text("handle").notNull(),
+  videoId: text("video_id").notNull(),
+  url: text("url").notNull(),
+  caption: text("caption").notNull().default(""),
+  views: integer("views"),
+  postedAt: integer("posted_at"),
+  firstSeenAt: integer("first_seen_at").notNull(),
+  lastSeenAt: integer("last_seen_at").notNull(),
+  sampleMedianViews: integer("sample_median_views"),
+}, (table) => [
+  uniqueIndex("monitor_tiktok_discoveries_account_video_unique").on(table.accountId, table.videoId),
+  index("monitor_tiktok_discoveries_account_seen_idx").on(table.accountId, table.firstSeenAt),
+]);
 
 // A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
 export const proofCards = sqliteTable("proof_cards", {

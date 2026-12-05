@@ -53,7 +53,7 @@ export default function Leaderboard() {
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, [sort]);
   return <div className="studio-shell">
-    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span></a><nav><a href="/studio">Make a Reel</a></nav></div></header>
+    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a><nav><a href="/studio">Make a Reel</a></nav></div></header>
     <main className="studio-main"><section className="studio-board">
       <a className="studio-back" href="/studio"><ArrowLeft size={16} /> Back to studio</a>
       <div className="studio-eyebrow">CREATOR GALLERY</div><h1>Reels made here.</h1>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
 import TikTokLog from "./TikTokLog";
+import TikTokDiscoveries, { type Discovery } from "./TikTokDiscoveries";
 import styles from "./monitor.module.css";
 
 type Settings = {
@@ -13,7 +14,9 @@ type Settings = {
   platform: "instagram" | "youtube";
   instagramHandles: string[];
   youtubeChannels: string[];
+  tiktokHandles: string[];
   lastCheckedAt: number | null;
+  tiktokLastCheckedAt: number | null;
 };
 type Alert = { url: string; title: string; creator: string; platform: string; views: number; usualViews: number; score: number; postedAt: number | null; observedAt: number; source: string };
 type Campaign = { id: string; business: string; area: string; brief: string; offer: string; ratePence: number; budgetLeftPence: number };
@@ -24,13 +27,14 @@ type MonitorData = {
   sources: { youtube: boolean; instagram: boolean; businessResearch: boolean };
   businessResearchStatus?: string;
   alerts: Alert[];
+  discoveries: Discovery[];
   campaigns: Campaign[];
   businesses: Business[];
   outreach: Outreach[];
 };
 
-const defaults: Settings = { enabled: false, niche: "", area: "", platform: "instagram", instagramHandles: [], youtubeChannels: [], lastCheckedAt: null };
-const blank: MonitorData = { settings: null, sources: { youtube: false, instagram: false, businessResearch: false }, alerts: [], campaigns: [], businesses: [], outreach: [] };
+const defaults: Settings = { enabled: false, niche: "", area: "", platform: "instagram", instagramHandles: [], youtubeChannels: [], tiktokHandles: [], lastCheckedAt: null, tiktokLastCheckedAt: null };
+const blank: MonitorData = { settings: null, sources: { youtube: false, instagram: false, businessResearch: false }, alerts: [], discoveries: [], campaigns: [], businesses: [], outreach: [] };
 const number = (value: number) => value.toLocaleString("en-GB");
 const when = (value: number | null) => value && Number.isFinite(value) ? new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Unknown";
 const splitHandles = (value: string) => value.split(/[\s,]+/).map((handle) => handle.trim()).filter(Boolean);
@@ -50,6 +54,7 @@ export default function MonitorPage() {
   const [settings, setSettings] = useState<Settings>(defaults);
   const [instagramText, setInstagramText] = useState("");
   const [youtubeText, setYoutubeText] = useState("");
+  const [tiktokText, setTiktokText] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -63,6 +68,7 @@ export default function MonitorPage() {
     setSettings(result.settings || { ...defaults, niche: (params.get("topic") || "").slice(0, 80), area: "Manchester", platform: params.get("platform") === "youtube" ? "youtube" : "instagram" });
     setInstagramText((result.settings?.instagramHandles || []).join(", "));
     setYoutubeText((result.settings?.youtubeChannels || []).join(", "));
+    setTiktokText((result.settings?.tiktokHandles || []).map((handle) => `@${handle}`).join(", "));
     setLoaded(true);
   }
 
@@ -95,8 +101,9 @@ export default function MonitorPage() {
     event.preventDefault();
     const instagramHandles = splitHandles(instagramText);
     const youtubeChannels = splitHandles(youtubeText);
-    if (instagramHandles.length > 5 || youtubeChannels.length > 5) { setError("Add at most five accounts for each platform."); return; }
-    void act("save", () => request("/api/monitor", "PUT", { enabled: settings.enabled, niche: settings.niche, area: settings.area, platform: settings.platform, instagramHandles, youtubeChannels }), settings.enabled ? "Monitoring preferences saved. Check now to look for current public signals." : "Monitoring is off. Your preferences were saved.");
+    const tiktokHandles = splitHandles(tiktokText);
+    if (instagramHandles.length > 5 || youtubeChannels.length > 5 || tiktokHandles.length > 5) { setError("Add at most five accounts for each platform."); return; }
+    void act("save", () => request("/api/monitor", "PUT", { enabled: settings.enabled, niche: settings.niche, area: settings.area, platform: settings.platform, instagramHandles, youtubeChannels, tiktokHandles }), settings.enabled ? "Monitoring preferences saved. TikTok profiles are checked by a scheduled job; other sources can be checked now." : "Monitoring is off. Your preferences were saved.");
   }
 
   async function copy(draft: string) {
@@ -106,7 +113,7 @@ export default function MonitorPage() {
 
   return <div className={styles.page}>
     <header className={styles.header}>
-      <a className={styles.brand} href="/">ABG<span>.</span></a>
+      <a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
       <nav aria-label="Main navigation"><a href="/growth">Strategy</a><a href="/">Proof cards</a></nav>
     </header>
     <main className={styles.main}>
@@ -129,6 +136,7 @@ export default function MonitorPage() {
               <label>Main platform<select value={settings.platform} onChange={(event) => setSettings({ ...settings, platform: event.target.value as Settings["platform"] })}><option value="instagram">Instagram</option><option value="youtube">YouTube</option></select></label>
             </div>
             <details className={styles.watchAccounts}><summary>Follow specific creators <span>optional</span></summary><div className={styles.formGrid}><label>Instagram handles <small>up to five · separate with commas</small><textarea rows={2} maxLength={400} value={instagramText} onChange={(event) => setInstagramText(event.target.value)} placeholder="@creator1, @creator2" /></label><label>YouTube channels <small>up to five · separate with commas</small><textarea rows={2} maxLength={400} value={youtubeText} onChange={(event) => setYoutubeText(event.target.value)} placeholder="@channel1, @channel2" /></label></div></details>
+            <div className={styles.formGrid}><label>TikTok profiles to scan <small>optional; up to five public handles, separated with commas</small><textarea rows={2} maxLength={400} value={tiktokText} onChange={(event) => setTiktokText(event.target.value)} placeholder="@creator1, @creator2" /></label></div><p className={styles.watchHint}>A GitHub Actions job checks saved TikTok profiles about hourly. Counts and posting times come from yt-dlp and can be incomplete.</p>
             <div className={styles.formBottom}><button className={styles.primary} disabled={Boolean(busy)}>{busy === "save" ? "Saving…" : "Save preferences"}</button><span>Nothing is sent to creators or brands automatically.</span></div>
           </form>
         </section>
@@ -140,6 +148,7 @@ export default function MonitorPage() {
           <div className={styles.actionRow}><div><p className={styles.eyebrow}>02 · CURRENT SIGNALS</p><h2>What is happening now.</h2><p>Last checked {when(data.settings?.lastCheckedAt || null)}. Results depend on connected public sources and may be incomplete.</p></div><button className={styles.secondary} disabled={Boolean(busy)} onClick={() => void act("refresh", () => request("/api/monitor/refresh", "POST", {}), "Public signals checked. New results, if available, appear below.")}>{busy === "refresh" ? "Checking…" : "Check now ↗"}</button></div>
           <div className={styles.sourceStrip}><span><i data-on={data.sources.youtube} />YouTube {data.sources.youtube ? "available" : "unavailable"}</span><span><i data-on={data.sources.instagram} />Instagram {data.sources.instagram ? "available" : "unavailable"}</span><span><i data-on={data.sources.businessResearch} />Business research {data.sources.businessResearch ? "available" : "unavailable"}</span></div>
 
+          {data.settings.tiktokHandles.length > 0 && <TikTokDiscoveries discoveries={data.discoveries} lastCheckedAt={data.settings.tiktokLastCheckedAt} />}
           <TikTokLog />
 
           <section className={styles.section} aria-labelledby="signals-title"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>POSTS TO STUDY</p><h3 id="signals-title">Breakouts in your orbit<span className={styles.count}>{data.alerts.length}</span></h3></div><p>Views compared with each creator’s usual, where available.</p></div>

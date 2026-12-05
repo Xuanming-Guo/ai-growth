@@ -106,7 +106,7 @@ export default function LiveProgress() {
   }, [refreshNow, period]);
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span></a><nav><a href="/leaderboard">Leaderboard</a></nav></div></header>
+    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a><nav><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main"><section className="studio-live">
       <a className="studio-back" href="/growth"><ArrowLeft size={16} /> Back to strategy</a>
       <div className="studio-eyebrow">CREATOR ACTIVITY</div>

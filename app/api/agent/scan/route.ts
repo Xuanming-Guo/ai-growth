@@ -16,7 +16,11 @@ const dailyScanCap = 20;
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
-  const body = await request.json().catch(() => null) as { handle?: unknown; tiktok?: unknown; youtube?: unknown } | null;
+  if (Number(request.headers.get("content-length")) > 2_000) return apiJson({ error: "Request too large." }, 413);
+  const raw = await request.text();
+  if (raw.length > 2_000) return apiJson({ error: "Request too large." }, 413);
+  let body: { handle?: unknown; tiktok?: unknown; youtube?: unknown } | null = null;
+  try { body = JSON.parse(raw); } catch { return apiJson({ error: "Invalid request." }, 400); }
   const handle = typeof body?.handle === "string" ? cleanHandle(body.handle) : null;
   if (!handle) return apiJson({ error: "Type your Instagram username, like @yourname." }, 400);
   const account = await getAccount(request).catch(() => null);

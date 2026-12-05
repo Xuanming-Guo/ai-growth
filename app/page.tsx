@@ -12,11 +12,11 @@ import styles from "./landing.module.css";
 const Scene = lazy(() => import("./landing/Scene"));
 
 const chapters = [
-  { kicker: "01 · Find", title: "One handle. It finds the rest.", body: "Paste your Instagram. ABG reads your profile, finds your TikTok and YouTube from your bio, and pulls your latest posts from each. No logins, nothing posted." },
-  { kicker: "02 · Read", title: "It reads every post you made.", body: "Real public view counts, not guesses about the algorithm. Each post is measured against your own usual, so a small account's breakout counts." },
-  { kicker: "03 · Spot", title: "It spots what already worked.", body: "Your 16k post on a 1.2k account is a 13.3× breakout. That's the format people actually watched, and the proof brands want to see." },
-  { kicker: "04 · Repost", title: "Your next post is already made.", body: "Breakouts that never went up on your other platform, and month-old winners to re-cut. The first posts cost you zero filming." },
-  { kicker: "05 · Get paid", title: "It finds who pays creators like you.", body: "Brands running paid posts with creators in your niche, and local businesses paying per real view. Pitch them with your numbers in one tap." },
+  { kicker: "01 · Start", title: "Start with your account.", body: "Paste your Instagram handle. When public scanning is available, ABG reads recent posts across linked platforms. Otherwise, add your own recent view counts." },
+  { kicker: "02 · Compare", title: "Find your usual reach.", body: "See your best post beside a baseline from recent views. Public counts and the numbers you enter are clearly labelled so you know what the evidence can support." },
+  { kicker: "03 · Learn", title: "Study what already worked.", body: "A breakout is a clue. Open the original, note its hook and format, then choose one thing to test in your next post." },
+  { kicker: "04 · Make", title: "Make the next post easier.", body: "Use your best idea as a starting point for a new brief, or build a growth plan for a new account. You decide what to film and publish." },
+  { kicker: "05 · Pitch", title: "Show your work to a brand.", body: "Create a shareable proof card, find an open campaign, or draft a pitch to a business you choose. You approve every message." },
 ];
 
 export default function Landing() {
@@ -58,7 +58,7 @@ export default function Landing() {
     <label htmlFor={id} className={styles.srOnly}>Your Instagram handle</label>
     <span>@</span>
     <input id={id} value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" autoComplete="off" autoCapitalize="none" maxLength={40} />
-    <button>Scan me</button>
+    <button>Get started</button>
   </form>;
 
   return <div ref={root} className={styles.page}>
@@ -66,16 +66,16 @@ export default function Landing() {
     <div className={styles.grain} aria-hidden="true" />
 
     <header className={styles.header}>
-      <a href="/" className={styles.brand}>ABG<span>.</span></a>
+      <a href="/" className={styles.brand}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
       <nav><a href="/local">For businesses</a><a href="/start" className={styles.navCta}>Start</a></nav>
     </header>
 
     <section className={styles.hero} data-hero>
       <p className={styles.eyebrow}>ABG · Automated brand growth</p>
-      <h1>Your growth team.<br /><em>On autopilot.</em></h1>
-      <p className={styles.lede}>A growth agent for creators. Paste your @ and ABG goes out, reads your Instagram, TikTok and YouTube, finds what already works, hands you posts you&apos;ve already made, and finds who pays creators like you.</p>
+      <h1>Your growth team.<br /><em>In your pocket.</em></h1>
+      <p className={styles.lede}>Turn your recent posts into a clear next move and a proof card for brands. Start with your Instagram handle. Public scans are available when connected; entering your own views always works.</p>
       {form("handle-top")}
-      <p className={styles.sources}>Reads your public <PlatformIcon platform="instagram" size={18} /> Instagram <PlatformIcon platform="tiktok" size={18} /> TikTok <PlatformIcon platform="youtube" size={18} /> YouTube</p>
+      <p className={styles.sources}>Plan for <PlatformIcon platform="instagram" size={18} /> Instagram <PlatformIcon platform="tiktok" size={18} /> TikTok <PlatformIcon platform="youtube" size={18} /> YouTube</p>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
     </section>
 

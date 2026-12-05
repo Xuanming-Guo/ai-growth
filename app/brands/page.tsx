@@ -23,7 +23,7 @@ export default function Brands() {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
     <main className={styles.main}>
       {done ? <section className={styles.screen}><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>The ABG team will review your note and follow up about a possible pilot.</p></section> : <section className={styles.screen}>
         <h1>Pay for posts that <em>work.</em></h1>

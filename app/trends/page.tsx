@@ -23,7 +23,7 @@ export default function TrendsPage() {
   const rising = scan?.items.filter((item) => item.move === "up") || [];
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a><a href="/growth">Get my plan</a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a><a href="/growth">Get my plan</a></header>
     <main className={styles.main}>
       {failed && <p className={styles.empty}>The scan couldn&apos;t load. Refresh to try again.</p>}
       {!scan && !failed && <p className={styles.empty}>Loading the scan…</p>}

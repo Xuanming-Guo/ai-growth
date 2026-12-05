@@ -98,7 +98,7 @@ export default function DeviceCheck() {
   }
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span></a></div></header>
+    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></div></header>
     <main className="studio-main"><section className="studio-narrow device-check">
       <div className="studio-eyebrow">DEVICE CHECK</div>
       <h1>Can this phone make a Reel?</h1>

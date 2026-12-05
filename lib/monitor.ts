@@ -4,7 +4,7 @@ import { normalizeNiche } from "./trend-score.ts";
 
 export type MonitorSettings = {
   enabled: boolean; niche: string; area: string; platform: "instagram" | "youtube";
-  instagramHandles: string[]; youtubeChannels: string[]; lastCheckedAt: number | null;
+  instagramHandles: string[]; youtubeChannels: string[]; tiktokHandles: string[]; lastCheckedAt: number | null; tiktokLastCheckedAt: number | null;
 };
 
 const watchList = z.array(z.string().trim().max(120)).max(5);
@@ -23,8 +23,21 @@ function instagramAccount(value: string): string | null {
 export const monitorInputSchema = z.object({
   enabled: z.boolean(), niche: z.string().trim().min(2).max(80), area: z.string().trim().min(2).max(80),
   platform: z.enum(["instagram", "youtube"]),
-  instagramHandles: watchList.default([]), youtubeChannels: watchList.default([]),
+  instagramHandles: watchList.default([]), youtubeChannels: watchList.default([]), tiktokHandles: watchList.default([]),
 }).strict();
+
+export function tiktokAccount(value: string): string | null {
+  const raw = value.trim();
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== "https:" || !/^(www\.)?tiktok\.com$/i.test(url.hostname)) return null;
+      const parts = url.pathname.split("/").filter(Boolean);
+      return parts.length === 1 && /^@[a-zA-Z0-9._]{2,24}$/.test(parts[0]) ? parts[0].slice(1).toLowerCase() : null;
+    } catch { return null; }
+  }
+  return /^@?[a-zA-Z0-9._]{2,24}$/.test(raw) ? raw.replace(/^@/, "").toLowerCase() : null;
+}
 
 export function youtubeChannel(value: string): string | null {
   let raw = value.trim();
@@ -41,16 +54,17 @@ export function youtubeChannel(value: string): string | null {
   return null;
 }
 
-export function normalizeMonitorInput(value: unknown): Omit<MonitorSettings, "lastCheckedAt"> | null {
+export function normalizeMonitorInput(value: unknown): Omit<MonitorSettings, "lastCheckedAt" | "tiktokLastCheckedAt"> | null {
   const parsed = monitorInputSchema.safeParse(value);
   if (!parsed.success) return null;
   const niche = normalizeNiche(parsed.data.niche);
   if (niche.length < 2) return null;
   const instagramHandles = [...new Set(parsed.data.instagramHandles.map(instagramAccount))];
   const youtubeChannels = [...new Set(parsed.data.youtubeChannels.map(youtubeChannel))];
-  if (instagramHandles.includes(null) || youtubeChannels.includes(null)) return null;
+  const tiktokHandles = [...new Set(parsed.data.tiktokHandles.map(tiktokAccount))];
+  if (instagramHandles.includes(null) || youtubeChannels.includes(null) || tiktokHandles.includes(null)) return null;
   return { enabled: parsed.data.enabled, niche, area: parsed.data.area.replace(/\s+/g, " "), platform: parsed.data.platform,
-    instagramHandles: instagramHandles as string[], youtubeChannels: youtubeChannels as string[] };
+    instagramHandles: instagramHandles as string[], youtubeChannels: youtubeChannels as string[], tiktokHandles: tiktokHandles as string[] };
 }
 
 export function safeBusinessWebsite(value: unknown): string | null {
