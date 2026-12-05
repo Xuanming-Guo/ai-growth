@@ -1,11 +1,12 @@
 """Poll opted-in public TikTok profiles from GitHub Actions and send metadata to ABG."""
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
-import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -15,30 +16,30 @@ AUDIENCE = "sendwise-tiktok-monitor"
 
 
 def request_json(url, token, data=None):
-    payload = None if data is None else json.dumps(data).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/json",
-            **({"Content-Type": "application/json"} if payload is not None else {}),
-        },
-        method="POST" if payload is not None else "GET",
-    )
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", token):
+        raise RuntimeError("Invalid GitHub token format")
+    payload = None if data is None else json.dumps(data, ensure_ascii=False)
+    # The hosting edge blocks Python urllib from GitHub runners (1010), while
+    # curl reaches the same Site. Keep the short-lived token out of argv/logs.
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as config:
+        config.write(f'header = "Authorization: Bearer {token}"\n')
+        config.write('header = "Accept: application/json"\n')
+        config_path = config.name
+    os.chmod(config_path, 0o600)
     try:
-        with urllib.request.urlopen(request, timeout=25) as response:
-            return json.load(response)
-    except urllib.error.HTTPError as error:
-        # Keep tokens out of logs while retaining enough detail to distinguish
-        # an application rejection from a hosting-edge challenge.
+        command = ["curl", "--silent", "--show-error", "--max-time", "25", "--config", config_path,
+                   "--write-out", "\n%{http_code}", url]
+        if payload is not None:
+            command.extend(["--header", "Content-Type: application/json", "--data-binary", "@-"])
+        result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=30, check=False)
+    finally:
+        os.unlink(config_path)
+    body, separator, status = result.stdout.rpartition("\n")
+    if result.returncode or not separator or not status.isdigit() or not 200 <= int(status) < 300:
         host = urllib.parse.urlparse(url).hostname
-        content_type = error.headers.get("Content-Type", "unknown")
-        ray = error.headers.get("CF-RAY", "none")
-        body = error.read(200).decode("utf-8", errors="replace")
-        raise RuntimeError(
-            f"{host} returned HTTP {error.code}; type={content_type}; ray={ray}; body={body!r}"
-        ) from error
+        detail = (body or result.stderr)[:200]
+        raise RuntimeError(f"{host} returned HTTP {status or 'unknown'}: {detail!r}")
+    return json.loads(body)
 
 
 def github_token():

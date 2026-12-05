@@ -14,8 +14,9 @@
 
 .header, .hero, .chapter, .final, .footer { position: relative; z-index: 2; }
 .header { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 20px clamp(16px, 4vw, 44px); mix-blend-mode: normal; }
-.brand { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -0.02em; }
+.brand { display: inline-flex; align-items: center; font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -0.02em; }
 .brand span { color: var(--hot); }
+.brand small { max-width: 140px; margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); color: var(--paper); font: 700 11px/1.25 var(--sans); letter-spacing: .07em; text-transform: uppercase; }
 .header nav { display: flex; gap: 18px; align-items: center; font-weight: 700; font-size: 14px; }
 .header nav a:hover { color: var(--hot); }
 .navCta { padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; background: #ffffff10; backdrop-filter: blur(8px); }
@@ -51,6 +52,7 @@
 .footer a:hover { color: var(--hot); }
 
 @media (max-width: 760px) {
+  .brand small { max-width: 105px; margin-left: 9px; padding-left: 9px; font-size: 10px; }
   .hero { justify-content: flex-end; padding-bottom: 7svh; }
   .hero h1 { font-size: clamp(40px, 12vw, 56px); }
   .copy { background: #0b080fd9; }
