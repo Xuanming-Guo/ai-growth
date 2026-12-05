@@ -32,3 +32,26 @@
 :global(html):has(.page), :global(body):has(.page) { background: #07060a; }
 .page { background: #07060a; color: #f4eef2; }
 .page ::selection { background: #ff3d7f; color: #fff; }
+
+/* Internal entry desk. Bright accents identify actions; the table stays plain. */
+.page { width: min(960px, calc(100% - 40px)); padding-top: 30px; }
+.page :focus-visible { outline: 3px solid #ffd66d; outline-offset: 3px; }
+:global(body):has(.page) { background: radial-gradient(circle at 100% 0, #ff3d7f1c, transparent 28%), #0e0a10; }
+.eyebrow { margin: 70px 0 12px; color: #ffd66d; font: 800 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; }
+.page h1 { margin-top: 0; max-width: 15ch; font-size: clamp(43px, 7vw, 72px); }
+.lede { max-width: 65ch; font-size: 17px; }
+.row { padding: 22px; border: 1px solid #ffffff2d; border-radius: 16px; background: #19121c; }
+.page label { font-size: 15px; }
+.page input, .page textarea { min-height: 48px; background: #0e0a10; border-color: #ffffff41; font-size: 16px; }
+.page input:focus, .page textarea:focus { border-color: #ffd66d; box-shadow: 0 0 0 3px #ffd66d33; }
+.auto { margin-top: 22px; padding: 26px; background: #19121c; border-color: #ffffff2d; border-left: 4px solid #ffd66d; }
+.auto h2, .or { font-size: 28px; }
+.or { margin-top: 42px; }
+.table { border-color: #ffffff2d; border-radius: 12px; overflow: hidden; background: #19121c; }
+.table th, .table td { border-bottom-color: #ffffff20; }
+.table tr[data-move="up"] td:last-child { color: #ffd66d; }
+.page button { border-radius: 10px; color: #1b1119; }
+.page button:hover:not(:disabled) { background: #ff80aa; }
+.ok { color: #ffd66d; }
+.error { color: #ff9ebe; }
+@media(max-width:560px) { .page { width: calc(100% - 32px); } .eyebrow { margin-top: 48px; } .row { padding: 18px; } .auto { padding: 20px; } .table { display: block; overflow-x: auto; } }

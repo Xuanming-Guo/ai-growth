@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { parseScanRows, scoreTrends } from "@/lib/trend-score";
 import styles from "./entry.module.css";
 
@@ -47,7 +48,8 @@ export default function TrendEntryPage() {
   }
 
   return <main className={styles.page}>
-    <a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
+    <Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link>
+    <p className={styles.eyebrow}>TEAM DESK · ADD EVIDENCE</p>
     <h1>Add to the trend scan</h1>
     <p className={styles.lede}>One post per line: link, format, views, the creator&apos;s usual views, creator, note. Commas or tabs both work, so you can paste straight from a spreadsheet. Usual views = the middle value of that creator&apos;s last 10 posts.</p>
     <form onSubmit={save}>

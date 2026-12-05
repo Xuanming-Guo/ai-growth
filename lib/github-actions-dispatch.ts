@@ -1,10 +1,17 @@
-const scanDispatchUrl = "https://api.github.com/repos/Xuanming-Guo/ai-growth/actions/workflows/tiktok-monitor.yml/dispatches";
-
 /** Start the public scanner when a profile is queued; the scheduled run remains a fallback. */
 export async function dispatchPublicTikTokScan(token: string | undefined, send: typeof fetch = fetch): Promise<boolean> {
+  return dispatchWorkflow("tiktok-monitor.yml", token, send);
+}
+
+/** Rendering has a separate queue so a long profile scan cannot block an MP4. */
+export async function dispatchPreparedVideo(token: string | undefined, send: typeof fetch = fetch): Promise<boolean> {
+  return dispatchWorkflow("prepared-video.yml", token, send);
+}
+
+async function dispatchWorkflow(workflow: "tiktok-monitor.yml" | "prepared-video.yml", token: string | undefined, send: typeof fetch): Promise<boolean> {
   if (!token?.trim()) return false;
   try {
-    const response = await send(scanDispatchUrl, {
+    const response = await send(`https://api.github.com/repos/Xuanming-Guo/ai-growth/actions/workflows/${workflow}/dispatches`, {
       method: "POST",
       headers: {
         accept: "application/vnd.github+json",

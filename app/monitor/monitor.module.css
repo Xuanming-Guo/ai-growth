@@ -4,6 +4,7 @@
 @media(max-width:420px){.hero h1{font-size:49px}.alertCard{flex-direction:column}.scoreBlock{align-items:flex-start;text-align:left}.draftTop{flex-direction:column}.authPanel{padding:20px}}
 .formGrid input,.formGrid select,.formGrid textarea{font-family:inherit;font-size:16px;font-weight:500;line-height:1.4}
 .draftCard textarea{font-family:inherit;font-size:14px;font-weight:500;line-height:1.5}
+.lockedDraft{min-height:130px;padding:15px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}.lockedDraft p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5;white-space:pre-wrap;user-select:none}.lockedDraft strong{display:block;font-size:13px}.lockedDraft a{display:inline-block;margin-top:8px;color:var(--green);font-size:13px;font-weight:750;text-decoration:underline}
 .primary,.secondary,.cardCta{font-family:inherit;font-size:14px;font-weight:800;line-height:1.2}
 .tiktokIntro{max-width:730px;margin-bottom:20px;color:var(--muted);font-size:14px;line-height:1.6}.tiktokIntro a{color:var(--green);font-weight:800;text-decoration:underline;text-underline-offset:3px}.tiktokIntro code{font-size:12px;color:var(--ink)}.tiktokForm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;padding:22px;border:1px solid var(--line);border-radius:12px;background:#120e17}.tiktokForm label{display:block;min-width:0;color:var(--ink);font-size:13px;font-weight:800}.tiktokForm label span{color:var(--muted);font-weight:500}.tiktokForm input{display:block;width:100%;min-width:0;min-height:48px;margin-top:7px;padding:11px 12px;border:1px solid #1c1520;border-radius:8px;background:#120e17;color:var(--ink);font:500 16px/1.3 inherit}.tiktokForm .primary{align-self:end}.tiktokList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.tiktokCard{min-width:0;padding:22px;border:1px solid var(--line);border-radius:12px;background:#120e17}.tiktokCardTop{display:flex;align-items:start;justify-content:space-between;gap:8px}.tiktokCard h4{margin:5px 0;font-size:19px}.tiktokCard h4 a:hover{text-decoration:underline}.tiktokNote{margin:2px 0 0;color:var(--muted);font-size:13px}.tiktokStats{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin:20px 0 15px}.tiktokStats strong{font-size:32px;line-height:1;letter-spacing:-.05em}.tiktokStats span{font-size:12px;color:var(--muted)}.tiktokStats .tiktokChange{color:var(--green);font-weight:800}.tiktokBars{display:grid;gap:8px;margin-bottom:18px}.tiktokBarRow{display:grid;grid-template-columns:56px minmax(0,1fr) 70px;gap:9px;align-items:center;color:var(--muted);font-size:11px}.tiktokBarRow>span{text-align:right}.tiktokTrack{height:10px;overflow:hidden;border-radius:99px;background:var(--mint)}.tiktokTrack>div{height:100%;border-radius:99px;background:var(--green)}.tiktokCard .secondary{min-height:39px;font-size:12px}.tiktokFootnote{margin:15px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
 @media(max-width:720px){.tiktokForm,.tiktokList{grid-template-columns:1fr}.tiktokForm .primary{width:100%}}
@@ -27,3 +28,50 @@
 .discoveryCard h4 a:hover{text-decoration:underline}
 .discoveryStats{display:flex;align-items:baseline;gap:7px;margin-bottom:11px}.discoveryStats strong{font-size:30px;letter-spacing:-.05em}.discoveryStats span{color:var(--muted);font-size:12px}
 @media(max-width:720px){.discoveryGrid{grid-template-columns:1fr}.discoveryCard h4{min-height:0}}
+
+/* Signal desk: a lively frame around measured data. */
+.page {
+  background:
+    radial-gradient(circle at 88% 4%, #ffd66d1a 0, transparent 23%),
+    radial-gradient(circle at 7% 30%, #ff3d7f20 0, transparent 28%),
+    #0e0a10;
+}
+.page :focus-visible { outline: 3px solid #ffd66d; outline-offset: 3px; }
+.header { border-bottom-color: #ffffff2d; }
+.header nav a:hover { color: #ffd66d; text-decoration: none; }
+.hero { position: relative; padding-top: clamp(66px, 9vw, 108px); border-bottom-color: #ffffff2d; }
+.hero::after { content: "GOOD IDEAS DON'T WAIT"; position: absolute; right: 0; bottom: 57px; max-width: 12ch; transform: rotate(7deg); color: #17111c; background: #ffd66d; padding: 13px 15px; border-radius: 4px; font: 800 13px/1.25 "IBM Plex Mono", ui-monospace, monospace; box-shadow: 7px 7px 0 #ff3d7f; }
+.hero h1 { max-width: 12ch; }
+.hero h1 em { color: #ffd66d; }
+.hero > p:last-child { max-width: 55ch; }
+.eyebrow { color: #ffd66d; font-size: 12px; }
+.settingsPanel { margin-top: 38px; border-color: #ffffff30; border-top: 4px solid #ff3d7f; background: #17111c; border-radius: 18px; box-shadow: 0 20px 48px #00000029; }
+.settingsTop h2, .actionRow h2, .sectionHeading h3 { letter-spacing: -.055em; }
+.formGrid input, .formGrid select, .formGrid textarea { background: #0e0a10; border-color: #ffffff3c; }
+.watchAccounts { border-top-color: #ffffff30; }
+.watchAccounts summary { color: #ffd66d; }
+.watchAccounts summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.primary { background: #ff3d7f; border-color: #ff3d7f; color: #170c13; }
+.primary:hover:not(:disabled) { background: #ff77a3; }
+.secondary, .cardCta { border-color: #ffffff4a; background: #17111c; color: #f7f0e8; }
+.secondary:hover:not(:disabled), .cardCta:hover { border-color: #ffd66d; background: #ffd66d; color: #181119; }
+.sourceStrip span { border-color: #ffffff30; background: #17111c; color: #d1c5cf; }
+.sourceStrip i[data-on="true"] { background: #ffd66d; }
+.count { background: #ffd66d; color: #181119; min-width: 32px; height: 32px; }
+.alertCard, .draftCard, .tiktokCard, .discoveryCard { background: #17111c; border-color: #ffffff2e; border-radius: 16px; }
+.alertCard:hover, .tiktokCard:hover, .discoveryCard:hover { border-color: #ffd66d77; }
+.scoreBlock strong, .tiktokStats .tiktokChange { color: #ffd66d; }
+.leadCard { position: relative; background: #f7f0e8; color: #20151f; border-color: #f7f0e8; border-radius: 16px; }
+.leadCard:nth-child(even) { background: #ffd66d; border-color: #ffd66d; }
+.leadCard h4 { font-family: "Tektur", "Hanken Grotesk", sans-serif; }
+.leadCard .meta, .leadCard > p:not(.meta):not(.rate) { color: #554a54; }
+.leadCard .rate { color: #20151f; }
+.leadCard .cardLinks a { color: #4c2540; }
+.leadCard .cardCta, .leadCard .secondary { background: #20151f; color: #f7f0e8; border-color: #20151f; }
+.leadCard .cardCta:hover, .leadCard .secondary:hover { background: #ff3d7f; border-color: #ff3d7f; color: #20151f; }
+.empty, .offState { border-color: #ffd66d70; background: #17111c; }
+.lockedDraft { background: #0e0a10; }
+.footer { border-top-color: #ffffff2d; }
+@media(max-width:900px) { .hero::after { position: static; display: inline-block; max-width: none; margin-top: 30px; transform: rotate(2deg); } }
+@media(max-width:720px) { .hero { padding-top: 55px; } .settingsPanel { padding: 22px; } .sourceStrip { gap: 7px; } .sourceStrip span { font-size: 12px; } }
+@media(prefers-reduced-motion:reduce) { .hero::after { transform: none; } }

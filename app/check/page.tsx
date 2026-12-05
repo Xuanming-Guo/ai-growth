@@ -5,6 +5,7 @@ import { getMontageFormat } from "@/lib/montage";
 import { inspectReelFormat } from "@/lib/reel-format";
 import { withTimeout } from "@/lib/timeout";
 import { ensurePlayableVideo } from "@/lib/video-client";
+import "../social-pages.css";
 
 type CheckResult = { ok: boolean; message: string; format?: string; seconds?: number };
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -97,11 +98,11 @@ export default function DeviceCheck() {
     catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setResult({ ok: false, message: "Sharing failed. Download the sample instead." }); }
   }
 
-  return <div className="studio-shell">
+  return <div className="studio-shell abg-social-board abg-device-check">
     <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></div></header>
     <main className="studio-main"><section className="studio-narrow device-check">
-      <div className="studio-eyebrow">DEVICE CHECK</div>
-      <h1>Can this phone make a Reel?</h1>
+      <div className="studio-eyebrow">DEVICE CHECK · A FOUR-SECOND DRESS REHEARSAL</div>
+      <h1>Can this phone make a Reel<span className="abg-title-dot">?</span></h1>
       <p className="studio-lead">Run a four-second sample before filming. It stays on this device.</p>
       <button className="studio-primary" type="button" disabled={busy} onClick={() => void check()}>{busy ? "Recording sample…" : "Check video export"}</button>
       {result && <div className={result.ok ? "device-check-result device-check-success" : "device-check-result device-check-fail"} role="status">

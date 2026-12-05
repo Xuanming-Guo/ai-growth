@@ -51,13 +51,19 @@ export default function ViralWall() {
   return <div className={styles.page}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><Link href="/create">Make mine</Link></header>
     <main className={wall.main}>
-      <p className={wall.eyebrow}>POSTED IN THE PAST 30 DAYS</p>
-      <h1 className={wall.title}>Real posts that beat their <em>own</em> usual.</h1>
-      <p className={wall.lede}>These public TikToks beat their creator&apos;s usual views. Play one, see what our sampled frames and comments show, then make your own version.</p>
-      <div className={wall.controls}>
-        <label className={wall.filter}><span>Your niche</span><input value={filter} onChange={(event) => setFilter(event.target.value.slice(0, 60))} placeholder="gym, food, comedy, magic…" /></label>
-        <form className={wall.add} onSubmit={(event) => void addCreator(event)}><label htmlFor="add-creator">Add a TikTok creator in your niche</label><div><span>@</span><input id="add-creator" value={adding} onChange={(event) => setAdding(event.target.value.slice(0, 80))} placeholder="creator" autoCapitalize="none" autoComplete="off" /><button>Read them</button></div>{addNote && <p role="status">{addNote}</p>}</form>
+      <div className={wall.intro}>
+        <div>
+          <p className={wall.eyebrow}>THE SCROLL REPORT · PAST 30 DAYS</p>
+          <h1 className={wall.title}>The algorithm had <em>favourites.</em><br />We kept receipts.</h1>
+          <p className={wall.lede}>Real public TikToks that beat each creator&apos;s usual views. Watch the post, inspect the sampled evidence, and borrow the format for your own idea.</p>
+        </div>
+        <div className={wall.introStamp} aria-hidden="true"><span>GOOD IDEAS</span><strong>DON&apos;T<br />NEED<br />GUESSWORK</strong><span>ABG / RESEARCH</span></div>
       </div>
+      <div className={wall.controls}>
+        <label className={wall.filter}><span>Find your corner of the internet</span><input value={filter} onChange={(event) => setFilter(event.target.value.slice(0, 60))} placeholder="gym, food, comedy, magic…" /></label>
+        <form className={wall.add} onSubmit={(event) => void addCreator(event)}><label htmlFor="add-creator">Know a creator we should study?</label><div><span>@</span><input id="add-creator" value={adding} onChange={(event) => setAdding(event.target.value.slice(0, 80))} placeholder="creator" autoCapitalize="none" autoComplete="off" /><button>Add creator</button></div>{addNote && <p role="status">{addNote}</p>}</form>
+      </div>
+      {shown && <p className={wall.count} role="status">{shown.length} {shown.length === 1 ? "post" : "posts"} in this view <span>· measured against each creator&apos;s own usual</span></p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {!posts && !error && <p className={wall.lede} role="status">Loading the wall…</p>}
       {posts && !posts.length && <p className={wall.lede}>No posts published in the past 30 days have been read in depth and beaten their creator&apos;s usual views yet.</p>}
@@ -66,10 +72,10 @@ export default function ViralWall() {
         <div className={wall.player}>
           {playing === post.videoId
             ? <iframe src={`https://www.tiktok.com/embed/v2/${post.videoId}`} title={`TikTok by @${post.handle}`} allow="encrypted-media; fullscreen" loading="lazy" />
-            : <button type="button" onClick={() => setPlaying(post.videoId)} aria-label={`Play @${post.handle}'s post`}><span className={wall.play}>▶</span><span>Play it here</span></button>}
+            : <button type="button" onClick={() => setPlaying(post.videoId)} aria-label={`Play @${post.handle}'s post`}><span className={wall.play}>▶</span><span>Watch the post</span></button>}
         </div>
         <div className={wall.body}>
-          <p className={wall.meta}><strong>{post.score}x</strong> @{post.handle}&apos;s usual · {n(post.views)} views vs {n(post.usualViews)}{post.postedAt ? ` · posted ${posted(post.postedAt)}` : ""}</p>
+          <p className={wall.meta}><strong>{post.score}×</strong> <span>@{post.handle}&apos;s usual<br /><small>{n(post.views)} views vs {n(post.usualViews)}{post.postedAt ? ` · posted ${posted(post.postedAt)}` : ""}</small></span></p>
           {post.read.hookLine && <blockquote className={wall.hook}>&ldquo;{post.read.hookLine}&rdquo;</blockquote>}
           {post.read.whyItHooks && <p><b>Why it stops the scroll.</b> {post.read.whyItHooks}</p>}
           {post.read.humour && !/^not a comedy/i.test(post.read.humour) && <p><b>The joke.</b> {post.read.humour}</p>}
@@ -78,7 +84,7 @@ export default function ViralWall() {
           {post.read.whatPeopleSay && <p><b>From sampled comments.</b> {post.read.whatPeopleSay}</p>}
           {post.read.evidence?.topComment && <p className={wall.comment}>&ldquo;{post.read.evidence.topComment.text}&rdquo; <span>{n(post.read.evidence.topComment.likes)} likes</span></p>}
           {post.read.recipe?.length ? <><p className={wall.recipeTitle}>Make your version</p><ol className={wall.recipe}>{post.read.recipe.map((step) => <li key={step}>{step}</li>)}</ol></> : null}
-          <p className={wall.actions}><a href={post.url} target="_blank" rel="noopener noreferrer">Open on TikTok ↗</a><Link href="/create?platform=tiktok">Make mine</Link></p>
+          <p className={wall.actions}><a href={post.url} target="_blank" rel="noopener noreferrer">Open on TikTok</a><Link href="/create?platform=tiktok">Try this format</Link></p>
           <p className={wall.fine}>{post.read.evidence?.transcript ? "Read from sampled frames, a transcript, public counts and up to the first 20 public comments." : "Read from sampled frames, public counts and up to the first 20 public comments. Nothing spoken could be read."} Views as of the last scan.</p>
         </div>
       </article>)}</div>

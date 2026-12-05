@@ -3,17 +3,23 @@ import pathlib
 import re
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SOURCE = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "public-tiktok-visual.py"
 code = SOURCE.read_text(encoding="utf-8")
 import json, subprocess, sys
-helpers = {"re": re, "json": json, "subprocess": subprocess, "sys": sys}
+helpers = {"re": re, "json": json, "subprocess": subprocess, "sys": sys, "__file__": str(SOURCE)}
 exec(code[code.index("def read_transcript"):code.index("def inspect_post")], helpers)
 exec(code[code.index("def parse_comments"):code.index("def top_comments")], helpers)
 exec(code[code.index("def legacy_payload"):code.index("def main")], helpers)
 
 
 class DeepReadHelpers(unittest.TestCase):
+    def test_optional_transcription_timeout_does_not_hold_inspection(self):
+        with patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired("whisper", 45)) as run:
+            self.assertEqual(helpers["speech_to_text"](pathlib.Path("clip.mp4")), "")
+        self.assertEqual(run.call_args.kwargs["timeout"], 45)
+
     def test_transcript_keeps_first_30_seconds_once(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder)

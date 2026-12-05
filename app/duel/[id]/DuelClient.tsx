@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, Send, Video } from "lucide-react";
 import { ensurePlayableVideo } from "@/lib/video-client";
+import "./duel.css";
 
 type FeedbackSummary = { id: string; votesFor: number; total: number; duel: boolean };
 type Duel = { id: string; parentId: string | null; previous: FeedbackSummary | null; prompt: string; hookA: string; hookB: string | null; nameA: string; nameB: string | null; owner: boolean; challenger: boolean; caption: string | null; clipIsWebm: boolean; voted: string | null; counts: Record<string, number> };
@@ -115,7 +116,7 @@ export default function DuelClient({ duel }: { duel: Duel }) {
     <header className="app-header"><div className="header-inner"><a href="/" className="brand"><span className="brand-icon"><Send size={17} strokeWidth={2.6} /></span><span>ABG</span><small className="abg-full-name">Automated Brand Growth</small></a><button type="button" className="header-link" onClick={share}>{copied ? "Copied" : "Share link"} {copied ? <Check size={16} /> : <Send size={16} />}</button></div></header>
     <main className="duel-main">
       <a href="/" className="back-button"><ArrowLeft size={17} /> Make your own test</a>
-      <div className="duel-heading"><div className="eyebrow">{isCreator ? "YOUR SEND TEST" : "HELP A CREATOR OUT"}</div><h1>{isCreator ? "Here’s the feedback so far." : duel.nameB ? "Which reel would you send?" : `Would you send ${duel.nameA}’s reel?`}</h1><p className="lead">{isCreator ? "Share the link to get more honest votes from people who might follow your account." : duel.nameB ? "Watch both clips. Pick the one you’d actually DM to a friend, or choose neither." : "Watch the clip. Then give a quick, honest answer."}</p><span className="prompt-label">Prompt: {duel.prompt}</span></div>
+      <div className="duel-heading"><div className="eyebrow">{isCreator ? "YOUR SEND TEST · OPEN FOR HONEST OPINIONS" : "THE SEND TEST · NO POLITE VOTES"}</div><h1>{isCreator ? total ? "The people have spoken. (A few of them.)" : "The votes start here." : duel.nameB ? "Which reel makes the group chat?" : `Would you send ${duel.nameA}'s reel?`}</h1><p className="lead">{isCreator ? "Share the link to get more honest votes from people who might follow your account." : duel.nameB ? "Watch both clips. Pick the one you would actually DM to a friend, or choose neither." : "Watch the clip. Then give a quick, honest answer."}</p><span className="prompt-label">Prompt: {duel.prompt}</span></div>
 
       <div className={`clip-grid ${duel.nameB ? "two-clips" : "one-clip"}`}>
         <Clip name={duel.nameA} label={duel.nameB ? "TAKE A" : "THE CLIP"} hook={duel.hookA} prompt={duel.prompt} src={`/api/video/${duel.id}/a`} />

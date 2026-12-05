@@ -20,15 +20,14 @@ for job in jobs:
     if not isinstance(handle, str) or not isinstance(requested_at, int) or not isinstance(next_batch, int) or not 0 <= next_batch <= 13:
         raise RuntimeError("Invalid creator scan job")
     try:
-        listed = scan_profile(handle, limit=501)
+        listed, listing_finished = scan_profile(handle, limit=501, with_completion=True)
     except Exception as exc:
         print(f"@{handle}: public listing unavailable ({exc})")
-        if next_batch == 0:
-            try:
-                request_json(endpoint, github_token(), {"handle": handle, "requestedAt": requested_at, "videos": [], "batchIndex": 0,
-                    "isFinal": True, "listingFinished": False, "unavailable": True})
-            except Exception as save_exc:
-                print(f"@{handle}: could not record unavailability ({save_exc})")
+        try:
+            request_json(endpoint, github_token(), {"handle": handle, "requestedAt": requested_at, "videos": [], "batchIndex": 0,
+                "isFinal": True, "listingFinished": False, "unavailable": True})
+        except Exception as save_exc:
+            print(f"@{handle}: could not record unavailability ({save_exc})")
         continue
     try:
         videos = listed[:500]
@@ -40,7 +39,7 @@ for job in jobs:
             result = request_json(endpoint, github_token(), {
                 "handle": handle, "requestedAt": requested_at, "videos": batch, "batchIndex": index,
                 "isFinal": offset + 40 >= len(videos),
-                "listingFinished": len(listed) < 501,
+                "listingFinished": listing_finished and len(listed) < 501,
             })
             if result.get("saved") != len(batch):
                 raise RuntimeError("Scan save count did not match")

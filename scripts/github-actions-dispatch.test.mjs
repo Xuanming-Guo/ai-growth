@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dispatchPublicTikTokScan } from "../lib/github-actions-dispatch.ts";
+import { dispatchPreparedVideo, dispatchPublicTikTokScan } from "../lib/github-actions-dispatch.ts";
+
+test("render queue dispatches the separate render workflow and works without a token", async () => {
+  assert.equal(await dispatchPreparedVideo(undefined, async () => { throw new Error("must not call"); }), false);
+  assert.equal(await dispatchPreparedVideo("token", async (url) => {
+    assert.equal(url, "https://api.github.com/repos/Xuanming-Guo/ai-growth/actions/workflows/prepared-video.yml/dispatches");
+    return new Response(null, { status: 204 });
+  }), true);
+});
 
 test("missing token leaves the queued scan for the schedule without calling GitHub", async () => {
   const unexpectedFetch = async () => { throw new Error("fetch should not run"); };

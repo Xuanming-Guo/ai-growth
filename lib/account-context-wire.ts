@@ -4,8 +4,10 @@ export type AccountResearchMessage = { content?: Block[] };
 
 export type AccountContextResult = {
   accountType: "business" | "creator" | "unknown";
+  accountNiche: string;
   captionInference: string;
   externalFacts: Array<{ text: string; sourceUrl: string; sourceTitle: string }>;
+  location: { name: string; basis: "official_source" | "cited_activity_area" | "repeated_post_captions"; sourceUrls: string[] } | null;
 };
 
 function publicSource(value: unknown): string | null {
@@ -19,7 +21,7 @@ function publicSource(value: unknown): string | null {
 }
 
 /** External facts survive only when their exact URL was returned by web search. */
-export function parseAccountContextResearch(message: AccountResearchMessage): AccountContextResult | null {
+export function parseAccountContextResearch(message: AccountResearchMessage, postCaptions: ReadonlyMap<string, string> = new Map()): AccountContextResult | null {
   const sources = new Map<string, string>();
   for (const block of message.content || []) {
     for (const citation of block.citations || []) {
@@ -32,15 +34,19 @@ export function parseAccountContextResearch(message: AccountResearchMessage): Ac
       if (url) sources.set(url, (result.title || new URL(url).hostname).slice(0, 120));
     }
   }
-  const answer = (message.content || []).filter((block) => block.type === "text" && typeof block.text === "string")
-    .map((block) => block.text).join("").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  let raw: unknown;
-  try { raw = JSON.parse(answer); } catch { return null; }
+  const texts = (message.content || []).filter((block) => block.type === "text" && typeof block.text === "string")
+    .map((block) => block.text!);
+  let raw: unknown = null;
+  for (const answer of [...texts].reverse().concat(texts.join(""))) {
+    try { raw = JSON.parse(answer.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); break; }
+    catch { /* An earlier tool turn may contain explanatory text, not the final JSON. */ }
+  }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const data = raw as { accountType?: unknown; captionInference?: unknown; externalFacts?: unknown };
+  const data = raw as { accountType?: unknown; accountNiche?: unknown; captionInference?: unknown; externalFacts?: unknown; location?: unknown };
   const accountType = ["business", "creator", "unknown"].includes(String(data.accountType))
     ? data.accountType as AccountContextResult["accountType"] : "unknown";
-  const captionInference = typeof data.captionInference === "string" ? data.captionInference.replace(/\s+/g, " ").trim().slice(0, 250) : "";
+  const accountNiche = typeof data.accountNiche === "string" ? data.accountNiche.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+  const captionInference = typeof data.captionInference === "string" ? data.captionInference.replace(/\s+/g, " ").trim().slice(0, 400) : "";
   const externalFacts: AccountContextResult["externalFacts"] = [];
   if (Array.isArray(data.externalFacts)) for (const item of data.externalFacts.slice(0, 6)) {
     if (!item || typeof item !== "object") continue;
@@ -49,7 +55,45 @@ export function parseAccountContextResearch(message: AccountResearchMessage): Ac
     const text = typeof fact.text === "string" ? fact.text.replace(/\s+/g, " ").trim().slice(0, 240) : "";
     if (!sourceUrl || !sources.has(sourceUrl) || text.length < 8 || externalFacts.some((entry) => entry.sourceUrl === sourceUrl)) continue;
     externalFacts.push({ text, sourceUrl, sourceTitle: sources.get(sourceUrl)! });
-    if (externalFacts.length === 3) break;
+    if (externalFacts.length === 5) break;
   }
-  return { accountType, captionInference, externalFacts };
+  let location: AccountContextResult["location"] = null;
+  if (data.location && typeof data.location === "object" && !Array.isArray(data.location)) {
+    const candidate = data.location as { name?: unknown; basis?: unknown; sourceUrls?: unknown };
+    const name = typeof candidate.name === "string" ? candidate.name.trim().replace(/\s+/g, " ") : "";
+    const urls = Array.isArray(candidate.sourceUrls) ? candidate.sourceUrls.filter((url): url is string => typeof url === "string") : [];
+    // A place must be explicitly supported by a source tied to this exact
+    // account, or by two different scanned captions that actually name it.
+    if (name.length >= 2 && name.length <= 80 && /^[\p{L}\p{M} .'-]+$/u.test(name)) {
+      if (candidate.basis === "official_source") {
+        const place = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const cited = urls.map((url) => publicSource(url)).find((url) => url && externalFacts.some((fact) => fact.sourceUrl === url
+          && (new RegExp(`(?:based|located|headquartered|headquarters|offices?|address|operates?)\\b.{0,80}\\b${place}(?=$|[^\\p{L}])`, "iu").test(fact.text)
+            || new RegExp(`\\b${place}[- ]based\\b`, "iu").test(fact.text))
+          && !/\b(?:visited|travelled|traveled|attended|trip to)\b/i.test(fact.text)));
+        if (cited) location = { name, basis: "official_source", sourceUrls: [cited] };
+      } else if (candidate.basis === "cited_activity_area") {
+        // A linked organisation may name the area it regularly serves without
+        // publishing a registered address. Treat that as a tentative search
+        // area, never a verified home base or creator residence.
+        const cited = urls.map((url) => publicSource(url)).find((url) => url && externalFacts.some((fact) => {
+          if (fact.sourceUrl !== url) return false;
+          const lower = fact.text.toLocaleLowerCase();
+          const place = name.toLocaleLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          return new RegExp(`(?:serves?|operates?|works?|supports?|engages?|based|active|community|students?|businesses?)\\b.{0,100}\\b(?:in|around|across|of)\\s+${place}\\b`, "iu").test(lower)
+            && !/\b(?:visited|travelled|traveled|attended|trip to)\b/i.test(lower);
+        }));
+        if (cited) location = { name, basis: "cited_activity_area", sourceUrls: [cited] };
+      } else if (candidate.basis === "repeated_post_captions") {
+        const supporting = [...new Set(urls)].filter((url) => {
+          const caption = postCaptions.get(url);
+          if (!caption) return false;
+          const place = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          return new RegExp(`(?:based|living|live|located|from)\\s+(?:here\\s+)?(?:in\\s+)?${place}(?=$|[^\\p{L}])`, "iu").test(caption);
+        });
+        if (supporting.length >= 2) location = { name, basis: "repeated_post_captions", sourceUrls: supporting.slice(0, 3) };
+      }
+    }
+  }
+  return { accountType, accountNiche, captionInference, externalFacts, location };
 }

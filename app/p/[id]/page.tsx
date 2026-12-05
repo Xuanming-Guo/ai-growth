@@ -15,7 +15,7 @@ export default function SharedCard() {
     const id = window.location.pathname.split("/").pop() || "";
     fetch(`/api/proof/${encodeURIComponent(id)}`).then((response) => response.ok ? response.json() as Promise<Card> : Promise.reject()).then(setCard).catch(() => setMissing(true));
   }, []);
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.legacyPage} ${styles.proofPage}`}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link></header>
     <main className={styles.main}>
       {missing && <section className={styles.screen}><h1>This card has gone.</h1><Link className={styles.primary} href="/start">Check your own</Link></section>}

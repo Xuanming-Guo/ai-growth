@@ -1,104 +1,73 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
-import { scroll } from "./landing/progress";
 import { PlatformIcon } from "@/lib/platform-icons";
 import styles from "./landing.module.css";
 
-// The 3D scene is the heaviest part of the page; load it after the words are on screen.
-const Scene = lazy(() => import("./landing/Scene"));
+type Platform = "tiktok" | "instagram";
 
-const chapters = [
-  { kicker: "01 · Start", title: "Paste your TikTok.", body: "Use an account whose posts are yours. ABG reads the public posts and their views. It takes a few minutes." },
-  { kicker: "02 · Measure", title: "See what your posts are worth.", body: "ABG compares each post with your usual views. Your best one becomes the proof you pitch with." },
-  { kicker: "03 · Match", title: "Find a local business.", body: "ABG lists Manchester businesses that fit your content. Each one shows where we found it, plus an email if they list one." },
-  { kicker: "04 · Pitch", title: "Pitch one paid post.", body: "ABG drafts the pitch from your real numbers. You edit it, pick who gets it and send it yourself." },
-  { kicker: "05 · Make", title: "Get the video.", body: "ABG cuts a vertical video and caption from your posts while you pitch. Check the cut, and that you own the footage, before you post." },
+const steps = [
+  { number: "01", title: "Bring your @", detail: "We read accessible public posts and count the views. No follower-count flexing required.", icon: "@" },
+  { number: "02", title: "Find your angle", detail: "See which posts beat your usual reach, then review local businesses worth a conversation.", icon: "↗" },
+  { number: "03", title: "Pitch like a person", detail: "Get a draft grounded in your posts. You review it and press Send in your own email app.", icon: "✳" },
 ];
 
 export default function Landing() {
-  const root = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState("");
-  const [platform, setPlatform] = useState<"instagram" | "tiktok">("tiktok");
-  const [show3d, setShow3d] = useState(false);
+  const [platform, setPlatform] = useState<Platform>("tiktok");
 
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Only mount WebGL where it exists; everything still reads fine without it.
-    const canvas = document.createElement("canvas");
-    setShow3d(Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl")));
-
-    const lenis = reduce ? null : new Lenis({ lerp: 0.09 });
-    const raf = (time: number) => lenis?.raf(time * 1000);
-    if (lenis) { lenis.on("scroll", ScrollTrigger.update); gsap.ticker.add(raf); gsap.ticker.lagSmoothing(0); }
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({ trigger: root.current, start: "top top", end: "bottom bottom", onUpdate: (self) => { scroll.progress = self.progress; } });
-      if (!reduce) {
-        gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-          gsap.from(el.children, { y: 48, opacity: 0, filter: "blur(6px)", duration: 1, ease: "expo.out", stagger: 0.08, scrollTrigger: { trigger: el, start: "top 78%" } });
-        });
-        gsap.from("[data-hero] > *", { y: 40, opacity: 0, duration: 1.2, ease: "expo.out", stagger: 0.1, delay: 0.15 });
-      }
-    }, root);
-
-    return () => { ctx.revert(); if (lenis) { gsap.ticker.remove(raf); lenis.destroy(); } };
-  }, []);
-
-  function start(event: FormEvent) {
+  function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const clean = handle.trim().replace(/^@/, "");
     window.location.href = clean ? `/create?platform=${platform}&handle=${encodeURIComponent(clean)}` : `/create?platform=${platform}`;
   }
 
-  const form = (id: string) => <form className={styles.cta} onSubmit={start}>
-    <label htmlFor={id} className={styles.srOnly}>Your {platform === "tiktok" ? "TikTok" : "Instagram"} handle</label>
-    <span>@</span>
-    <input id={id} value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" autoComplete="off" autoCapitalize="none" maxLength={40} />
-    <button>Get started</button>
-  </form>;
-
-  return <div ref={root} className={styles.page}>
-    <div className={styles.stage} aria-hidden="true">{show3d && <Suspense fallback={null}><Scene /></Suspense>}</div>
-    <div className={styles.grain} aria-hidden="true" />
-
+  return <div className={styles.page}>
     <header className={styles.header}>
-      <Link href="/" className={styles.brand}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link>
-      <nav><a href="/local">For businesses</a><a href="/deals">My deals</a><a href="/create" className={styles.navCta}>Start</a></nav>
+      <Link href="/" className={styles.brand} aria-label="ABG, Automated Brand Growth, home">ABG<span>.</span><small>Automated Brand Growth</small></Link>
+      <nav aria-label="Main navigation"><Link href="/local">For businesses</Link><Link href="/deals">My deals</Link><Link className={styles.navCta} href="/create">Start here <span aria-hidden="true">↗</span></Link></nav>
     </header>
 
-    <section className={styles.hero} data-hero>
-      <p className={styles.eyebrow}>ABG · Automated brand growth</p>
-      <h1>Your next deal.<br /><em>In your pocket.</em></h1>
-      <p className={styles.lede}>Paste your TikTok. ABG shows what your posts are worth, finds a local business to pitch and writes the pitch. It makes the video too.</p>
-      <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
-      {form("handle-top")}
-      <p className={styles.sources}>TikTok scans take a few minutes, and some posts can&apos;t be read. Instagram isn&apos;t connected yet.</p>
-      <ul className={styles.trust}><li>Free</li><li>No login to scan</li><li>Reads public posts only</li><li>Never posts or messages for you</li></ul>
-      <p className={styles.scrollHint}>Scroll to watch it work</p>
-    </section>
+    <main>
+      <section className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <div className={styles.ribbon}><span className={styles.ribbonMark}>✳</span> THE CREATOR DEAL DESK <span className={styles.ribbonAside}>EST. MANCHESTER</span></div>
+          <h1>Your posts have <em>receipts.</em><br />Let&apos;s get you <span className={styles.highlight}>a pitch.</span></h1>
+          <p className={styles.lede}>ABG reads your accessible public posts, shows what you can prove, and helps you approach a relevant local business. The internet can keep the exposure. You can ask for money.</p>
+          <div className={styles.actionArea}>
+            <div className={styles.platformChoice} role="group" aria-label="Choose your platform">
+              {(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => setPlatform(item)}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}
+            </div>
+            <form className={styles.cta} onSubmit={start}>
+              <label htmlFor="landing-handle">Your public {platform === "tiktok" ? "TikTok" : "Instagram"} handle</label>
+              <div className={styles.ctaRow}><span aria-hidden="true">@</span><input id="landing-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" autoComplete="off" autoCapitalize="none" maxLength={40} /><button type="submit">Find my next move <span aria-hidden="true">↗</span></button></div>
+            </form>
+            <p className={styles.formNote}>{platform === "tiktok" ? "Free public scan · no login to start · some posts may be unavailable" : "Instagram scans aren’t connected yet; you can enter your own results."}</p>
+          </div>
+        </div>
 
-    {chapters.map((chapter, index) => <section key={chapter.kicker} className={`${styles.chapter} ${index % 2 ? styles.right : ""}`}>
-      <div className={styles.copy} data-reveal>
-        <p className={styles.kicker}>{chapter.kicker}</p>
-        <h2>{chapter.title}</h2>
-        <p>{chapter.body}</p>
-      </div>
-    </section>)}
+        <div className={styles.desk} aria-label="How ABG helps turn a post into a pitch">
+          <div className={styles.deskTape} aria-hidden="true" />
+          <div className={styles.deskTop}><span>ABG / CREATOR FILE</span><span>NO. 001*</span></div>
+          <div className={styles.deskTitle}><span className={styles.deskIcon} aria-hidden="true">@</span><div><small>YOUR NEXT MOVE</small><strong>Make the post<br />make a point.</strong></div></div>
+          <div className={styles.deskRows}><div><span>PUBLIC POSTS</span><b>Measure your reach</b></div><div><span>LOCAL MATCHES</span><b>Find a real contact</b></div><div><span>YOUR PITCH</span><b>Review before sending</b></div></div>
+          <div className={styles.deskBottom}><span className={styles.stamp}>PROOF &gt; PROMISES</span><small>*Illustration, not a real account result.</small></div>
+          <span className={styles.doodle} aria-hidden="true">↘</span>
+        </div>
+      </section>
 
-    <section className={styles.final} data-reveal>
-      <h2>Making money from posting should be <em>easy.</em></h2>
-      <p className={styles.lede}>Explore your public results and draft a pitch before signing in. Public scanning and video preparation can take a few minutes.</p>
-      <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
-      {form("handle-bottom")}
-      <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
-    </section>
+      <section className={styles.steps} aria-labelledby="steps-title">
+        <div className={styles.sectionIntro}><p className={styles.kicker}>THE VERY SHORT VERSION</p><h2 id="steps-title">Three moves. <em>Zero “link in bio” speeches.</em></h2><p>Start with a handle. Leave with a clearer pitch, useful evidence, and a video draft when source media is available.</p></div>
+        <div className={styles.stepGrid}>{steps.map((step) => <article key={step.number} className={styles.step}><span className={styles.stepNumber}>{step.number} / 03</span><span className={styles.stepIcon} aria-hidden="true">{step.icon}</span><h3>{step.title}</h3><p>{step.detail}</p></article>)}</div>
+      </section>
 
-    <footer className={styles.footer}><span>ABG · Automated brand growth. Built by Micky and Xuanming at Accelerate:ME, Manchester.</span><span><a href="/deals">My deals</a><a href="/viral">What&apos;s working</a><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
+      <section className={styles.splitCta}>
+        <div><span className={styles.kicker}>CREATORS</span><h2>Good content deserves a better opening line.</h2><p>See your public snapshot and start a pitch. The deal is always yours to agree.</p><Link href="/create">Open the creator desk <span aria-hidden="true">↗</span></Link></div>
+        <div><span className={styles.kicker}>LOCAL BUSINESSES</span><h2>Find creators without buying a billboard.</h2><p>Publish a brief, set a proposed rate, and review who applies. You approve and pay creators directly.</p><Link href="/local">Post a business brief <span aria-hidden="true">↗</span></Link></div>
+      </section>
+    </main>
+
+    <footer className={styles.footer}><div><strong>ABG<span>.</span></strong><p>Automated Brand Growth · Made in Manchester.</p></div><nav aria-label="More from ABG"><Link href="/deals">My deals</Link><Link href="/viral">What&apos;s working</Link><Link href="/scout">Feed study</Link><Link href="/monitor">Monitor</Link><Link href="/growth">Growth plan</Link><Link href="/waitlist">Early access</Link></nav></footer>
   </div>;
 }

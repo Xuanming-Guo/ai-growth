@@ -114,7 +114,7 @@ export default function CampaignReport() {
     finally { setBusy(""); }
   }
 
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.legacyPage} ${styles.reportPage}`}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link></header>
     <main className={styles.main}>
       {report && <section className={styles.screen}>

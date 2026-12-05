@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Play, RefreshCw } from "lucide-react";
+import "../social-pages.css";
 
 type Reel = { id: string; name: string; title: string; instagramUrl: string; hasThumbnail: number; viewCount: number | null; metricSource: string; publishedAt: number };
 
@@ -52,17 +53,17 @@ export default function Leaderboard() {
     document.addEventListener("visibilitychange", refresh);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, [sort]);
-  return <div className="studio-shell">
+  return <div className="studio-shell abg-social-board abg-leaderboard">
     <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a><nav><a href="/studio">Make a Reel</a></nav></div></header>
     <main className="studio-main"><section className="studio-board">
       <a className="studio-back" href="/studio"><ArrowLeft size={16} /> Back to studio</a>
-      <div className="studio-eyebrow">CREATOR GALLERY</div><h1>Reels made here.</h1>
-      <p className="studio-lead">Watch what creators made. Counts creators typed in are marked.</p>
+      <div className="studio-eyebrow">THE CREATOR SCOREBOARD · REAL LINKS, REAL CAVEATS</div><h1>Show us the receipts<span className="abg-title-dot">.</span></h1>
+      <p className="studio-lead">Watch Reels creators linked here. View counts show their source, so the board stays useful even when the numbers need a second look.</p>
       <div className="studio-board-controls" aria-label="Gallery order"><button className={sort === "views" ? "active" : ""} type="button" disabled={loading} aria-pressed={sort === "views"} onClick={() => setSort("views")}>Most views</button><button className={sort === "latest" ? "active" : ""} type="button" disabled={loading} aria-pressed={sort === "latest"} onClick={() => setSort("latest")}>Recently linked</button><button className="studio-board-refresh" type="button" disabled={loading} onClick={() => void load(sort)}><RefreshCw size={15} /> Refresh</button></div>
       {error && <p role="alert" className="studio-error">{error}</p>}
       {loading ? <p>Loading Reels...</p> : reels.length ?
         sort === "latest" ? <ReelList reels={reels} title="New links" latest /> : <ReelList reels={reels} title="Most views" /> :
-        <div className="studio-empty"><h2>Be the first to post.</h2><p>Make a Reel, publish it on Instagram, then add its link to join the gallery.</p><a className="studio-primary" href="/studio">Make a Reel <ArrowUpRight size={17} /></a></div>}
+        <div className="studio-empty"><span className="abg-empty-stamp">NO RECEIPTS YET</span><h2>First post gets the front row.</h2><p>Make a Reel, publish it on Instagram, then add its link to join the gallery.</p><a className="studio-primary" href="/studio">Make a Reel <ArrowUpRight size={17} /></a></div>}
     </section></main><footer className="studio-footer">ABG · Made in Manchester</footer>
   </div>;
 }
