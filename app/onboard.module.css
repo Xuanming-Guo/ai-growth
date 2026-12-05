@@ -303,3 +303,24 @@
   .scanWaiting { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .scanWaiting span { animation: none; } }
+
+/* Landing pop: thick ink lines, offset shadows, lime calls to action. */
+.page { --hair: #170b1f; }
+.screen h1 { font-weight: 400; letter-spacing: 0; }
+.score { font-weight: 400; letter-spacing: 0; color: #ff2e93; -webkit-text-stroke: 3px #170b1f; paint-order: stroke fill; text-shadow: 4px 4px 0 #170b1f; }
+.field > div { border-width: 3px; background: #fff; box-shadow: 6px 6px 0 #170b1f; }
+.field button, .primary, .paymentForm button { border: 3px solid #170b1f; background: #c6ff3d; color: #170b1f; font: 400 17px "Bagel Fat One", system-ui, sans-serif; box-shadow: 4px 4px 0 #170b1f; transition: transform .15s; }
+.field button { box-shadow: none; }
+.field button:hover:not(:disabled), .primary:hover:not(:disabled) { background: #c6ff3d; transform: rotate(-2deg) scale(1.03); }
+.secondary { border-width: 3px; background: #fff; box-shadow: 3px 3px 0 #170b1f; }
+.secondary:hover { background: #ffe3f4; }
+.card { border: 3px solid #170b1f; box-shadow: 8px 8px 0 #b892ff, 8px 8px 0 3px #170b1f; }
+.brief, .stats div, .followUp, .message, .copyRow, .businessSteps li, .paymentCard, .auth :global(.studio-auth) { border: 3px solid #170b1f; background: #fff; box-shadow: 5px 5px 0 #170b1f; }
+.stats div:nth-child(3n+1) { background: #ffe3f4; } .stats div:nth-child(3n+2) { background: #ebe0ff; } .stats div:nth-child(3n) { background: #efffc9; }
+.toggle { border-width: 3px; background: #fff; }
+.toggle button { color: #170b1f; font-weight: 800; }
+.toggle button[aria-pressed="true"] { background: #170b1f; color: #fff; }
+.input, .viewsGrid input { border: 3px solid #170b1f; background: #fff; }
+.table { border: 3px solid #170b1f; box-shadow: 5px 5px 0 #170b1f; }
+.error { border-color: #170b1f; background: #ffd9d4; color: #170b1f; box-shadow: 3px 3px 0 #170b1f; }
+.footer { border-top: 3px solid #170b1f; }

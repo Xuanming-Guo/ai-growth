@@ -110,3 +110,9 @@
   .abg-live .studio-live-counts strong { font-size: 36px; }
   .abg-device-check .device-check .studio-primary { width: 100%; }
 }
+
+/* Landing pop: thick ink lines, offset shadows, lime calls to action. */
+.abg-social-board .studio-header{border-bottom:3px solid #170b1f}
+.abg-social-board .studio-board-card,.abg-social-board .studio-empty,.abg-device-check .device-check-result{border:3px solid #170b1f;border-radius:20px;background:#fff;box-shadow:6px 6px 0 #170b1f}
+.abg-social-board .studio-primary{border:3px solid #170b1f;border-radius:999px;background:#c6ff3d;color:#170b1f;font-family:"Bagel Fat One",system-ui,sans-serif;font-weight:400;box-shadow:4px 4px 0 #170b1f}
+.studio-board-controls button{border:3px solid #170b1f;border-radius:999px}

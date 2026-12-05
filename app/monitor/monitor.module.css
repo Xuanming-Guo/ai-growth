@@ -86,3 +86,7 @@
   .header nav { flex-wrap: wrap; gap: 16px; }
   .header nav a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* Landing pop: thick ink lines, offset shadows. */
+.alertCard,.authPanel,.discoveryCard,.draftCard,.leadCard,.offState,.settingsPanel,.tiktokCard,.tiktokForm{border:3px solid #170b1f;border-radius:20px;background:#fff;box-shadow:6px 6px 0 #170b1f}
+.lockedDraft,.draftCard textarea,.formGrid textarea,.tiktokForm input{border:3px solid #170b1f;border-radius:14px;background:#fff}

@@ -88,3 +88,17 @@
 }
 @media (max-width: 380px) { .add div { flex-wrap: wrap; } .add button { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .introStamp { transform: none; } .play { transition: none; } }
+
+/* Landing pop: thick ink lines, offset shadows, playful tilt. */
+.filter, .add, .card { border: 3px solid #170b1f; box-shadow: 6px 6px 0 #170b1f; }
+.card:nth-child(3n + 2), .card:nth-child(3n + 3) { border-top-color: #170b1f; }
+.card:nth-child(3n + 1) { transform: rotate(-.6deg); } .card:nth-child(3n + 2) { transform: rotate(.5deg); }
+.card { transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s; }
+.card:hover { transform: translate(-3px, -4px); box-shadow: 10px 10px 0 #170b1f; }
+.player { border-bottom: 3px solid #170b1f; background: #ffe3f4; }
+.play { border: 3px solid #170b1f; box-shadow: 3px 3px 0 #170b1f; }
+.add button, .actions a:last-child { border: 3px solid #170b1f; border-radius: 999px; background: #c6ff3d; color: #170b1f; }
+.actions a { border-radius: 999px; }
+.hook { border: 2px solid #170b1f; border-left: 6px solid #ff2e93; background: #fff7fb; }
+.eyebrow { display: inline-block; padding: 5px 10px; border: 2px solid #170b1f; border-radius: 8px; background: #ffe45c; color: #170b1f; font: 700 12px "IBM Plex Mono", monospace; letter-spacing: .08em; transform: rotate(-2deg); }
+@media (prefers-reduced-motion: reduce) { .card { transform: none; transition: none; } }

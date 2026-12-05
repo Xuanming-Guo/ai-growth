@@ -513,3 +513,32 @@
 @media (max-width: 650px) { .heroCopy::before { left: auto; right: 5px; top: -33px; } .main h1 { font-size: clamp(36px, 9vw, 56px); } .progressStory h2 { font-size: clamp(42px, 10vw, 61px); } .progressReceipt { margin-top: 22px; transform: none; } .progressTimeline { padding-inline: 15px; } .areaFallback > div { flex-direction: column; } }
 @media (max-width: 650px) { .leadDraft textarea, .affiliateDraft textarea { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .progressReceipt, .heroCopy::before { transform: none; } }
+
+/* Landing pop: thick ink lines, offset shadows, sticker-coloured stats. */
+.page { --lime: #c6ff3d; --lilac: #b892ff; --bubble: #ffe3f4; }
+.header { border-bottom: 3px solid #170b1f; }
+.header nav a { color: #170b1f; font-weight: 800; }
+.eyebrow { display: inline-block; padding: 5px 10px; border: 2px solid #170b1f; border-radius: 8px; background: var(--sun); color: #170b1f; transform: rotate(-2deg); }
+.main h1 { letter-spacing: 0; }
+.main h1 em { color: var(--pink); -webkit-text-stroke: 2px #170b1f; paint-order: stroke fill; text-decoration: none; }
+.handleForm { border: 3px solid #170b1f; border-radius: 24px; box-shadow: 8px 8px 0 #170b1f; }
+.platforms button { border: 3px solid #170b1f; border-radius: 999px; box-shadow: 3px 3px 0 #170b1f; }
+.platforms button[aria-pressed="true"] { border-color: #170b1f; background: #170b1f; color: #fff; }
+.inputRow { border: 3px solid #170b1f; border-radius: 999px; background: #fff; }
+.inputRow:focus-within { border-color: #170b1f; box-shadow: 5px 5px 0 #170b1f; }
+.inputRow span { color: var(--pink); font-weight: 900; }
+.inputRow > button, .caption button { border: 3px solid #170b1f; border-radius: 999px; background: var(--lime); color: #170b1f; font: 400 16px "Bagel Fat One", system-ui, sans-serif; }
+.inputRow > button:hover, .caption button:hover { background: var(--lime); transform: rotate(-3deg) scale(1.04); }
+.panel, .dashboardSummary { border: 3px solid #170b1f; border-radius: 24px; box-shadow: 8px 8px 0 #170b1f; }
+.workspaceGrid .panel { border-radius: 24px; }
+.dashboardTitle span { display: inline-block; padding: 4px 9px; border: 2px solid #170b1f; border-radius: 7px; background: var(--sun); color: #170b1f; }
+.dashboardMetrics { gap: 12px; overflow: visible; border: 0; background: transparent; }
+.dashboardMetrics > div { border: 3px solid #170b1f; border-radius: 18px; background: var(--bubble); box-shadow: 4px 4px 0 #170b1f; }
+.dashboardMetrics > div:nth-child(2) { background: #ebe0ff; }
+.dashboardMetrics > div:nth-child(3) { background: #efffc9; }
+.dashboardMetrics span { color: #170b1f; }
+.dashboardMetrics strong { color: #170b1f; font: 400 clamp(28px, 3.2vw, 40px)/1 "Bagel Fat One", system-ui, sans-serif; letter-spacing: 0; }
+.leads article { border: 3px solid #170b1f; border-radius: 20px; box-shadow: 5px 5px 0 #170b1f; }
+.leads .featuredLead { border-color: #170b1f; background: #efffc9; }
+.leads h3 { font: 400 22px "Bagel Fat One", system-ui, sans-serif; }
+.leadDraft textarea { border: 3px solid #170b1f; border-radius: 16px; }

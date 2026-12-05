@@ -113,3 +113,11 @@
 .scan-description{color: #6d5a74}
 @media(max-width:600px){.studio-header{height:72px}.studio-header>div,.studio-main{width:calc(100% - 32px)}.studio-logo{font-size:22px}.studio-logo .abg-full-name{max-width:80px;margin-left:8px;padding-left:8px;font-size:8px}.studio-header nav a,.studio-header nav button{font-size:12px;padding:8px}.studio-main h1{font-size:clamp(37px,10.5vw,53px)}.studio-main section{padding:40px 0 70px}.studio-result-side{padding:18px}}
 @media(prefers-reduced-motion:reduce){.studio-shell *,.studio-shell *::before,.studio-shell *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Landing pop: thick ink lines, offset shadows, lime calls to action. */
+.studio-header{border-bottom:3px solid #170b1f}
+.studio-auth,.studio-board-card,.studio-cut-summary,.studio-empty,.studio-export-notice,.studio-file,.studio-owner,.studio-plan-meta,.studio-plan-opening,.studio-reel-metric,.studio-result-side,.studio-shot-upload,.studio-mine-list a,.device-check-result,.scan-card{border:3px solid #170b1f;border-radius:20px;box-shadow:6px 6px 0 #170b1f}
+.studio-error{border:3px solid #170b1f;border-radius:14px;background:#ffd9d4;color:#170b1f}
+.studio-main textarea{border:3px solid #170b1f;border-radius:14px;background:#fff}
+.studio-auth-tabs button,.studio-board-controls button,.studio-mic{border:3px solid #170b1f;border-radius:999px}
+.studio-primary{border:3px solid #170b1f;border-radius:999px;background:#c6ff3d;color:#170b1f;font-family:"Bagel Fat One",system-ui,sans-serif;font-weight:400;box-shadow:4px 4px 0 #170b1f}

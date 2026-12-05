@@ -175,3 +175,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .heroArt { transform: none; } }
 :global(html):has(.page), :global(body):has(.page) { background: #fff; }
+
+/* Landing pop: thick ink lines, offset shadows. */
+.success{border:3px solid #170b1f;border-radius:20px;background:#efffc9;color:#170b1f;box-shadow:6px 6px 0 #170b1f}

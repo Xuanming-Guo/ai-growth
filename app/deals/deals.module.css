@@ -51,3 +51,15 @@
   .header { flex-wrap: wrap; gap: 12px; padding-block: 14px; }
   .headerLink { max-width: none; text-align: left; }
 }
+
+/* Landing pop: thick ink lines, offset shadows, sticker-coloured stats. */
+.header{border-bottom:3px solid #170b1f}.headerLink{border:3px solid #170b1f;background:#c6ff3d;color:#170b1f;font-weight:800;box-shadow:3px 3px 0 #170b1f}
+.heading .eyebrow,.agreementsHead .eyebrow{display:inline-block;padding:5px 10px;border:2px solid #170b1f;border-radius:8px;background:#ffe45c;color:#170b1f;transform:rotate(-2deg)}
+.heading em{color:#ff2e93;-webkit-text-stroke:2px #170b1f;paint-order:stroke fill}
+.dealSnapshot{gap:12px;overflow:visible;border:0;background:transparent}
+.dealSnapshot>div,.dealSnapshot>div:first-child{border:3px solid #170b1f;border-radius:18px;background:#ffe3f4;box-shadow:4px 4px 0 #170b1f}
+.dealSnapshot>div:nth-child(2){background:#ebe0ff}.dealSnapshot>div:nth-child(3){background:#efffc9}.dealSnapshot strong{color:#170b1f}
+.agreements,.briefs,.card,.signIn,.empty{border:3px solid #170b1f;border-radius:24px;background:#fff;box-shadow:8px 8px 0 #170b1f}
+.agreementCard,.briefCard{border:3px solid #170b1f;border-radius:18px;box-shadow:4px 4px 0 #170b1f}
+.agreementCard:hover,.briefCard:hover{border-color:#170b1f;transform:translate(-2px,-3px);box-shadow:7px 7px 0 #170b1f}
+.empty>a{border:3px solid #170b1f;border-radius:999px;background:#c6ff3d;font:400 16px "Bagel Fat One",system-ui,sans-serif;box-shadow:4px 4px 0 #170b1f}.empty>a:hover{background:#c6ff3d}

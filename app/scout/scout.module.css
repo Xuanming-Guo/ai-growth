@@ -94,3 +94,11 @@
   .actions .primary { flex: 1; max-width: 220px; }
 }
 @media (prefers-reduced-motion: reduce) { .introBadge { transform: none; } .progressTrack span { transition: none; } }
+
+/* Landing pop: thick ink lines, offset shadows, lime call to action. */
+.panel{border:3px solid #170b1f;border-radius:24px;background:#fff;box-shadow:8px 8px 0 #170b1f}
+.primary{border:3px solid #170b1f;border-radius:999px;background:#c6ff3d;color:#170b1f;font:400 17px "Bagel Fat One",system-ui,sans-serif;box-shadow:4px 4px 0 #170b1f}
+.platforms button,.dwell button{border:3px solid #170b1f;border-radius:999px;color:#170b1f}
+.platforms button.selected,.dwell button.selected{border-color:#170b1f;background:#170b1f;color:#fff}
+.field input{border:3px solid #170b1f;border-radius:14px;color:#170b1f}
+.progressTrack{border:2px solid #170b1f;background:#fff}.progressTrack span{background:#ff2e93}
