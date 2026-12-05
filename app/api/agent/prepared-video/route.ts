@@ -6,7 +6,7 @@ import { apiJson, database, sameOrigin, session } from "@/lib/server";
 import { median } from "@/lib/trend-score";
 
 type Job = { id: string; handle: string; status: string; scriptJson: string | null; analysisJson: string | null; mediaSource: string | null; sourceVideoIdsJson: string | null; error: string | null; createdAt: number; updatedAt: number };
-type PublicPost = { videoId: string; caption: string; views: number | null; mediaKind: string | null; analysisJson: string | null; analysisStatus: string };
+type PublicPost = { videoId: string; caption: string; views: number | null; mediaKind: string | null; analysisJson: string | null; analysisStatus: string; analysisAttempts: number };
 const generatedSchema = z.object({
   hook: z.string().trim().min(5).max(4000),
   lines: z.array(z.string().trim().min(1).max(4000)).min(1).max(12),
@@ -25,7 +25,7 @@ function publicJob(job: Job | null) {
   const analysis = storedAnalysis ? { ...storedAnalysis,
     outputNote: job.status !== "ready" ? null : job.mediaSource === "recycled"
       ? `This video remixes public media from ${sourceVideoUrls.length} linked post${sourceVideoUrls.length === 1 ? "" : "s"}; reuse requires rights to that media.`
-      : "Source media could not be retrieved; this video uses original text graphics only." } : null;
+      : "No account footage was used; this video uses original text graphics only." } : null;
   return { id: job.id, handle: job.handle, status: job.status, script: job.scriptJson ? JSON.parse(job.scriptJson) : null,
     analysis,
     mediaSource: job.mediaSource, sourceVideoUrl: sourceVideoUrls[0] || null, sourceVideoUrls,
@@ -47,6 +47,11 @@ export async function GET(request: Request) {
         .bind(Date.now(), job.id, visitor.id, job.status).run();
       if (marked.meta.changes) { job.status = "failed"; job.error = "Video preparation timed out. Please try again."; }
     }
+    if (job?.status === "failed") {
+      const earlier = await database().prepare("SELECT id, handle, status, script_json AS scriptJson, analysis_json AS analysisJson, media_source AS mediaSource, source_video_ids_json AS sourceVideoIdsJson, error, created_at AS createdAt, updated_at AS updatedAt FROM prepared_videos WHERE session_id = ? AND handle = ? AND status = 'ready' AND created_at < ? ORDER BY created_at DESC LIMIT 1")
+        .bind(visitor.id, handle, job.createdAt).first<Job>();
+      if (earlier) return apiJson({ ...publicJob(earlier), remixError: "Footage remix failed. Your earlier text video is still available." }, 200, visitor.cookie);
+    }
     return apiJson(publicJob(job), 200, visitor.cookie);
   } catch { return apiJson({ error: "Video status unavailable." }, 503); }
 }
@@ -66,28 +71,57 @@ export async function POST(request: Request) {
     const scan = await db.prepare("SELECT requested_at AS requestedAt, status, post_count AS postCount FROM public_tiktok_scans WHERE handle = ?")
       .bind(handle).first<{ requestedAt: number; status: string; postCount: number }>();
     if (!scan || scan.status !== "ready") return apiJson({ status: "scan_pending", handle, message: "The public scan has not finished yet." }, 202, visitor.cookie);
-    const existing = await db.prepare("SELECT id, handle, status, script_json AS scriptJson, analysis_json AS analysisJson, media_source AS mediaSource, source_video_ids_json AS sourceVideoIdsJson, error, created_at AS createdAt, updated_at AS updatedAt FROM prepared_videos WHERE session_id = ? AND handle = ? AND scan_requested_at = ?")
+    const original = await db.prepare("SELECT id, handle, status, script_json AS scriptJson, analysis_json AS analysisJson, media_source AS mediaSource, source_video_ids_json AS sourceVideoIdsJson, error, created_at AS createdAt, updated_at AS updatedAt FROM prepared_videos WHERE session_id = ? AND handle = ? AND scan_requested_at = ?")
       .bind(visitor.id, handle, scan.requestedAt).first<Job>();
+    // One optional footage upgrade uses a separate generation, retaining the
+    // original text MP4 if scripting or rendering the remix fails.
+    const priorUpgrade = original?.status === "ready" && original.mediaSource === "text-only-fallback"
+      ? await db.prepare("SELECT id, handle, status, script_json AS scriptJson, analysis_json AS analysisJson, media_source AS mediaSource, source_video_ids_json AS sourceVideoIdsJson, error, created_at AS createdAt, updated_at AS updatedAt FROM prepared_videos WHERE session_id = ? AND handle = ? AND scan_requested_at = ?")
+        .bind(visitor.id, handle, scan.requestedAt + 1).first<Job>() : null;
+    const existing = priorUpgrade || original;
     if (existing && existing.status === "planning" && now - existing.updatedAt > 2 * 60_000) {
       const marked = await db.prepare("UPDATE prepared_videos SET status = 'failed', error = 'Video preparation timed out. Please try again.', updated_at = ? WHERE id = ? AND session_id = ? AND status = 'planning'")
         .bind(now - 60_001, existing.id, visitor.id).run();
       if (marked.meta.changes) { existing.status = "failed"; existing.updatedAt = now - 60_001; }
     }
+    if (priorUpgrade?.status === "failed" && original) return apiJson({ ...publicJob(original), remixError: "Footage remix failed. Your earlier text video is still available." }, 200, visitor.cookie);
+    if (priorUpgrade?.status === "ready") return apiJson(publicJob(priorUpgrade), 200, visitor.cookie);
     if (existing && existing.status === "failed" && now - existing.updatedAt > 60_000) {
       await db.prepare("DELETE FROM prepared_videos WHERE id = ? AND session_id = ? AND status = 'failed'").bind(existing.id, visitor.id).run();
-    } else if (existing) return apiJson(publicJob(existing), 200, visitor.cookie);
+    } else if (existing && existing.status !== "inspecting" && !(existing.status === "ready" && existing.mediaSource === "text-only-fallback")) return apiJson(publicJob(existing), 200, visitor.cookie);
     if (!env.ANTHROPIC_API_KEY?.trim()) return apiJson({ error: "Video preparation is temporarily unavailable." }, 503, visitor.cookie);
-    const posts = await db.prepare("SELECT video_id AS videoId, caption, views, media_kind AS mediaKind, analysis_json AS analysisJson, analysis_status AS analysisStatus FROM public_tiktok_posts WHERE handle = ? AND observed_at = ? ORDER BY views DESC LIMIT 500")
+    const posts = await db.prepare("SELECT video_id AS videoId, caption, views, media_kind AS mediaKind, analysis_json AS analysisJson, analysis_status AS analysisStatus, analysis_attempts AS analysisAttempts FROM public_tiktok_posts WHERE handle = ? AND observed_at = ? ORDER BY views DESC LIMIT 500")
       .bind(handle, scan.requestedAt).all<PublicPost>();
     const rows = posts.results || [], counted = rows.map((row) => row.views).filter((value): value is number => value !== null);
     if (counted.length < 3) return apiJson({ error: "At least three public posts with view counts are needed to prepare a video." }, 422, visitor.cookie);
-    const daily = await db.prepare("SELECT COUNT(*) AS count FROM prepared_videos WHERE session_id = ? AND created_at > ? AND status != 'failed'")
-      .bind(visitor.id, now - 86_400_000).first<{ count: number }>();
-    if ((daily?.count || 0) >= 5) return apiJson({ error: "Five prepared videos per visitor are available in 24 hours." }, 429, visitor.cookie);
-    const global = await db.prepare("SELECT COUNT(*) AS count FROM prepared_videos WHERE created_at > ? AND status != 'failed'")
-      .bind(now - 86_400_000).first<{ count: number }>();
-    if ((global?.count || 0) >= 60) return apiJson({ error: "Today's video preparation slots are full. Try again tomorrow." }, 429, visitor.cookie);
+    if (!existing || existing.status === "failed") {
+      const daily = await db.prepare("SELECT COUNT(*) AS count FROM prepared_videos WHERE session_id = ? AND created_at > ? AND status != 'failed'")
+        .bind(visitor.id, now - 86_400_000).first<{ count: number }>();
+      if ((daily?.count || 0) >= 5) return apiJson({ error: "Five prepared videos per visitor are available in 24 hours." }, 429, visitor.cookie);
+      const global = await db.prepare("SELECT COUNT(*) AS count FROM prepared_videos WHERE created_at > ? AND status != 'failed'")
+        .bind(now - 86_400_000).first<{ count: number }>();
+      if ((global?.count || 0) >= 60) return apiJson({ error: "Today's video preparation slots are full. Try again tomorrow." }, 429, visitor.cookie);
+    }
     const visual = rows.filter((row) => row.analysisStatus === "done" && row.analysisJson).slice(0, 3);
+    if (!visual.length) {
+      if (existing?.status === "ready") return apiJson(publicJob(existing), 200, visitor.cookie);
+      if (existing?.status === "inspecting") {
+        const canStillInspect = rows.some((row) => row.analysisAttempts < 2 && (row.analysisStatus === "pending" || row.analysisStatus === "processing"));
+        if (canStillInspect && now - existing.createdAt < 15 * 60_000) return apiJson(publicJob(existing), 202, visitor.cookie);
+        await db.prepare("UPDATE prepared_videos SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND status = 'inspecting'")
+          .bind("We could not inspect footage from this public account. Try your own video below.", now, existing.id).run();
+        existing.status = "failed";
+        existing.error = "We could not inspect footage from this public account. Try your own video below.";
+        return apiJson(publicJob(existing), 200, visitor.cookie);
+      }
+      if (!rows.some((row) => row.analysisAttempts < 2 && (row.analysisStatus === "pending" || row.analysisStatus === "processing")))
+        return apiJson({ error: "We could not inspect footage from this public account. Try your own video below." }, 422, visitor.cookie);
+      const id = crypto.randomUUID();
+      const inserted = await db.prepare("INSERT OR IGNORE INTO prepared_videos (id, session_id, handle, scan_requested_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'inspecting', ?, ?)")
+        .bind(id, visitor.id, handle, scan.requestedAt, now, now).run();
+      if (!inserted.meta.changes) return apiJson({ status: "inspecting", handle }, 202, visitor.cookie);
+      return apiJson({ id, handle, status: "inspecting", message: "Inspecting footage before planning the edit." }, 202, visitor.cookie);
+    }
     const usualViews = median(counted), best = rows.find((row) => row.views !== null)!;
     // The visual inspection only describes the opening, middle and ending of
     // each post. Reusing uninspected posts or mixing unrelated posts can put
@@ -101,9 +135,21 @@ export async function POST(request: Request) {
         selectionReason: `${row.views === null ? "View count unavailable" : `${row.views.toLocaleString("en-GB")} views versus this account's ${Math.round(usualViews).toLocaleString("en-GB")} median`}; ${row.analysisJson ? "sampled frames were inspected" : "caption and public metadata only"}. This is a source candidate, not evidence that the format caused its reach.` })),
       visualExamples: visual.map((row) => ({ url: `https://www.tiktok.com/@${handle}/video/${row.videoId}`, views: row.views, notes: JSON.parse(row.analysisJson!) })),
       disclosure: `Public counts can change. Visual observations use a few sampled frames, not full video or audio. ${selectedSources.length ? "The inspected source will be remixed when accessible; otherwise the video uses text graphics." : "No inspected source is available, so the video uses text graphics."} Only reuse media you have rights to; public handles do not verify ownership.` };
-    const id = crypto.randomUUID();
-    const inserted = await db.prepare("INSERT OR IGNORE INTO prepared_videos (id, session_id, handle, scan_requested_at, status, analysis_json, created_at, updated_at) VALUES (?, ?, ?, ?, 'planning', ?, ?, ?)")
-      .bind(id, visitor.id, handle, scan.requestedAt, JSON.stringify(analysis), now, now).run();
+    const upgrading = existing?.status === "ready" && existing.mediaSource === "text-only-fallback";
+    if (upgrading) {
+      const daily = await db.prepare("SELECT COUNT(*) AS count FROM prepared_videos WHERE session_id = ? AND created_at > ? AND status != 'failed'")
+        .bind(visitor.id, now - 86_400_000).first<{ count: number }>();
+      if ((daily?.count || 0) >= 5) return apiJson(publicJob(existing), 200, visitor.cookie);
+      const global = await db.prepare("SELECT COUNT(*) AS count FROM prepared_videos WHERE created_at > ? AND status != 'failed'")
+        .bind(now - 86_400_000).first<{ count: number }>();
+      if ((global?.count || 0) >= 60) return apiJson(publicJob(existing), 200, visitor.cookie);
+    }
+    const id = existing?.status === "inspecting" ? existing.id : crypto.randomUUID();
+    const inserted = existing?.status === "inspecting"
+      ? await db.prepare("UPDATE prepared_videos SET status = 'planning', analysis_json = ?, updated_at = ? WHERE id = ? AND status = 'inspecting'")
+        .bind(JSON.stringify(analysis), now, id).run()
+      : await db.prepare("INSERT OR IGNORE INTO prepared_videos (id, session_id, handle, scan_requested_at, status, analysis_json, created_at, updated_at) VALUES (?, ?, ?, ?, 'planning', ?, ?, ?)")
+        .bind(id, visitor.id, handle, scan.requestedAt + (upgrading ? 1 : 0), JSON.stringify(analysis), now, now).run();
     if (!inserted.meta.changes) return apiJson({ status: "planning", handle }, 202, visitor.cookie);
     const reservation = await reserveAi(visitor.id, "prepared_video_script");
     if (!reservation) {

@@ -10,7 +10,7 @@ type Platform = "instagram" | "tiktok";
 type VisualAnalysis = { opening: string; sequence: string; visibleText: string; format: string; reusableIdea: string };
 type PublicPost = { videoId: string; url: string; caption: string; views: number | null; postedAt: number | null; mediaKind?: string | null; analysis?: VisualAnalysis | null };
 type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; requestedAt?: number; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
-type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; message?: string };
+type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "inspecting" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; remixError?: string | null; message?: string };
 type Lead = { name: string; website: string; reason: string; sourceUrl: string; emailDraft: string };
 const maxBytes = 150 * 1024 * 1024;
 
@@ -37,7 +37,10 @@ export default function CreatePage() {
   const [scanBusy, setScanBusy] = useState(false);
   const [prepared, setPrepared] = useState<PreparedVideo | null>(null);
   const [prepareBusy, setPrepareBusy] = useState(false);
+  const [showProgress, setShowProgress] = useState(true);
+  const progressDismiss = useRef<HTMLButtonElement>(null);
   const preparedRequested = useRef("");
+  const upgradeAttempted = useRef("");
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [leadStatus, setLeadStatus] = useState("");
   const [leadsError, setLeadsError] = useState("");
@@ -71,7 +74,7 @@ export default function CreatePage() {
       if (!response.ok) throw new Error(result.error || "Could not prepare your video.");
       if (activeRequest.current !== `tiktok:${name}`) return;
       setPrepared(result);
-      if (result.status === "scan_pending") preparedRequested.current = "";
+      if (result.status === "scan_pending" || result.status === "inspecting" || (result.status === "ready" && result.mediaSource === "text-only-fallback")) preparedRequested.current = "";
     } catch (cause) { if (activeRequest.current === `tiktok:${name}`) { setError(cause instanceof Error ? cause.message : "Could not prepare your video."); preparedRequested.current = ""; } }
     finally { setPrepareBusy(false); }
   }
@@ -91,7 +94,7 @@ export default function CreatePage() {
     const clean = name.trim().replace(/^@/, "");
     if (!new RegExp(`^[A-Za-z0-9._]{2,${chosen === "tiktok" ? 24 : 30}}$`).test(clean)) { setError("Enter a valid account handle."); return; }
     activeRequest.current = `${chosen}:${clean}`;
-    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setLeadsError(""); setLeadStatus(""); preparedRequested.current = ""; leadsRequested.current = "";
+    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setLeadsError(""); setLeadStatus(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = "";
     window.history.replaceState(null, "", `/create?platform=${chosen}&handle=${encodeURIComponent(clean)}`);
     if (chosen !== "tiktok") return;
     setScanBusy(true);
@@ -135,7 +138,7 @@ export default function CreatePage() {
     // The first completed scan starts one prepared video for this handle.
   }, [platform, scan?.status, activeHandle]);
   useEffect(() => {
-    if (!activeHandle || !["planning", "queued", "rendering"].includes(prepared?.status || "")) return;
+    if (!activeHandle || !["inspecting", "planning", "queued", "rendering"].includes(prepared?.status || "")) return;
     const timer = window.setInterval(async () => {
       try {
         const response = await fetch(`/api/agent/prepared-video?handle=${encodeURIComponent(activeHandle)}`, { cache: "no-store" });
@@ -147,10 +150,13 @@ export default function CreatePage() {
     return () => window.clearInterval(timer);
   }, [activeHandle, prepared?.status]);
   useEffect(() => {
-    if (!activeHandle || prepared?.status !== "scan_pending") return;
-    const timer = window.setInterval(() => { void requestPrepared(activeHandle); }, 10_000);
+    if (!activeHandle || !["scan_pending", "inspecting"].includes(prepared?.status || "")) return;
+    const timer = window.setInterval(() => {
+      if (prepared?.status === "inspecting") void loadScan(activeHandle).catch(() => {});
+      void requestPrepared(activeHandle);
+    }, 10_000);
     return () => window.clearInterval(timer);
-    // Retry automatically if the scan finished between the browser checks.
+    // Recheck while the public scan and sampled-frame inspection progress.
   }, [activeHandle, prepared?.status]);
   useEffect(() => {
     if (prepared?.status !== "ready" || !activeHandle) return;
@@ -158,6 +164,20 @@ export default function CreatePage() {
     return () => window.clearTimeout(timer);
     // Local leads are optional and should not block the video result.
   }, [prepared?.status, activeHandle]);
+  useEffect(() => {
+    if (platform !== "tiktok" || !activeHandle || prepared?.status !== "ready" || prepared.mediaSource !== "text-only-fallback") return;
+    const timer = window.setInterval(() => { void loadScan(activeHandle).catch(() => {}); }, 20_000);
+    return () => window.clearInterval(timer);
+  }, [platform, activeHandle, prepared?.status, prepared?.mediaSource]);
+  useEffect(() => {
+    if (prepared?.status !== "ready" || prepared.mediaSource !== "text-only-fallback" || !activeHandle || !scan?.analyzedCount) return;
+    const key = `${activeHandle}:${scan.analyzedCount}`;
+    if (upgradeAttempted.current === key) return;
+    upgradeAttempted.current = key;
+    preparedRequested.current = "";
+    const timer = window.setTimeout(() => { void requestPrepared(activeHandle); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [activeHandle, prepared?.status, prepared?.mediaSource, scan?.analyzedCount]);
 
   function submit(event: FormEvent) { event.preventDefault(); void begin(handle, platform); }
   function selectVideo(file: File | null) {
@@ -190,16 +210,53 @@ export default function CreatePage() {
   const usual = scan?.usualViews;
   const ready = activeHandle.length >= 2;
   const proofHref = `/start?platform=${platform}&handle=${encodeURIComponent(activeHandle)}`;
-  const preparing = platform === "tiktok" && (scanBusy || scan?.status === "queued" || prepareBusy || Boolean(prepared && ["scan_pending", "planning", "queued", "rendering"].includes(prepared.status)));
-  const activeStage = scanBusy || scan?.status === "queued" || !scan ? 0 : !prepared || ["scan_pending", "planning"].includes(prepared.status) || prepareBusy ? 1 : 2;
+  const preparing = platform === "tiktok" && (scanBusy || scan?.status === "queued" || (prepareBusy && prepared?.status !== "ready") || Boolean(prepared && ["scan_pending", "inspecting", "planning", "queued", "rendering"].includes(prepared.status)));
+  const activeStage = scanBusy || scan?.status === "queued" || !scan || prepared?.status === "scan_pending" ? 0 : prepareBusy && scan.analyzedCount ? 2 : prepared?.status === "inspecting" || (!prepared && !scan.analyzedCount) ? 1 : prepared?.status === "queued" || prepared?.status === "rendering" ? 3 : 2;
   const preparationStages = [
-    { title: "Read public posts", detail: scan?.status === "ready" ? `${scan.postCount || 0} accessible posts measured` : "Checking the public TikTok listing" },
-    { title: "Plan the cut", detail: prepared?.script ? "Hook and caption prepared" : "Choosing an angle from the measured posts" },
-    { title: "Render MP4", detail: prepared?.status === "rendering" ? "Editing the video now" : "Waiting for the video runner" },
+    { title: "Read public posts", detail: scan?.status === "ready" ? `${scan.postCount || 0} accessible posts measured` : "Reading the accessible public listing" },
+    { title: "Inspect the footage", detail: scan?.analyzedCount ? `${scan.analyzedCount} posts sampled visually` : "Checking sampled frames from accessible posts" },
+    { title: "Plan the cut", detail: prepared?.script ? "New hook and caption written" : "Choosing an angle from the evidence" },
+    { title: "Render the MP4", detail: prepared?.status === "rendering" ? "Editing the video now" : "Waiting for the video runner" },
   ];
+  const progressTitles = ["Reading the account", "Looking at the footage", "Finding the next move", "Making your video"];
+  const progressDescriptions = [
+    "We are collecting the accessible public posts and view counts for this account.",
+    "We are checking sampled frames to understand what is actually on screen before using footage.",
+    "The post angle, on-screen text and caption are being written from the measured posts.",
+    "The cut is queued for rendering. You can leave this view; return to this browser session for the result.",
+  ];
+  const progressVisible = preparing && showProgress;
+  useEffect(() => {
+    if (!progressVisible) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    progressDismiss.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowProgress(false);
+      if (event.key === "Tab") { event.preventDefault(); progressDismiss.current?.focus(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", onKeyDown); };
+  }, [progressVisible]);
   const captionText = prepared?.script?.caption || "";
   return <div className={styles.page}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><a href={ready ? proofHref : "/start"}>Proof cards</a></header>
+    {progressVisible && <div className={styles.progressOverlay} role="dialog" aria-modal="true" aria-labelledby="progress-title" aria-describedby="progress-description">
+      <div className={styles.progressAmbient} aria-hidden="true"><i /><i /><i /></div>
+      <div className={styles.progressShell}>
+        <div className={styles.progressTop}><span className={styles.progressBrand}>ABG<span>.</span><small>Automated Brand Growth</small></span><button ref={progressDismiss} type="button" className={styles.progressDismiss} onClick={() => setShowProgress(false)}>Continue browsing <span aria-hidden="true">×</span></button></div>
+        <div className={styles.progressBody}>
+          <div className={styles.progressStory}>
+            <p className={styles.progressEyebrow}><span className={styles.liveDot} /> BUILDING YOUR NEXT POST <span>·</span> @{activeHandle}</p>
+            <h2 id="progress-title">{progressTitles[activeStage]}<span>.</span></h2>
+            <p id="progress-description" role="status" aria-live="polite">{progressDescriptions[activeStage]}</p>
+            <div className={styles.progressSignal} aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /></div>
+          </div>
+          <ol className={styles.progressTimeline} aria-label="Video preparation progress">{preparationStages.map((stage, index) => <li key={stage.title} data-state={index < activeStage ? "done" : index === activeStage ? "active" : "waiting"} aria-current={index === activeStage ? "step" : undefined}><span className={styles.timelineNumber}>{index < activeStage ? "✓" : String(index + 1).padStart(2, "0")}</span><div><strong>{stage.title}</strong><small>{stage.detail}</small></div>{index === activeStage && <span className={styles.timelineActive} aria-hidden="true" />}</li>)}</ol>
+        </div>
+        <div className={styles.progressFooter}><span>Public data can be incomplete. We only claim what the scan can confirm.</span><span>YOUR POST IS BEING PREPARED</span></div>
+      </div>
+    </div>}
     <main className={styles.main}>
       <div className={styles.hero}>
       <div className={styles.heroCopy}>
@@ -215,19 +272,17 @@ export default function CreatePage() {
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {ready && <>
-        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>YOUR VIDEO</span><h2 id="video-title">{prepared?.status === "ready" ? "Ready to review and post" : error && !preparing && !prepared ? "Video not started" : "Preparing your next video"}</h2></div>
+        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>01 / YOUR NEXT POST</span><h2 id="video-title">{prepared?.status === "ready" ? "Your post is ready" : error && !preparing && !prepared ? "Video not started" : "Building your next post"}</h2>{prepared?.status === "ready" && <p>Review the cut, copy its caption, then publish from your account.</p>}</div>
           {platform === "instagram" ? <p>Automatic Instagram media access is not connected. TikTok public accounts can use the automatic video flow now. You can still make a post from your own footage in the editor below.</p> : <>
             {error && !preparing && !prepared && <p>The request stopped before a video was queued. See the message above, or use your own footage below.</p>}
-            {preparing && <div className={styles.preparation}>
-              <ol className={styles.pipeline} aria-label="Video preparation progress">{preparationStages.map((stage, index) => <li key={stage.title} data-state={index < activeStage ? "done" : index === activeStage ? "active" : "waiting"} aria-current={index === activeStage ? "step" : undefined}><span className={styles.stepIcon} aria-hidden="true">{index < activeStage ? "✓" : String(index + 1)}</span><div><strong>{stage.title}</strong><small>{stage.detail}</small></div></li>)}</ol>
-              <p className={styles.progressNote} role="status">{scan?.status === "queued" ? "The live listing was unavailable. The queued public scan will be checked automatically; this can take several minutes." : activeStage === 0 ? "Reading available public posts now. The count will appear when the scan finishes." : activeStage === 1 ? "Using the measured posts to prepare a new hook and caption." : "Your MP4 is queued for rendering. Keep this page open or return later; the result stays in this browser session."}</p>
-            </div>}
+            {preparing && <div className={styles.preparation} role="status"><span className={styles.liveDot} aria-hidden="true" /><div><strong>{progressTitles[activeStage]}</strong><p>{progressDescriptions[activeStage]}</p></div>{!progressVisible && <button type="button" className={styles.inline} onClick={() => setShowProgress(true)}>View progress</button>}</div>}
             {scan?.status === "unavailable" && <p role="alert">The public profile could not be read this time. <button className={styles.inline} type="button" onClick={() => void begin(activeHandle, platform)}>Try again</button>.</p>}
             {prepared?.status === "failed" && <p role="alert">{prepared.error || "We could not prepare a video from this profile."} <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Try again</button> in a minute, or use footage you own below.</p>}
             {prepared?.status === "scan_pending" && <p role="status">We are waiting for the public scan. <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Check again</button></p>}
             {prepared?.status === "ready" && prepared.previewUrl && <div className={styles.videoResult}>
               <video className={styles.preview} src={prepared.previewUrl} controls playsInline preload="metadata" aria-label="Your prepared vertical video" />
-              <div className={styles.resultCopy}><p className={styles.resultLabel}>VERTICAL MP4 · READY TO DOWNLOAD</p><h3>{prepared.script?.hook || "Your next post"}</h3><p className={styles.evidence}>{prepared.analysis?.outputNote || (prepared.mediaSource === "recycled" ? "Edited from accessible public media on the entered account. Check that you have the rights to reuse it before posting." : prepared.mediaSource === "text-only-fallback" ? "Source media could not be retrieved. This is a text-led video based on public post data, without reused footage." : "Review the video, source and rights details before posting.")}</p>
+              <div className={styles.resultCopy}><p className={styles.resultLabel}>{prepared.mediaSource === "recycled" ? "FOOTAGE REMIX · VERTICAL MP4" : "TEXT-LED CUT · VERTICAL MP4"}</p><h3>{prepared.script?.hook || "Your next post"}</h3><p className={styles.evidence}>{prepared.mediaSource === "recycled" ? "Edited from accessible public media on the entered account. Check that you have the rights to reuse it before posting." : prepared.mediaSource === "text-only-fallback" ? prepared.analysis?.sourceVideos?.length ? "We inspected a source post, but its footage could not be retrieved for this edit. This version uses original text graphics." : "No source footage had been inspected for this cut. This version uses original text graphics from public post data." : "Review the video, source and rights details before posting."}</p>
+                {prepared.mediaSource === "text-only-fallback" && <div className={styles.fallbackNote}><strong>Want your footage in the cut?</strong><p>{prepared.remixError || "We will retry the remix when sampled footage becomes available. You can also check now or upload your own video below."}</p><button type="button" onClick={() => { preparedRequested.current = ""; void loadScan(activeHandle).then((latest) => { if (latest.analyzedCount) void requestPrepared(activeHandle); else setError("Footage inspection is still pending or unavailable for this account. You can use your own video below."); }).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not check footage.")); }}>Try footage remix</button></div>}
                 {prepared.downloadUrl && <a className={styles.download} href={prepared.downloadUrl} download>Download MP4 <span aria-hidden="true">↗</span></a>}
                 <div className={styles.caption}><label htmlFor="prepared-caption">Caption to post with it</label><textarea id="prepared-caption" value={captionText} readOnly rows={5} /><button type="button" onClick={() => void copyCaption(captionText, "prepared-caption")} disabled={!captionText.trim()}>{copiedTarget === "prepared-caption" ? "Copied" : "Copy caption"}</button></div>
                 {prepared.mediaSource === "recycled" && Boolean(prepared.sourceVideoUrls?.length) && <p className={styles.evidence}>Source media: {prepared.sourceVideoUrls?.map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">Post {index + 1} ↗ </a>)}</p>}

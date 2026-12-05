@@ -30,11 +30,23 @@ export async function GET(request: Request) {
     const key = `public_tiktok_visual:${new Date().toISOString().slice(0, 10)}`;
     const usage = await db.prepare("SELECT attempts FROM auth_attempts WHERE key = ?").bind(key).first<{ attempts: number }>();
     if ((usage?.attempts || 0) >= 240) return apiJson({ posts: [], dailyLimitReached: true });
-    const rows = await db.prepare(`SELECT p.handle, p.video_id AS videoId, p.caption, p.views, p.posted_at AS postedAt
+    const rows = await db.prepare(`WITH candidates AS (
+      SELECT p.handle, p.video_id AS videoId, p.caption, p.views, p.posted_at AS postedAt,
+        s.requested_at AS scanRequestedAt,
+        ROW_NUMBER() OVER (PARTITION BY p.handle ORDER BY p.views DESC, p.posted_at DESC) AS perHandleRank,
+        CASE WHEN EXISTS (
+          SELECT 1 FROM prepared_videos j WHERE j.handle = p.handle AND j.scan_requested_at = s.requested_at AND j.status = 'inspecting'
+        ) THEN 0 WHEN EXISTS (
+          SELECT 1 FROM prepared_videos j WHERE j.handle = p.handle AND j.scan_requested_at = s.requested_at
+            AND j.status = 'ready' AND j.media_source = 'text-only-fallback' AND NOT EXISTS (
+              SELECT 1 FROM prepared_videos u WHERE u.session_id = j.session_id AND u.handle = j.handle AND u.scan_requested_at = s.requested_at + 1
+            )
+        ) THEN 1 ELSE 2 END AS priority
       FROM public_tiktok_posts p JOIN public_tiktok_scans s ON s.handle = p.handle
       WHERE s.status = 'ready' AND p.observed_at = s.requested_at AND p.analysis_attempts < 2 AND
-      (p.analysis_status = 'pending' OR p.analysis_status = 'processing') AND (p.analyzed_at IS NULL OR p.analyzed_at < ?)
-      ORDER BY s.requested_at DESC, p.views DESC, p.posted_at DESC LIMIT 6`).bind(Date.now() - 10 * 60_000)
+        (p.analysis_status = 'pending' OR p.analysis_status = 'processing') AND (p.analyzed_at IS NULL OR p.analyzed_at < ?)
+    ) SELECT handle, videoId, caption, views, postedAt FROM candidates
+      ORDER BY priority, perHandleRank, scanRequestedAt DESC, views DESC LIMIT 6`).bind(Date.now() - 10 * 60_000)
       .all<{ handle: string; videoId: string; caption: string; views: number | null; postedAt: number | null }>();
     return apiJson({ posts: rows.results || [] });
   } catch { return apiJson({ error: "Visual queue unavailable." }, 503); }
