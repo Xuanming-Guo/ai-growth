@@ -58,6 +58,7 @@ export async function POST(request: Request) {
       client_reference_id: account.id,
       "metadata[abg_product]": "creator_growth", "metadata[abg_account_id]": account.id,
       "subscription_data[metadata][abg_product]": "creator_growth", "subscription_data[metadata][abg_account_id]": account.id,
+      "subscription_data[trial_period_days]": "14",
       success_url: `${origin}/create?billing=returned`, cancel_url: `${origin}/create?billing=cancelled` });
     const session = await stripeApi(secret, "checkout/sessions", params, `abg-subscribe-${lockId}`);
     const url = stripeHostedUrl(session.url, "checkout.stripe.com");
