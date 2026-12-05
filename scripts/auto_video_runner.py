@@ -58,7 +58,7 @@ def validated_job(raw):
     if not isinstance(script, dict) or not isinstance(script.get("lines"), list) or len(script["lines"]) != 3:
         raise ValueError("Invalid video script")
     source_ids = raw.get("sourceVideoIds")
-    if not isinstance(source_ids, list) or len(source_ids) > 2 or any(
+    if not isinstance(source_ids, list) or len(source_ids) > 6 or any(
         not isinstance(video_id, str) or not VIDEO_ID.fullmatch(video_id) for video_id in source_ids
     ):
         raise ValueError("Invalid source post IDs")
@@ -71,8 +71,34 @@ def validated_job(raw):
             "caption": clean_text(script.get("caption"), 1000),
             "topic": clean_text(script.get("topic"), 60),
             "sourceSummary": clean_text(script.get("sourceSummary"), 500),
+            **recut_plan(script.get("recut"), source_ids),
         },
     }
+
+
+def optional_text(value, limit):
+    return clean_text(value, limit) if isinstance(value, str) and value.strip() else ""
+
+
+def recut_plan(raw, source_ids):
+    """A trend recut: an ordered shot list over the creator's own posts, with the trend's two lines."""
+    if not isinstance(raw, dict):
+        return {}
+    shots = []
+    for shot in raw.get("shots") or []:
+        if not isinstance(shot, dict) or shot.get("videoId") not in source_ids:
+            continue
+        seconds = shot.get("seconds")
+        if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) or not 0.5 <= seconds <= 4.5:
+            continue
+        shots.append({
+            "videoId": shot["videoId"], "pick": shot.get("pick") if shot.get("pick") in ("first", "middle", "last") else "first",
+            "seconds": float(seconds), "era": "then" if shot.get("era") == "then" else "now", "speed": "slow" if shot.get("speed") == "slow" else "normal",
+        })
+    if len(shots) < 2 or sum(shot["seconds"] for shot in shots) > 12.5:
+        return {}
+    return {"recut": {"shots": shots[:8], "before": optional_text(raw.get("before"), 60), "after": optional_text(raw.get("after"), 60),
+                      "thenLabel": optional_text(raw.get("thenLabel"), 12), "nowLabel": optional_text(raw.get("nowLabel"), 12)}}
 
 
 def font(size, bold=False):
@@ -335,6 +361,133 @@ def worker_request(token, *, job, video_path=None, source_ids=None, error=None):
         raise RuntimeError("Worker did not confirm the video was saved")
 
 
+RECUT_FPS = 30
+
+
+def then_look(image):
+    """Older shots: warmer, faded, darker corners."""
+    from PIL import ImageEnhance
+    faded = ImageEnhance.Contrast(ImageEnhance.Color(image).enhance(0.75)).enhance(0.92)
+    warm = Image.blend(faded, Image.new("RGB", image.size, (255, 196, 140)), 0.12)
+    mask = Image.radial_gradient("L").resize(image.size)
+    return Image.composite(Image.new("RGB", image.size, (0, 0, 0)), warm, mask.point(lambda value: int(value * 0.45)))
+
+
+def shadowed_text(draw, text, y, size):
+    face = font(size, True)
+    for line_index, line in enumerate(wrapped_lines(draw, text, face, WIDTH - 120, 2)):
+        width = draw.textlength(line, font=face)
+        x, top = (WIDTH - width) / 2, y + line_index * (size + 8)
+        for dx, dy in ((0, 2), (2, 2), (-1, 1), (1, 0)):
+            draw.text((x + dx, top + dy), line, font=face, fill=(0, 0, 0))
+        draw.text((x, top), line, font=face, fill=COLORS["white"])
+
+
+def stamp(draw, label, then):
+    if not label:
+        return
+    face = font(40 if then else 30, True)
+    width = draw.textlength(label, font=face)
+    text = f"> {label}" if then else label
+    draw.text((WIDTH - width - 70, HEIGHT - 300), text, font=face, fill=(255, 179, 71) if then else COLORS["white"])
+
+
+def clip_frames(source, pick, seconds, slow):
+    """Decode one shot from a public video: slow shots play at a little over half speed."""
+    duration = source["duration"]
+    rate = 0.55 if slow else 1.0
+    span = seconds * rate
+    start = {"first": 0.2, "middle": duration * 0.45, "last": max(0.0, duration * 0.8 - span)}[pick]
+    start = max(0.0, min(start, duration - span))
+    count = max(1, round(seconds * RECUT_FPS))
+    decoder = subprocess.Popen([
+        imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-ss", f"{start:.3f}", "-i", str(source["path"]), "-an",
+        "-vf", f"setpts={1 / rate:.4f}*PTS,scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},fps={RECUT_FPS}",
+        "-frames:v", str(count), "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+    ], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    frames, size = [], WIDTH * HEIGHT * 3
+    try:
+        for _ in range(count):
+            data = decoder.stdout.read(size)
+            if len(data) < size:
+                break
+            frames.append(Image.frombytes("RGB", (WIDTH, HEIGHT), data))
+    finally:
+        decoder.kill()
+        decoder.wait(timeout=10)
+        decoder.stdout.close()
+        decoder.stderr.close()
+    while frames and len(frames) < count:
+        frames.append(frames[-1])
+    return frames
+
+
+def recut_frames(plan, sources):
+    """Then shots first, then a white flash into the now shots; photos push in, clips play, the reveal can run slow."""
+    by_id = {source["id"]: source for source in sources}
+    shots = [shot for shot in plan["shots"] if shot["videoId"] in by_id]
+    if len(shots) < 2 or not any(shot["era"] == "now" for shot in shots):
+        raise RuntimeError("Not enough of the planned media could be retrieved")
+    first_now = next(index for index, shot in enumerate(shots) if shot["era"] == "now")
+    for index, shot in enumerate(shots):
+        source = by_id[shot["videoId"]]
+        count = max(1, round(shot["seconds"] * RECUT_FPS))
+        if source["kind"] == "slideshow":
+            images = source["images"]
+            base = images[min(len(images) - 1, {"first": 0, "middle": 1, "last": 2}[shot["pick"]])]
+            frames = []
+            for number in range(count):
+                zoom = (1.02 + 0.08 * number / count) * (1.06 - 0.015 * number if number < 4 else 1)
+                width, height = int(WIDTH * zoom), int(HEIGHT * zoom)
+                left, top = (width - WIDTH) // 2, (height - HEIGHT) // 2
+                frames.append(base.resize((width, height)).crop((left, top, left + WIDTH, top + HEIGHT)))
+        else:
+            frames = clip_frames(source, shot["pick"], shot["seconds"], shot["speed"] == "slow")
+        then = shot["era"] == "then"
+        for number, frame in enumerate(frames[:count]):
+            frame = then_look(frame) if then else frame
+            draw = ImageDraw.Draw(frame)
+            line = plan["before"] if then else plan["after"]
+            if line:
+                shadowed_text(draw, line, 370, 40)
+            stamp(draw, plan["thenLabel"] if then else plan["nowLabel"], then)
+            if index == first_now and number < 5:
+                frame = Image.blend(frame, Image.new("RGB", frame.size, (255, 255, 255)), 0.95 * (1 - number / 5))
+            yield frame
+    return None
+
+
+def render_recut(job, destination, sources):
+    plan = job["script"]["recut"]
+    command = [
+        imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}", "-r", str(RECUT_FPS), "-i", "-", "-an",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(destination),
+    ]
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        for frame in recut_frames(plan, sources):
+            process.stdin.write(frame.convert("RGB").tobytes())
+        process.stdin.close()
+        if process.wait(timeout=120) != 0:
+            raise RuntimeError("Video encoder failed: " + process.stderr.read().decode("utf-8", "replace")[-200:])
+    except Exception:
+        process.kill()
+        process.wait()
+        raise
+    finally:
+        if process.stderr:
+            process.stderr.close()
+    size = destination.stat().st_size if destination.exists() else 0
+    if not 1_000 < size <= MAX_BYTES:
+        raise RuntimeError("Rendered video exceeded its size limit or was empty")
+    used = []
+    for shot in plan["shots"]:
+        if shot["videoId"] in {source["id"] for source in sources} and shot["videoId"] not in used:
+            used.append(shot["videoId"])
+    return size, used
+
+
 def main():
     queue = request_json(ENDPOINT, github_token())
     jobs = queue.get("jobs")
@@ -352,6 +505,11 @@ def main():
                 directory = pathlib.Path(directory)
                 path = directory / "post.mp4"
                 sources = public_sources(job, directory)
+                if job["script"].get("recut"):
+                    size, used = render_recut(job, path, sources)
+                    worker_request(github_token(), job=job, video_path=path, source_ids=used)
+                    print(f"@{job['handle']}: trend recut saved ({size} bytes, {len(used)} posts)")
+                    continue
                 candidates = [[source] for source in sources] + [[]]
                 for selected in candidates:
                     try:
