@@ -335,6 +335,14 @@ def top_comments(video_id):
     return {"comments": rows} if rows else {}
 
 
+def legacy_payload(handle, video_id, result):
+    """The pre-deep-read shape: at most three frames (first, middle, last) and no extra evidence."""
+    frames = result["frames"]
+    if len(frames) > 3:
+        frames = [frames[0], frames[len(frames) // 2 + 1 if len(frames) == 5 else len(frames) // 2], frames[-1]]
+    return {"handle": handle, "videoId": video_id, "mediaKind": result["mediaKind"], "frames": frames}
+
+
 def main():
     queue = request_json(ENDPOINT, github_token())
     posts = queue.get("posts", [])
@@ -366,7 +374,15 @@ def main():
             continue
         else:
             try:
-                saved = request_json(ENDPOINT, github_token(), {"handle": handle, "videoId": video_id, **result}, timeout=65)
+                try:
+                    saved = request_json(ENDPOINT, github_token(), {"handle": handle, "videoId": video_id, **result}, timeout=65)
+                except RuntimeError as exc:
+                    if "Invalid media payload" not in str(exc):
+                        raise
+                    # The live site is still on the older reader: send the three-frame
+                    # payload it accepts so videos keep flowing until it is published.
+                    saved = request_json(ENDPOINT, github_token(), legacy_payload(handle, video_id, result), timeout=65)
+                    print(f"@{handle}/{video_id}: deep read not accepted yet, sent the basic read")
                 if not saved.get("saved"):
                     raise RuntimeError("Visual analysis was not saved")
                 inspected += 1
