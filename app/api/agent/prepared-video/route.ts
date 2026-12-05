@@ -126,8 +126,9 @@ export async function POST(request: Request) {
     // The visual inspection only describes the opening, middle and ending of
     // each post. Reusing uninspected posts or mixing unrelated posts can put
     // footage on screen that has no connection to the written hook.
-    const selectedSources = visual.filter((row) => /^\d{10,24}$/.test(row.videoId)).slice(0, 1);
-    const sourceSummary = `${counted.length} accessible public TikTok posts; median ${Math.round(usualViews).toLocaleString("en-GB")} views. ${selectedSources.length ? "One post was visually sampled as candidate footage; the finished video will identify whether its media could be reused." : "No video visuals were available; this edit will use text graphics based on public captions."}`;
+    // Up to four inspected posts, one per scene, so the cut reuses several of the creator's own videos.
+    const selectedSources = visual.filter((row) => /^\d{10,24}$/.test(row.videoId)).slice(0, 4);
+    const sourceSummary = `${counted.length} accessible public TikTok posts; median ${Math.round(usualViews).toLocaleString("en-GB")} views. ${selectedSources.length ? `${selectedSources.length} post${selectedSources.length === 1 ? " was" : "s were"} visually sampled as candidate footage;` + " the finished video will identify whether its media could be reused." : "No video visuals were available; this edit will use text graphics based on public captions."}`;
     const analysis = { postCount: counted.length, usualViews: Math.round(usualViews), bestViews: best.views, bestUrl: `https://www.tiktok.com/@${handle}/video/${best.videoId}`,
       bestVsMedian: usualViews > 0 && best.views !== null ? Math.round(best.views / usualViews * 10) / 10 : null,
       sourceVideos: selectedSources.map((row) => ({ videoId: row.videoId, url: `https://www.tiktok.com/@${handle}/video/${row.videoId}`, views: row.views, mediaKind: row.mediaKind,
