@@ -9,7 +9,7 @@ type Post = {
   handle: string; videoId: string; url: string; caption: string; views: number; postedAt: number | null; usualViews: number; score: number;
   read: { hookLine?: string; whyItHooks?: string; humour?: string; culture?: string; audienceSignal?: string; whatPeopleSay?: string; recipe?: string[]; format?: string; evidence?: { transcript?: boolean; topComment?: { text: string; likes: number } | null } };
 };
-const posted = (at: number | null) => at ? new Date(at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
+const posted = (at: number | null) => at ? new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
 const n = (value: number) => value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}m` : value >= 1_000 ? `${(value / 1_000).toFixed(1)}k` : String(value);
 
 /** Real posts that beat their creator's usual, read the way a person watches them. */
@@ -51,16 +51,16 @@ export default function ViralWall() {
   return <div className={styles.page}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><Link href="/create">Make mine</Link></header>
     <main className={wall.main}>
-      <p className={wall.eyebrow}>WHAT&apos;S WORKING RIGHT NOW</p>
+      <p className={wall.eyebrow}>POSTED IN THE PAST 30 DAYS</p>
       <h1 className={wall.title}>Real posts that beat their <em>own</em> usual.</h1>
-      <p className={wall.lede}>Each one did several times its creator&apos;s normal views. Play it, see the hook, the joke and what people did with it, then make your version.</p>
+      <p className={wall.lede}>These public TikToks beat their creator&apos;s usual views. Play one, see what our sampled frames and comments show, then make your own version.</p>
       <div className={wall.controls}>
         <label className={wall.filter}><span>Your niche</span><input value={filter} onChange={(event) => setFilter(event.target.value.slice(0, 60))} placeholder="gym, food, comedy, magic…" /></label>
         <form className={wall.add} onSubmit={(event) => void addCreator(event)}><label htmlFor="add-creator">Add a TikTok creator in your niche</label><div><span>@</span><input id="add-creator" value={adding} onChange={(event) => setAdding(event.target.value.slice(0, 80))} placeholder="creator" autoCapitalize="none" autoComplete="off" /><button>Read them</button></div>{addNote && <p role="status">{addNote}</p>}</form>
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {!posts && !error && <p className={wall.lede} role="status">Loading the wall…</p>}
-      {posts && !posts.length && <p className={wall.lede}>Nothing read in depth yet. New posts get read every few minutes.</p>}
+      {posts && !posts.length && <p className={wall.lede}>No posts published in the past 30 days have been read in depth and beaten their creator&apos;s usual views yet.</p>}
       {posts && posts.length > 0 && shown && !shown.length && <p className={wall.lede}>Nothing matches that yet. Add a creator from your niche above.</p>}
       <div className={wall.grid}>{shown?.map((post) => <article key={post.videoId} className={wall.card}>
         <div className={wall.player}>
@@ -75,11 +75,11 @@ export default function ViralWall() {
           {post.read.humour && !/^not a comedy/i.test(post.read.humour) && <p><b>The joke.</b> {post.read.humour}</p>}
           {post.read.culture && !/^no clear reference/i.test(post.read.culture) && <p><b>What it plays on.</b> {post.read.culture}</p>}
           {post.read.audienceSignal && <p><b>What people did.</b> {post.read.audienceSignal}</p>}
-          {post.read.whatPeopleSay && <p><b>What people said.</b> {post.read.whatPeopleSay}</p>}
+          {post.read.whatPeopleSay && <p><b>From sampled comments.</b> {post.read.whatPeopleSay}</p>}
           {post.read.evidence?.topComment && <p className={wall.comment}>&ldquo;{post.read.evidence.topComment.text}&rdquo; <span>{n(post.read.evidence.topComment.likes)} likes</span></p>}
           {post.read.recipe?.length ? <><p className={wall.recipeTitle}>Make your version</p><ol className={wall.recipe}>{post.read.recipe.map((step) => <li key={step}>{step}</li>)}</ol></> : null}
           <p className={wall.actions}><a href={post.url} target="_blank" rel="noopener noreferrer">Open on TikTok ↗</a><Link href="/create?platform=tiktok">Make mine</Link></p>
-          <p className={wall.fine}>{post.read.evidence?.transcript ? "Read from frames, what is said in it, its comments and public counts." : "Read from frames, its comments and public counts. Nothing spoken could be read."} Views as of the last scan.</p>
+          <p className={wall.fine}>{post.read.evidence?.transcript ? "Read from sampled frames, a transcript, public counts and up to the first 20 public comments." : "Read from sampled frames, public counts and up to the first 20 public comments. Nothing spoken could be read."} Views as of the last scan.</p>
         </div>
       </article>)}</div>
     </main>
