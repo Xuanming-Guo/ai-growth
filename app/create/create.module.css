@@ -64,6 +64,14 @@
 .accountSignals > div { display: flex; flex-wrap: wrap; gap: 7px; }
 .accountSignals > div > span { padding: 6px 9px; border: 1px solid #ffffff30; border-radius: 5px; color: #eadfe6; font-size: 12px; }
 .accountSignals strong { margin-left: 5px; color: #ff9dbd; font-variant-numeric: tabular-nums; }
+.contextPanel { margin: 14px 0 24px; background: #16121a; }
+.contextFindings { display: grid; gap: 12px; }
+.contextFindings p, .contextFindings ul { margin: 0; color: var(--muted); line-height: 1.55; }
+.contextFindings strong, .contextFindings b { color: var(--ink); }
+.contextFindings ul { display: grid; gap: 10px; margin-top: 8px; padding-left: 20px; }
+.contextFindings li { padding-left: 2px; }
+.contextFindings li a { margin-left: 5px; color: #ff9dbd; white-space: nowrap; }
+.contextFindings small { color: var(--muted); line-height: 1.45; }
 .outputPanel { border-color: #ffffff2d; background: linear-gradient(120deg, #211621, #17121a 70%); box-shadow: 0 30px 70px #00000021; }
 .sectionHead { margin-bottom: 24px; }
 .sectionHead > span { display: block; margin: 0 0 8px; }
@@ -150,7 +158,8 @@
 .saveAuth :global(.studio-auth label) { display: block; margin: 14px 0 7px; font-size: 13px; font-weight: 700; }
 .saveAuth :global(.studio-auth input) { width: 100%; min-height: 48px; margin-bottom: 4px; padding: 10px 13px; border: 1px solid #ffffff55; border-radius: 9px; background: #0b0910; color: var(--ink); font-size: 16px; }
 .saveAuth :global(.studio-auth .studio-secondary) { border-color: var(--pink); background: var(--pink); color: #160710; }
-.dealFootnote { margin: 24px 0 0; font-size: 12px; }
+.dataCredit { margin: 40px 0 0; color: var(--muted); font-size: 11px; }
+.dataCredit a { color: inherit; text-underline-offset: 2px; }
 .briefsPanel { background: #151218; }
 .briefRows { border-top: 1px solid var(--line); }
 .briefRow { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--line); }
