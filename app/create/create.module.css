@@ -395,6 +395,17 @@
 .workspaceGrid .leadRowTop p { font-size: 12px; line-height: 1.45; }
 .workspaceGrid .leadBody { grid-template-columns: 1fr; gap: 13px; }
 .workspaceGrid .leadContact, .workspaceGrid .leadDraft { min-width: 0; }
+.leadRowShell { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 14px; }
+.leadRowShell .leadSelect { padding-top: 26px; }
+.leadDisclosure { min-width: 0; }
+.leadDisclosure .leadRowTop { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; min-height: 72px; cursor: pointer; list-style: none; }
+.leadDisclosure .leadRowTop::-webkit-details-marker { display: none; }
+.leadDisclosure .leadRowTop:focus-visible { outline: 2px solid var(--pink); outline-offset: 6px; border-radius: 3px; }
+.leadSummaryMeta { display: flex; align-items: center; gap: 14px; }
+.leadToggle { color: #f7a2bf; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.leadToggle b { display: inline-block; margin-left: 4px; font-size: 18px; font-weight: 400; transition: transform .2s ease; }
+.leadDisclosure[open] .leadToggle b { transform: rotate(180deg); }
+.leadDisclosure .leadBody { margin-top: 16px; }
 .workspaceGrid .videoResult { grid-template-columns: 1fr; }
 .workspaceGrid .preview { width: min(100%, 280px); margin-inline: auto; }
 .workspaceGrid .resultCopy h3 { font-size: 24px; }
@@ -440,3 +451,4 @@
 .inspectionList details a { display: inline-block; margin-top: 7px; font-size: 12px; }
 @media (max-width: 920px) { .workspaceGrid { grid-template-columns: 1fr; } .workspaceGrid .videoResult { grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); } }
 @media (max-width: 650px) { .dashboardOverview { grid-template-columns: 1fr; } .dashboardSummary { padding: 18px; } .dashboardChart > div { flex-direction: column; gap: 3px; } .workspaceGrid { gap: 0; } .workspaceGrid .panel { padding: 18px; } .workspaceGrid .videoResult { grid-template-columns: 1fr; } .affiliateRowHead { flex-direction: column; gap: 8px; } .evidenceSummary { padding: 18px; } .evidenceSummary > strong { font-size: 19px; } .evidenceBody { padding: 0 18px 20px; } }
+@media (max-width: 650px) { .leadDisclosure .leadRowTop { grid-template-columns: 1fr; gap: 10px; } .leadSummaryMeta { justify-content: space-between; flex-wrap: wrap; } }
