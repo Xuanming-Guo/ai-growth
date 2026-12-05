@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     }
     if (lookup) {
       try { views = await lookupTikwm(video.url); }
-      catch { views = null; }
+      catch (cause) { console.warn("TikWM lookup request failed:", cause instanceof Error ? cause.message : "unknown error"); views = null; }
       if (views === null) return apiJson({ error: "Live lookup could not get a verified count for this video. Enter the visible views manually." }, 502);
     }
     if (!saved) {
