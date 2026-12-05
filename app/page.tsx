@@ -93,6 +93,6 @@ export default function Landing() {
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
     </section>
 
-    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><span><a href="/trends">Trends</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
+    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><span><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
   </div>;
 }

@@ -38,7 +38,7 @@ export function reelsToTrends(niche: string, reels: ApifyReel[], now = Date.now(
       const url = reel.url || (reel.shortCode ? `https://www.instagram.com/reel/${reel.shortCode}/` : "");
       if (!/^https:\/\/(www\.)?instagram\.com\//.test(url)) continue;
       const engagement = [reel.likesCount != null ? `${reel.likesCount.toLocaleString("en-GB")} likes` : "", reel.commentsCount != null ? `${reel.commentsCount.toLocaleString("en-GB")} comments` : ""].filter(Boolean).join(" · ");
-      rows.push({ niche, platform: "instagram", url, format: captionHook(reel.caption), note: engagement, creator: `@${owner}`, views, creatorMedianViews: usual, source: "instagram_public", observedAt: now });
+      rows.push({ niche, platform: "instagram", url, format: captionHook(reel.caption), note: engagement, creator: `@${owner}`, views, creatorMedianViews: usual, source: "instagram_public", publishedAt: Number.isFinite(posted) ? posted : null, observedAt: now });
     }
   }
   return rows;

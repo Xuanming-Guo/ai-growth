@@ -20,6 +20,11 @@ function timeWindow(period: Period) {
   return { from, to, query: `?from=${encodeURIComponent(new Date(from).toISOString())}&to=${encodeURIComponent(new Date(to).toISOString())}` };
 }
 type Traction = {
+  newMonitoringAccounts: number;
+  monitoringAccountsChecked: number;
+  publicBreakoutPosts: number;
+  outreachDrafts: number;
+  selfReportedBrandReplies: number;
   waitlistEmails: number;
   strategiesCreated: number;
   strategyCreators: number;
@@ -126,6 +131,15 @@ export default function LiveProgress() {
           <div><strong>{traction?.creatorsReturningToAct ?? "—"}</strong><span>Creators who acted again after six hours</span></div>
         </div>
         <p className="studio-footnote">These are signed-in accounts, not verified people. Post links and brief associations are creator submitted. Manual results are self-reported. A return here means a new recorded action after six hours, not a passive page view.</p>
+        <h2>Monitoring and brand outreach</h2>
+        <div className="studio-live-counts">
+          <div><strong>{traction?.newMonitoringAccounts ?? "—"}</strong><span>New accounts with monitoring on</span></div>
+          <div><strong>{traction?.monitoringAccountsChecked ?? "—"}</strong><span>Accounts that checked signals</span></div>
+          <div><strong>{traction?.publicBreakoutPosts ?? "—"}</strong><span>Distinct breakout posts observed</span></div>
+          <div><strong>{traction?.outreachDrafts ?? "—"}</strong><span>Outreach drafts created</span></div>
+          <div><strong>{traction?.selfReportedBrandReplies ?? "—"}</strong><span>Replies reported by creators</span></div>
+        </div>
+        <p className="studio-footnote">Monitoring is opt-in. Public posts are data points, not Sendwise users. Drafts do not prove outreach happened; reported replies are unverified and are not paid deals.</p>
         <h2>Waitlist and Reel tool</h2>
         <div className="studio-live-counts">
           <div><strong>{traction?.waitlistEmails ?? "—"}</strong><span>Distinct waitlist emails</span></div>

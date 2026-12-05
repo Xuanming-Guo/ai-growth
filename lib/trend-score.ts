@@ -6,6 +6,7 @@ export type TrendMove = "up" | "flat" | "down";
 export type TrendItem = {
   niche: string; platform: "instagram" | "youtube"; url: string; format: string; note: string; creator: string;
   views: number; creatorMedianViews: number; source: "hand_run" | "youtube_api" | "instagram_public"; observedAt: number;
+  publishedAt?: number | null;
 };
 export type ScoredTrend = TrendItem & { score: number; move: TrendMove };
 

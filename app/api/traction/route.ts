@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     .bind(from, to).first<{ exportMakers: number; exportsCompleted: number }>();
   const firstPlans = await db.prepare("SELECT COUNT(*) AS newPlanSessions FROM (SELECT session_id, MIN(created_at) AS firstAt FROM plan_events GROUP BY session_id) WHERE firstAt >= ? AND firstAt < ?")
     .bind(from, to).first<{ newPlanSessions: number }>();
-  const accounts = await db.prepare("SELECT COUNT(*) AS accountsCreated FROM auth_accounts WHERE created_at >= ? AND created_at < ?")
+  const accounts = await db.prepare("SELECT COUNT(*) AS accountsCreated FROM auth_accounts WHERE created_at >= ? AND created_at < ? AND email NOT LIKE '%@example.com'")
     .bind(from, to).first<{ accountsCreated: number }>();
   const waitlist = await db.prepare("SELECT COUNT(*) AS waitlistEmails FROM pilot_interest WHERE created_at >= ? AND created_at < ? AND email NOT LIKE '%@example.com'")
     .bind(from, to).first<{ waitlistEmails: number }>();
@@ -45,6 +45,13 @@ export async function GET(request: Request) {
     .bind(from, to).first<{ strategyVideoReviews: number; creatorsReviewingVideo: number }>();
   const strategyReturns = await db.prepare("SELECT COUNT(DISTINCT p.account_id) AS creatorsReturningToAct FROM strategy_plans p WHERE p.created_at >= ? AND p.created_at < ? AND (EXISTS (SELECT 1 FROM strategy_actions a WHERE a.plan_id = p.id AND a.completed_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_posts s WHERE s.plan_id = p.id AND s.kind = 'published' AND s.created_at >= p.created_at + 21600000) OR EXISTS (SELECT 1 FROM strategy_videos v WHERE v.plan_id = p.id AND v.created_at >= p.created_at + 21600000))")
     .bind(from, to).first<{ creatorsReturningToAct: number }>();
+  const monitoring = await db.prepare(`SELECT
+    (SELECT COUNT(*) FROM monitor_settings m JOIN auth_accounts a ON a.id = m.account_id WHERE a.email NOT LIKE '%@example.com' AND m.enabled = 1 AND m.created_at >= ?1 AND m.created_at < ?2) AS newMonitoringAccounts,
+    (SELECT COUNT(*) FROM monitor_settings m JOIN auth_accounts a ON a.id = m.account_id WHERE a.email NOT LIKE '%@example.com' AND m.last_checked_at >= ?1 AND m.last_checked_at < ?2) AS monitoringAccountsChecked,
+    (SELECT COUNT(DISTINCT url) FROM monitor_alerts WHERE observed_at >= ?1 AND observed_at < ?2) AS publicBreakoutPosts,
+    (SELECT COUNT(*) FROM monitor_outreach WHERE created_at >= ?1 AND created_at < ?2) AS outreachDrafts,
+    (SELECT COUNT(*) FROM monitor_outreach WHERE status = 'replied' AND updated_at >= ?1 AND updated_at < ?2) AS selfReportedBrandReplies`)
+    .bind(from, to).first<{ newMonitoringAccounts: number; monitoringAccountsChecked: number; publicBreakoutPosts: number; outreachDrafts: number; selfReportedBrandReplies: number }>();
   // Funnel activity. Forms, self-declared budgets and creator-entered links are not payments or signed commitments.
   const funnel = await db.prepare(`SELECT
     (SELECT COUNT(*) FROM proof_cards WHERE created_at >= ?1 AND created_at < ?2) AS proofCards,
@@ -71,6 +78,7 @@ export async function GET(request: Request) {
     ...strategyResults,
     ...strategyVideos,
     ...strategyReturns,
+    ...monitoring,
     ...row,
     definitions: {
       proofCards: "Proof cards created during this window; one creator may create several and manually entered views are not verified.",
@@ -89,7 +97,7 @@ export async function GET(request: Request) {
       exportMakers: "Distinct browser sessions that reported a playable in-browser Reel export; these are not verified people or downloads.",
       exportsCompleted: "Playable in-browser Reel exports reported during this window; repeat exports by one browser are included.",
       newPlanSessions: "Browser sessions whose first recorded successful plan happened during this window; one person may use more than one browser.",
-      accountsCreated: "Email and password accounts created during this window. Email addresses are not verified.",
+      accountsCreated: "Email and password accounts created during this window, excluding example.com QA addresses. Email addresses are not verified.",
       savedReels: "Final video saved on Sendwise during this window.",
       awaitingLinks: "Reels saved during this window that do not currently have an Instagram link; this does not prove whether the creator posted elsewhere.",
       distinctEnteredEmails: "Distinct self-entered creator emails with a saved Reel; emails are not verified.",
@@ -107,6 +115,11 @@ export async function GET(request: Request) {
       strategyVideoReviews: "Uploaded videos with completed frame-based AI review during this window.",
       creatorsReviewingVideo: "Distinct signed-in accounts completing a frame-based AI video review during this window.",
       creatorsReturningToAct: "Distinct accounts that created a strategy during this window and completed an action, linked a published post, or reviewed a video at least six hours later. This does not count passive page visits.",
+      newMonitoringAccounts: "Currently opted-in monitoring accounts whose settings were first saved during this window. An account may have initially saved settings while monitoring was off.",
+      monitoringAccountsChecked: "Accounts whose most recent manual monitoring check occurred during this window; this does not prove every connected source returned results.",
+      publicBreakoutPosts: "Distinct public post links shown as breakout alerts during this window; results depend on available sources and are not creator customers.",
+      outreachDrafts: "Outreach drafts created during this window. This does not mean the creator sent them.",
+      selfReportedBrandReplies: "Drafts marked replied by creators during this window. Replies are self-reported and are not verified deals or payments.",
     },
   });
 }
