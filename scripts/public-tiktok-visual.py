@@ -297,15 +297,50 @@ def inspect_post(handle, video_id):
             images = slideshow_urls(item)
             if not images:
                 raise UnsupportedMedia("No public slideshow images were available")
-            return {"mediaKind": "slideshow", "frames": slideshow_frames(images), **public_context(item)}
+            return {"mediaKind": "slideshow", "frames": slideshow_frames(images), **public_context(item), **top_comments(video_id)}
     frames, transcript, info = video_frames(url)
     page = public_context(item)["context"] if item is not None else {}
     # The post page wins where it has a value; yt-dlp's metadata fills the gaps.
     context = {**info, **page}
-    result = {"mediaKind": "video", "frames": frames, **({"context": context} if context else {})}
+    result = {"mediaKind": "video", "frames": frames, **({"context": context} if context else {}), **top_comments(video_id)}
     if transcript:
         result["transcript"] = transcript
     return result
+
+
+def parse_comments(payload):
+    """The ten most-liked comments as text and like counts. Usernames are dropped."""
+    comments = payload.get("comments") if isinstance(payload, dict) else None
+    if not isinstance(comments, list):
+        return []
+    rows = []
+    for comment in comments:
+        if not isinstance(comment, dict):
+            continue
+        text = re.sub(r"\s+", " ", str(comment.get("text") or "")).strip()
+        likes = comment.get("digg_count")
+        if text and isinstance(likes, int) and likes >= 0:
+            rows.append({"text": text[:160], "likes": likes})
+    return sorted(rows, key=lambda row: -row["likes"])[:10]
+
+
+def top_comments(video_id):
+    """First page of the post's public comments, as TikTok's web player loads them."""
+    url = f"https://www.tiktok.com/api/comment/list/?aid=1988&aweme_id={video_id}&count=20&cursor=0"
+    try:
+        rows = parse_comments(json.loads(fetch_bytes(url, kind="page", limit=MAX_PAGE_BYTES)))
+    except Exception as exc:
+        print(f"{video_id}: comments skipped ({exc})", file=sys.stderr)
+        return {}
+    return {"comments": rows} if rows else {}
+
+
+def legacy_payload(handle, video_id, result):
+    """The pre-deep-read shape: at most three frames (first, middle, last) and no extra evidence."""
+    frames = result["frames"]
+    if len(frames) > 3:
+        frames = [frames[0], frames[len(frames) // 2 + 1 if len(frames) == 5 else len(frames) // 2], frames[-1]]
+    return {"handle": handle, "videoId": video_id, "mediaKind": result["mediaKind"], "frames": frames}
 
 
 def main():
@@ -339,7 +374,15 @@ def main():
             continue
         else:
             try:
-                saved = request_json(ENDPOINT, github_token(), {"handle": handle, "videoId": video_id, **result}, timeout=65)
+                try:
+                    saved = request_json(ENDPOINT, github_token(), {"handle": handle, "videoId": video_id, **result}, timeout=65)
+                except RuntimeError as exc:
+                    if "Invalid media payload" not in str(exc):
+                        raise
+                    # The live site is still on the older reader: send the three-frame
+                    # payload it accepts so videos keep flowing until it is published.
+                    saved = request_json(ENDPOINT, github_token(), legacy_payload(handle, video_id, result), timeout=65)
+                    print(f"@{handle}/{video_id}: deep read not accepted yet, sent the basic read")
                 if not saved.get("saved"):
                     raise RuntimeError("Visual analysis was not saved")
                 inspected += 1
