@@ -58,7 +58,7 @@ def validated_job(raw):
     if not isinstance(script, dict) or not isinstance(script.get("lines"), list) or len(script["lines"]) != 3:
         raise ValueError("Invalid video script")
     source_ids = raw.get("sourceVideoIds")
-    if not isinstance(source_ids, list) or len(source_ids) > 2 or any(
+    if not isinstance(source_ids, list) or len(source_ids) > 4 or any(
         not isinstance(video_id, str) or not VIDEO_ID.fullmatch(video_id) for video_id in source_ids
     ):
         raise ValueError("Invalid source post IDs")
@@ -71,8 +71,23 @@ def validated_job(raw):
             "caption": clean_text(script.get("caption"), 1000),
             "topic": clean_text(script.get("topic"), 60),
             "sourceSummary": clean_text(script.get("sourceSummary"), 500),
+            **end_card(script.get("endCard")),
         },
     }
+
+
+def end_card(raw):
+    """Campaign videos name the business, its offer and the till code on the last scene."""
+    if not isinstance(raw, dict):
+        return {}
+    try:
+        card = {"business": clean_text(raw.get("business"), 60), "offer": clean_text(raw.get("offer"), 80)}
+    except ValueError:
+        return {}
+    code = raw.get("code")
+    if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9-]{2,20}", code):
+        card["code"] = code
+    return {"endCard": card}
 
 
 def font(size, bold=False):
@@ -116,31 +131,89 @@ def scene_overlay(job, index, source_id):
     # central safe area, on a translucent caption card.
     draw.rounded_rectangle((34, 70, 686, 142), radius=20, fill=(16, 13, 23, 205))
     draw.text((58, 87), f"@{job['handle']}", font=font(26, True), fill=COLORS["white"])
-    draw.rounded_rectangle((24, 735, 696, 1140), radius=30, fill=(16, 13, 23, 226))
-    if index == 0:
-        eyebrow, content = script["topic"].upper(), script["hook"]
-    elif index == 3:
-        eyebrow, content = "03 / 03", script["lines"][2]
-    else:
-        eyebrow, content = f"0{index} / 03", script["lines"][index - 1]
+    draw.rounded_rectangle((24, 735, 696, 1140), radius=30, fill=(16, 13, 23, 200))
+    eyebrow = script["topic"].upper() if index == 0 else f"0{min(index, 3)} / 03"
     draw.text((55, 776), eyebrow[:55], font=font(23, True), fill=COLORS["pink"])
-    text_size = 46 if index == 0 else 42
-    face = font(text_size, True)
-    for line_index, line in enumerate(wrapped_lines(draw, content, face, WIDTH - 110, 4)):
-        draw.text((55, 828 + line_index * (text_size + 9)), line, font=face, fill=COLORS["white"])
-    if index == 3:
-        cta_face = font(23, True)
-        for line_index, line in enumerate(wrapped_lines(draw, script["cta"], cta_face, WIDTH - 110, 2)):
-            draw.text((55, 1042 + line_index * 28), line, font=cta_face, fill=COLORS["pink"])
     draw.rounded_rectangle((55, 1109, 665, 1116), radius=3, fill="#514c57")
     draw.rounded_rectangle((55, 1109, 55 + int(610 * (index + 1) / 4), 1116), radius=3, fill=COLORS["pink"])
+    card = script.get("endCard")
+    if index == 3 and card:
+        draw.rounded_rectangle((34, 170, 686, 420 if card.get("code") else 340), radius=28, fill=(255, 46, 136, 235))
+        draw.text((62, 198), "MADE FOR", font=font(22, True), fill=COLORS["white"])
+        name_face = font(48, True)
+        for line_index, line in enumerate(wrapped_lines(draw, card["business"], name_face, WIDTH - 130, 1)):
+            draw.text((62, 230 + line_index * 56), line, font=name_face, fill=COLORS["white"])
+        for line_index, line in enumerate(wrapped_lines(draw, card["offer"], font(26, True), WIDTH - 130, 1)):
+            draw.text((62, 296), line, font=font(26, True), fill=COLORS["white"])
+        if card.get("code"):
+            draw.rounded_rectangle((62, 344, 62 + 30 + int(draw.textlength(f"CODE {card['code']}", font=font(28, True))), 396), radius=14, fill=(16, 13, 23, 255))
+            draw.text((77, 352), f"CODE {card['code']}", font=font(28, True), fill=COLORS["white"])
     if not source_id:
         draw.text((50, 1170), "TEXT-ONLY FALLBACK · NO ACCOUNT FOOTAGE", font=font(16, True), fill=COLORS["white"])
     return image
 
 
+def ease_out_back(p):
+    p = min(1.0, max(0.0, p))
+    return 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2
+
+
+def is_accent(word):
+    """Numbers and multipliers pop in pink, like the launch film."""
+    return bool(re.search(r"\d", word)) or word.strip(".,!?").lower() in {"free", "paid", "views", "viral", "breakout"}
+
+
+def kinetic_caption(text, seconds, size):
+    """Words pop in one after another (rise, fade, slight overshoot) inside the caption card."""
+    layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    face = font(size, True)
+    measure = ImageDraw.Draw(layer)
+    lines, line = [], []
+    for word in text.split():
+        trial = " ".join(line + [word])
+        if line and measure.textlength(trial, font=face) > WIDTH - 110:
+            lines.append(line)
+            line = [word]
+        else:
+            line.append(word)
+    if line:
+        lines.append(line)
+    lines = lines[:5]
+    order = 0
+    for row, words in enumerate(lines):
+        x = 55
+        y = 828 + row * (size + 9)
+        for word in words:
+            progress = (seconds - 0.1 - order * 0.09) / 0.32
+            order += 1
+            width = int(measure.textlength(word, font=face)) + 4
+            if progress > 0:
+                amount = ease_out_back(progress)
+                tile = Image.new("RGBA", (width, size + 16), (0, 0, 0, 0))
+                ImageDraw.Draw(tile).text((2, 0), word, font=face, fill=COLORS["pink"] if is_accent(word) else COLORS["white"])
+                scale = 0.7 + 0.3 * amount
+                tile = tile.resize((max(1, int(tile.width * scale)), max(1, int(tile.height * scale))))
+                if progress < 0.5:
+                    tile.putalpha(tile.getchannel("A").point(lambda value: int(value * min(1.0, progress * 2))))
+                lift = int((1 - min(1.0, progress)) * size * 0.3)
+                layer.alpha_composite(tile, (x + (width - tile.width) // 2, y + lift + (size + 16 - tile.height) // 2))
+            x += width + int(size * 0.22)
+    return layer
+
+
+def punch_in(frame, frame_in_scene):
+    """A short zoom on each cut keeps the edit moving."""
+    if frame_in_scene >= 4:
+        return frame
+    scale = 1.07 - 0.0175 * frame_in_scene
+    width, height = int(WIDTH * scale), int(HEIGHT * scale)
+    zoomed = frame.resize((width, height))
+    left, top = (width - WIDTH) // 2, (height - HEIGHT) // 2
+    return zoomed.crop((left, top, left + WIDTH, top + HEIGHT))
+
+
 def public_sources(job, directory):
-    """Find up to two usable sources from posts of the entered account."""
+    """Find up to four usable sources from posts of the entered account."""
     found = []
     for video_id in job["sourceVideoIds"]:
         url = f"https://www.tiktok.com/@{job['handle']}/video/{video_id}"
@@ -247,10 +320,11 @@ def source_frames(sources):
                 yield Image.new("RGB", (WIDTH, HEIGHT), COLORS["background"])
                 continue
             scene_index = number // (FPS * 3)
-            source = sources[0]
+            # One scene per post when several inspected posts are available, opening on each post's hook.
+            source = sources[scene_index % len(sources)]
             if source["kind"] == "video":
                 if scene_index not in streams:
-                    streams[scene_index] = decoded_video_frames(source, scene_index)
+                    streams[scene_index] = decoded_video_frames(source, 0 if len(sources) > 1 else scene_index)
                 yield next(streams[scene_index])
             else:
                 images = source["images"]
@@ -263,6 +337,9 @@ def source_frames(sources):
 def render(job, destination, sources=None):
     sources = sources or []
     scenes = [scene_overlay(job, index, sources[0]["id"] if sources else None) for index in range(4)]
+    script = job["script"]
+    last = script["lines"][2] if script["lines"][2][-1:] in ".!?" else script["lines"][2] + "."
+    words_for = [script["hook"], script["lines"][0], script["lines"][1], f'{last} {script["cta"]}']
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     command = [
         ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
@@ -274,7 +351,9 @@ def render(job, destination, sources=None):
     try:
         for frame_number, background in enumerate(source_frames(sources)):
             scene_index = frame_number // (FPS * 3)
-            image = Image.alpha_composite(background.convert("RGBA"), scenes[scene_index]).convert("RGB")
+            in_scene = frame_number % (FPS * 3)
+            image = Image.alpha_composite(punch_in(background, in_scene).convert("RGBA"), scenes[scene_index])
+            image = Image.alpha_composite(image, kinetic_caption(words_for[scene_index], in_scene / FPS, 46 if scene_index == 0 else 42)).convert("RGB")
             draw = ImageDraw.Draw(image)
             # Small moving accent keeps the typography alive without a stock clip.
             x = 50 + ((frame_number * 11) % 600)
