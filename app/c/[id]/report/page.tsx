@@ -9,12 +9,19 @@ type Report = { campaign: { business: string; code: string; ratePence: number; b
 const pounds = (pence: number) => `£${(pence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
 const label = { instagram_public: "verified", self_reported: "creator entered", pending: "not checked yet" } as Record<string, string>;
 
+function readPicks(id: string): { seen: string[]; shortlist: Applicant["card"][] } {
+  try { return { seen: [], shortlist: [], ...JSON.parse(localStorage.getItem(`abg-picks-${id}`) || "{}") }; } catch { return { seen: [], shortlist: [] }; }
+}
+
 /** The business's private report. The owner key lives in the URL fragment, so it never reaches server logs. */
 export default function CampaignReport() {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [deck, setDeck] = useState<{ waiting: Applicant[]; approved: number; passed: number } | null>(null);
+  const [pool, setPool] = useState<Applicant[] | null>(null);
+  const [shortlist, setShortlist] = useState<Applicant["card"][]>([]);
+  const [copied, setCopied] = useState(false);
   const id = typeof window === "undefined" ? "" : window.location.pathname.split("/")[2] || "";
   const key = typeof window === "undefined" ? "" : window.location.hash.slice(1);
 
@@ -25,6 +32,11 @@ export default function CampaignReport() {
       if (response.ok) setReport(data); else { setError(data.error || "Couldn't load the report."); return; }
       const applicants = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants`, { headers: { "x-owner-key": key } });
       if (applicants.ok) setDeck(await applicants.json() as { waiting: Applicant[]; approved: number; passed: number });
+      // ponytail: shortlist and passes live in this browser only; move to the database if businesses share a report.
+      const saved = readPicks(id);
+      setShortlist(saved.shortlist);
+      const discover = await fetch(`/api/campaigns/${encodeURIComponent(id)}/discover`, { headers: { "x-owner-key": key } });
+      if (discover.ok) setPool(((await discover.json() as { creators: Applicant[] }).creators).filter((item) => !saved.seen.includes(item.card.handle)));
     } catch { setError("Couldn't connect. Check your connection and refresh."); }
   }, [id, key]);
 
@@ -36,6 +48,20 @@ export default function CampaignReport() {
     } catch { setError("Couldn't connect. Check your connection and try again."); }
   }
   useEffect(() => { void load(); }, [load]);
+
+  async function pick(proofId: string, decision: "approved" | "passed") {
+    const card = pool?.find((item) => item.id === proofId)?.card;
+    if (!card) return;
+    const saved = readPicks(id);
+    const next = { seen: [...saved.seen, card.handle], shortlist: decision === "approved" ? [...saved.shortlist, card] : saved.shortlist };
+    try { localStorage.setItem(`abg-picks-${id}`, JSON.stringify(next)); } catch { /* private browsing */ }
+    setShortlist(next.shortlist);
+    setPool((current) => current && current.filter((item) => item.id !== proofId));
+  }
+
+  async function copyCreatorLink() {
+    try { await navigator.clipboard.writeText(`${window.location.origin}/c/${id}`); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setCopied(false); }
+  }
 
   async function act(path: "redeem" | "verify") {
     if (busy) return;
@@ -63,6 +89,16 @@ export default function CampaignReport() {
         {deck && <div className={styles.pick}>
           <h2 className={styles.subhead}>Pick your creators <small>{deck.approved} approved · {deck.passed} passed</small></h2>
           <SwipeDeck applicants={deck.waiting} onDecide={decide} />
+        </div>}
+        {pool && <div className={styles.pick}>
+          <h2 className={styles.subhead}>Find creators <small>{shortlist.length} shortlisted</small></h2>
+          <p className={styles.small}>Creators with an ABG account and a proof card. Their area isn&apos;t checked, so look at their posts before you invite them.</p>
+          <SwipeDeck applicants={pool} onDecide={pick} approveLabel="Shortlist" empty="You've seen every creator on ABG for now. More join every day." />
+          {shortlist.length > 0 && <>
+            <ul className={styles.shortlist}>{shortlist.map((card) => <li key={card.handle}><a href={card.bestUrl || `https://www.instagram.com/${card.handle}/`} target="_blank" rel="noreferrer">@{card.handle}</a><span>{card.score}× best post · {card.usualViews.toLocaleString("en-GB")} usual views</span></li>)}</ul>
+            <p className={styles.small}>Invite them by sending your creator link. They apply with their proof card and show up in Pick your creators.</p>
+            <button className={styles.secondary} onClick={() => void copyCreatorLink()}>{copied ? "Copied" : "Copy my creator link"}</button>
+          </>}
         </div>}
         <div className={styles.actions}>
           <button className={styles.primary} disabled={busy !== ""} onClick={() => void act("redeem")}>{busy === "redeem" ? "Adding…" : `+1 customer showed ${report.campaign.code}`}</button>

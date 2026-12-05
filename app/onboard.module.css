@@ -146,3 +146,7 @@
 .agentSteps li[data-state="done"]::before { background: #ff3d7f; border-color: #ff3d7f; box-shadow: 0 0 16px #ff3d7f88; }
 @keyframes agentSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .agentSteps li[data-state="now"]::before { animation: none; } }
+.shortlist { list-style: none; margin: 18px 0 10px; padding: 0; display: grid; gap: 8px; }
+.shortlist li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 1px solid #ffffff22; border-radius: 14px; background: #120e17; }
+.shortlist a { font-weight: 800; color: #f4eef2; }
+.shortlist span { color: #b7a9b2; font-size: 14px; }
