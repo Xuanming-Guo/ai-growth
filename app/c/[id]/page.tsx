@@ -72,7 +72,7 @@ export default function JoinCampaign() {
     event.preventDefault(); if (busy) return;
     setBusy(true); setError("");
     const count = postViews.trim() ? parseCount(postViews) : NaN;
-    if (postViews.trim() && !Number.isSafeInteger(count)) { setBusy(false); setError("Enter a valid nonnegative view count, such as 2.4k, or leave it blank."); return; }
+    if (postViews.trim() && !Number.isSafeInteger(count)) { setBusy(false); setError("Type a view count like 2.4k, or leave it blank."); return; }
     try {
       const sent = await post(`/api/campaigns/${encodeURIComponent(id)}/entries`, { handle, postUrl, views: Number.isFinite(count) ? count : undefined });
       if (sent.ok) setPosted(true); else setError(sent.data.error || "Couldn't submit. Try again.");
@@ -87,7 +87,7 @@ export default function JoinCampaign() {
       {campaign && <section className={styles.screen}>
         <h1>{campaign.business} proposes <em>{pounds(campaign.ratePence)}</em> per 1,000 views.</h1>
         <p className={styles.lede}>{campaign.area}. {pounds(campaign.budgetLeftPence)} estimated budget remaining{campaign.entries ? `, ${campaign.entries} post${campaign.entries === 1 ? "" : "s"} in so far` : ""}.</p>
-        <p className={styles.small}>Business details and budget are self-submitted. ABG has not verified this business or collected its funds. Agree terms directly before posting.</p>
+        <p className={styles.small}>The business filled this in itself. ABG hasn&apos;t checked it or taken its money. Agree terms with them before you post.</p>
         <article className={styles.brief}>
           <h2>What to post</h2><p>{campaign.brief}</p>
           <h2>Your viewers get</h2><p>{campaign.offer}, with code <strong>{campaign.code}</strong> at the till. Put the code in your caption.</p>
@@ -111,14 +111,14 @@ export default function JoinCampaign() {
           <h2 className={styles.subhead}>You&apos;re approved. Post, then paste your link.</h2>
           <label className={styles.label} htmlFor="handle2">Your Instagram</label><input id="handle2" className={styles.input} value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@yourname" required />
           <label className={styles.label} htmlFor="post">Link to your post</label><input id="post" className={styles.input} value={postUrl} onChange={(event) => setPostUrl(event.target.value)} placeholder="https://www.instagram.com/reel/…" required />
-          <label className={styles.label} htmlFor="views">Views so far <small>optional; self-reported until a public check succeeds</small></label><input id="views" className={styles.input} value={postViews} onChange={(event) => setPostViews(event.target.value)} placeholder="e.g. 2.4k" inputMode="decimal" />
+          <label className={styles.label} htmlFor="views">Views so far <small>optional, counts as unchecked until we check it</small></label><input id="views" className={styles.input} value={postViews} onChange={(event) => setPostViews(event.target.value)} placeholder="e.g. 2.4k" inputMode="decimal" />
           <button className={styles.primary} disabled={busy}>{busy ? "Submitting…" : "Submit my post"}</button>
         </form>)}
 
         {campaign.leaderboard.length > 0 && <div className={styles.board}>
           <h2 className={styles.subhead}>Leaderboard</h2>
           <ol>{campaign.leaderboard.map((row, index) => <li key={row.handle + index}><span>{index + 1}</span><strong>@{row.handle}</strong><em>{row.views.toLocaleString("en-GB")} views{row.verified ? "" : "*"}</em><b>{row.verified ? `${pounds(row.earnedPence)} estimated` : "Pending"}</b></li>)}</ol>
-          <p className={styles.small}>Amounts are estimated from publicly checked views, subject to the business&apos;s stated budget and agreement. They are not confirmed payments. * Creator-entered views.</p>
+          <p className={styles.small}>Amounts are estimates from views we checked publicly, up to the business&apos;s budget. They aren&apos;t payments yet. * Views the creator typed in.</p>
         </div>}
       </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}

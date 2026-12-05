@@ -29,10 +29,10 @@ export default function SharedCard() {
             <div><dt>Best</dt><dd>{n(card.bestViews)} views{card.bestHook ? ` · ${card.bestHook}` : ""}</dd></div>
             <div><dt>Starting rate to discuss</dt><dd>£{n(card.usualWorth[0])}–£{n(card.usualWorth[1])}</dd></div>
           </dl>
-          <p className={styles.fine}>{card.source === "instagram_public" ? `From ${card.reelsCount} public Instagram reels.` : card.source === "tiktok_public" ? `From ${card.reelsCount} public TikTok posts read in an ABG snapshot; counts can change.` : card.source === "youtube_public" ? `From ${card.reelsCount} public YouTube videos.` : "From views they entered; not independently verified."} Account ownership has not been verified. The £5–15 per 1,000 range is ABG&apos;s starting assumption, not a market benchmark or guaranteed rate.</p>
+          <p className={styles.fine}>{card.source === "instagram_public" ? `From ${card.reelsCount} public Instagram reels.` : card.source === "tiktok_public" ? `From ${card.reelsCount} public TikTok posts. Counts can change.` : card.source === "youtube_public" ? `From ${card.reelsCount} public YouTube videos.` : "From views they typed in. Not checked by us."} We haven&apos;t checked who owns the account. £5 to £15 per 1,000 views is our starting guess, not a market rate.</p>
         </article>
         <h1>Beat {card.score}×.</h1>
-        <p className={styles.lede}>See what your own posts are worth and pitch a brand you love. Takes a minute.</p>
+        <p className={styles.lede}>See what your posts are worth and pitch a brand you love. It takes a minute.</p>
         <Link className={styles.primary} href="/start">Check my @</Link>
       </section>}
     </main>
