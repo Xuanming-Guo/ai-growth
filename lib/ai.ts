@@ -26,7 +26,7 @@ export async function structuredAi(name: string, schema: Record<string, unknown>
   const key = env.ANTHROPIC_API_KEY?.trim();
   if (!key) throw new Error("AI is not configured.");
   const effort = options.effort || effortForAction(name);
-  const model = options.model || env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+  const model = options.model || env.ANTHROPIC_MODEL || TOP_MODEL;
   const maxTokens = options.maxTokens || (name.startsWith("creator_strategy") ? 5000 : effort === "medium" ? 3000 : 2048);
   const opus = model === TOP_MODEL;
   const response = await fetch("https://api.anthropic.com/v1/messages", {

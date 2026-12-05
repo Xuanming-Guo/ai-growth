@@ -82,7 +82,7 @@ Optional server-side runtime variables:
 | Variable | Purpose |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Enables tailored plans, clip-aware edit recipes, coaching, and outcome analysis through Claude |
-| `ANTHROPIC_MODEL` | Defaults to `claude-sonnet-5-5`; must accept images and structured JSON output |
+| `ANTHROPIC_MODEL` | Defaults to `claude-opus-5-5`; must accept images and structured JSON output |
 | `ANTHROPIC_WORKSPACE_ID` | Required only if the Anthropic API key is scoped to an organization rather than a workspace |
 | `APIFY_TOKEN` | Optional paid Apify credential for public Instagram reel scans and campaign view checks. Without it, proof cards require manual view entry and campaign views remain self-reported. |
 | `YOUTUBE_API_KEY` | Optional server-side YouTube Data API key for public examples, video counts, and monitoring scans |
