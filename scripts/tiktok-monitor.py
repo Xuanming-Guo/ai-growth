@@ -5,6 +5,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -25,8 +26,19 @@ def request_json(url, token, data=None):
         },
         method="POST" if payload is not None else "GET",
     )
-    with urllib.request.urlopen(request, timeout=25) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(request, timeout=25) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        # Keep tokens out of logs while retaining enough detail to distinguish
+        # an application rejection from a hosting-edge challenge.
+        host = urllib.parse.urlparse(url).hostname
+        content_type = error.headers.get("Content-Type", "unknown")
+        ray = error.headers.get("CF-RAY", "none")
+        body = error.read(200).decode("utf-8", errors="replace")
+        raise RuntimeError(
+            f"{host} returned HTTP {error.code}; type={content_type}; ray={ray}; body={body!r}"
+        ) from error
 
 
 def github_token():
