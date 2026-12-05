@@ -5,6 +5,11 @@ on:
     # GitHub may delay or skip scheduled jobs. Avoid the top of the hour.
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      cleanup_waitlist:
+        description: Remove the approved waitlist test signups
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,3 +34,6 @@ jobs:
         run: curl -sS -o /dev/null -w 'Site config HTTP %{http_code}\n' --max-time 15 https://abg.brawnyflour32.chatgpt.site/api/config
       - name: Scan opted-in profiles
         run: python scripts/tiktok-monitor.py
+      - name: Remove approved waitlist tests
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.cleanup_waitlist }}
+        run: python scripts/cleanup-waitlist.py
