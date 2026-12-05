@@ -5,13 +5,14 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { scroll } from "./landing/progress";
+import { PlatformIcon } from "@/lib/platform-icons";
 import styles from "./landing.module.css";
 
 // The 3D scene is the heaviest part of the page; load it after the words are on screen.
 const Scene = lazy(() => import("./landing/Scene"));
 
 const chapters = [
-  { kicker: "01 · Find", title: "One handle. It finds the rest.", body: "Paste your Instagram. Sendwise reads your profile, finds your TikTok from your bio, and pulls your last posts from both. No logins, nothing posted." },
+  { kicker: "01 · Find", title: "One handle. It finds the rest.", body: "Paste your Instagram. Sendwise reads your profile, finds your TikTok and YouTube from your bio, and pulls your latest posts from each. No logins, nothing posted." },
   { kicker: "02 · Read", title: "It reads every post you made.", body: "Real public view counts, not guesses about the algorithm. Each post is measured against your own usual, so a small account's breakout counts." },
   { kicker: "03 · Spot", title: "It spots what already worked.", body: "Your 16k post on a 1.2k account is a 13.3× breakout. That's the format people actually watched, and the proof brands want to see." },
   { kicker: "04 · Repost", title: "Your next post is already made.", body: "Breakouts that never went up on your other platform, and month-old winners to re-cut. The first posts cost you zero filming." },
@@ -71,8 +72,9 @@ export default function Landing() {
 
     <section className={styles.hero} data-hero>
       <h1>Your growth team.<br /><em>On autopilot.</em></h1>
-      <p className={styles.lede}>A growth agent for creators. Paste your @ and Sendwise goes out, reads your Instagram and TikTok, finds what already works, hands you posts you&apos;ve already made, and finds who pays creators like you.</p>
+      <p className={styles.lede}>A growth agent for creators. Paste your @ and Sendwise goes out, reads your Instagram, TikTok and YouTube, finds what already works, hands you posts you&apos;ve already made, and finds who pays creators like you.</p>
       {form("handle-top")}
+      <p className={styles.sources}>Reads your public <PlatformIcon platform="instagram" size={18} /> Instagram <PlatformIcon platform="tiktok" size={18} /> TikTok <PlatformIcon platform="youtube" size={18} /> YouTube</p>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
     </section>
 

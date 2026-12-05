@@ -4,19 +4,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
 import { readProofClaim, saveProofClaim } from "@/lib/proof-client";
+import { PlatformIcon } from "@/lib/platform-icons";
 import styles from "../onboard.module.css";
 
 type Card = { id: string; claimToken?: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
 type Pitch = { brand: string; message: string; followUp: string };
 type Step = "handle" | "views" | "report" | "card" | "brand" | "account" | "pitch";
-type ScanPost = { platform: "instagram" | "tiktok"; url: string; caption: string; views: number; score: number };
+type ScanPost = { platform: "instagram" | "tiktok" | "youtube"; url: string; caption: string; views: number; score: number };
 type Report = {
-  handle: string; tiktokHandle: string | null; tiktokFoundBy: "given" | "bio" | "same_handle" | null; followers: number | null;
-  platforms: Array<{ platform: "instagram" | "tiktok"; handle: string; posts: number; usualViews: number; best: ScanPost | null; bestHook: string; breakouts: ScanPost[] }>;
-  repost: Array<{ kind: "cross_post" | "recut"; from: ScanPost; to: "instagram" | "tiktok"; why: string; firstLine: string }>;
+  handle: string; youtubeHandle?: string | null; tiktokHandle: string | null; tiktokFoundBy: "given" | "bio" | "same_handle" | null; followers: number | null;
+  platforms: Array<{ platform: "instagram" | "tiktok" | "youtube"; handle: string; posts: number; usualViews: number; best: ScanPost | null; bestHook: string; breakouts: ScanPost[] }>;
+  repost: Array<{ kind: "cross_post" | "recut"; from: ScanPost; to: "instagram" | "tiktok" | "youtube"; why: string; firstLine: string }>;
   niche: string[]; sponsors: Array<{ brand: string; paidPosts: number; creators: string[]; examples: string[] }>;
 };
-const platformName = (platform: string) => (platform === "tiktok" ? "TikTok" : "Instagram");
+const platformName = (platform: string) => (platform === "tiktok" ? "TikTok" : platform === "youtube" ? "YouTube" : "Instagram");
 
 const n = (value: number) => value.toLocaleString("en-GB");
 const money = ([low, high]: [number, number]) => `£${n(low)}–£${n(high)}`;
@@ -143,8 +144,8 @@ export default function Home() {
 
       {step === "report" && report && <section className={styles.screen}>
         <h1>Here&apos;s what&apos;s <em>working.</em></h1>
-        <p className={styles.lede}>@{report.handle}{report.tiktokHandle ? ` and TikTok @${report.tiktokHandle}${report.tiktokFoundBy === "bio" ? " (found in your bio)" : report.tiktokFoundBy === "same_handle" ? " (same handle)" : ""}` : ""}. Read from your public posts just now.</p>
-        <div className={styles.stats}>{report.platforms.map((item) => <div key={item.platform}><strong>{item.best ? `${item.best.score}×` : "–"}</strong><span>best {platformName(item.platform)} post vs your usual {n(item.usualViews)} views</span></div>)}</div>
+        <p className={styles.lede}>@{report.handle}{report.tiktokHandle ? ` and TikTok @${report.tiktokHandle}${report.tiktokFoundBy === "bio" ? " (found in your bio)" : report.tiktokFoundBy === "same_handle" ? " (same handle)" : ""}` : ""}{report.youtubeHandle ? ` and YouTube @${report.youtubeHandle}` : ""}. Read from your public posts just now.</p>
+        <div className={styles.stats}>{report.platforms.map((item) => <div key={item.platform}><strong><PlatformIcon platform={item.platform} size={18} /> {item.best ? `${item.best.score}×` : "–"}</strong><span>best {platformName(item.platform)} post vs your usual {n(item.usualViews)} views</span></div>)}</div>
 
         {report.repost.length > 0 && <div className={styles.followUp}>
           <h2>Post these first. No filming.</h2>
@@ -176,7 +177,7 @@ export default function Home() {
             <div><dt>Starting rate to discuss</dt><dd>{money(card.usualWorth)}</dd></div>
             <div><dt>Range at your best post&apos;s reach</dt><dd>{money(card.bestWorth)}</dd></div>
           </dl>
-          <p className={styles.fine}>{card.source === "instagram_public" || card.source === "tiktok_public" ? `From your last ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikToks" : "reels"}.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a Sendwise starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
+          <p className={styles.fine}>{/_public$/.test(card.source) ? `From your last ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikToks" : card.source === "youtube_public" ? "YouTube videos" : "reels"}.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a Sendwise starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
         </article>
         <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. Show that result when you propose a collaboration.` : "Your recent posts have steady reach. Use this as a starting point when you propose a collaboration."}</p>
         <div className={styles.actions}>

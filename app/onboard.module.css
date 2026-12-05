@@ -1,10 +1,10 @@
-/* One guided flow, magazine world: blush paper, didone headlines, one cherry accent. */
+/* One guided flow, same dark stage as the landing page: near-black ground, Tektur headlines, one hot accent. */
 .page {
-  --paper: #f7efe9; --deep: #efe0d8; --card: #fffaf7; --ink: #151012; --soft: #4d4247; --hair: #dcc8c0; --hot: #b3123d;
-  --serif: "Bodoni Moda", Didot, Georgia, serif; --sans: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --paper: #07060a; --deep: #1c1520; --card: #120e17; --ink: #f4eef2; --soft: #b7a9b2; --hair: #ffffff22; --hot: #ff3d7f;
+  --serif: "Tektur", "Hanken Grotesk", system-ui, sans-serif; --sans: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
   min-height: 100dvh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: var(--sans); caret-color: var(--hot);
 }
-.page ::selection { background: #f2b8c6; color: var(--ink); }
+.page ::selection { background: var(--hot); color: #fff; }
 .page :focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
 .header, .main, .footer { width: min(640px, calc(100% - 32px)); margin-inline: auto; }
 .header { display: flex; justify-content: space-between; align-items: center; min-height: 72px; }
@@ -129,3 +129,11 @@
 .idea { padding: 12px 0; border-top: 1px solid var(--hair); }
 .idea:first-of-type { border-top: 0; }
 .idea p { margin: 0 0 6px; line-height: 1.5; }
+.stats strong svg { vertical-align: -2px; margin-right: 4px; }
+
+/* Dark-stage overrides: primary actions use the hot accent, the proof card glows instead of inverting. */
+.primary, .field button, .swipeButtons button:last-child, .toggle button[aria-pressed="true"] { background: var(--hot); color: #fff; }
+.primary:hover:not(:disabled), .field button:hover:not(:disabled) { background: #ff5a93; }
+.card { background: radial-gradient(120% 90% at 85% 0%, #3a0f22 0%, #120e17 60%); border: 1px solid #ff3d7f33; color: var(--ink); box-shadow: 0 24px 60px -24px #ff3d7f55; }
+.screen h1 { letter-spacing: -0.03em; }
+:global(html):has(.page), :global(body):has(.page) { background: #07060a; }

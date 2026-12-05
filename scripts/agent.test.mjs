@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hookOf, isPaidPost, nicheHashtags, repostQueue, sameContent, sponsorLeads, statsFor, tiktokFromLinks } from "../lib/agent.ts";
+import { hookOf, isPaidPost, nicheHashtags, repostQueue, sameContent, sponsorLeads, statsFor, tiktokFromLinks, youtubeFromLinks } from "../lib/agent.ts";
 
 const now = Date.parse("2026-12-05T12:00:00Z");
 const day = 86_400_000;
@@ -56,6 +56,9 @@ test("finds a TikTok handle in bio text or links, and compares hooks loosely", (
   assert.equal(tiktokFromLinks(["https://www.tiktok.com/@gym.micky?lang=en"]), "gym.micky");
   assert.equal(tiktokFromLinks(["uni student | TT: @mickylifts"]), "mickylifts");
   assert.equal(tiktokFromLinks(["linktr.ee/micky"]), null);
+  assert.equal(youtubeFromLinks(["https://www.youtube.com/@MickyLifts/shorts"]), "mickylifts");
+  assert.equal(youtubeFromLinks(["YT: @gym-micky"]), "gym-micky");
+  assert.equal(youtubeFromLinks(["no links here"]), null);
   assert.ok(sameContent("My 5am leg day routine", "my 5AM leg-day routine!!"));
   assert.ok(!sameContent("Leg day", "What I eat in a day"));
   assert.equal(hookOf("#ad @x\nBest protein oats\nmore"), "Best protein oats");

@@ -5,6 +5,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { scroll } from "./progress";
+import { platformIcons, type PlatformKey } from "@/lib/platform-icons";
 
 // Story beats, as fractions of the whole page scroll.
 const beat = { find: 0.14, read: 0.3, spot: 0.48, repost: 0.64, pay: 0.8 };
@@ -124,15 +125,22 @@ function Phone() {
   </group>;
 }
 
-function Tag({ text, sub, position, from, to }: { text: string; sub: string; position: [number, number, number]; from: number; to: number }) {
+function Tag({ text, sub, position, from, to, icon }: { text: string; sub: string; position: [number, number, number]; from: number; to: number; icon?: PlatformKey }) {
   const ref = useRef<THREE.Group>(null);
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const texture = useLabel((ctx, w, h) => {
     ctx.fillStyle = "rgba(20,14,24,0.92)";
     ctx.beginPath(); ctx.roundRect(4, 4, w - 8, h - 8, 48); ctx.fill();
     ctx.strokeStyle = "rgba(255,61,127,0.7)"; ctx.lineWidth = 4; ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = font(800, 58); ctx.fillText(text, 44, 112);
-    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = font(600, 34); ctx.fillText(sub, 46, 176);
+    let x = 44;
+    if (icon) {
+      // Draw the platform mark from its SVG path, scaled from 24px to 104px.
+      ctx.save(); ctx.translate(40, 63); ctx.scale(104 / 24, 104 / 24);
+      ctx.fillStyle = platformIcons[icon].color; ctx.fill(new Path2D(platformIcons[icon].path));
+      ctx.restore(); x = 172;
+    }
+    ctx.fillStyle = "#fff"; ctx.font = font(800, 58); ctx.fillText(text, x, 112);
+    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = font(600, 34); ctx.fillText(sub, x + 2, 176);
   }, 640, 230);
   useFrame((state, delta) => {
     const g = ref.current, m = material.current;
@@ -188,8 +196,9 @@ export default function Scene() {
     <Dust />
     <Phone />
     {posts.map((_, index) => <PostCard key={index} index={index} />)}
-    <Tag text="Instagram" sub="12 reels read" position={[-2.6, 1.35, 0.6]} from={beat.find - 0.04} to={beat.read} />
-    <Tag text="TikTok" sub="found in your bio" position={[2.6, -1.2, 0.6]} from={beat.find} to={beat.read} />
+    <Tag icon="instagram" text="Instagram" sub="12 reels read" position={[-2.6, 1.35, 0.6]} from={beat.find - 0.04} to={beat.read} />
+    <Tag icon="tiktok" text="TikTok" sub="found in your bio" position={[2.6, -1.2, 0.6]} from={beat.find} to={beat.read} />
+    <Tag icon="youtube" text="YouTube" sub="Shorts read too" position={[-2.4, -1.5, 0.4]} from={beat.find + 0.03} to={beat.read} />
     <Tag text="Protein brand" sub="paid 2 creators like you" position={[1.9, 1.3, 0.9]} from={beat.pay - 0.02} to={0.86} />
     <Tag text="Local gym" sub="£10 per 1,000 views" position={[2.3, -0.1, 1.2]} from={beat.pay + 0.01} to={0.86} />
     <Tag text="Coffee shop" sub="campaign open near you" position={[1.7, -1.5, 0.8]} from={beat.pay + 0.04} to={0.86} />

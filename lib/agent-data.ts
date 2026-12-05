@@ -11,6 +11,34 @@ const actors = {
 };
 
 export const scraperReady = () => Boolean(env.APIFY_TOKEN?.trim()) || env.APIFY_MOCK === "1";
+export const youtubeReady = () => Boolean(env.YOUTUBE_API_KEY?.trim()) || env.APIFY_MOCK === "1";
+
+async function youtubeApi(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
+  const query = new URLSearchParams({ ...params, key: env.YOUTUBE_API_KEY!.trim() });
+  const response = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${query}`, { signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) throw new Error(`YouTube Data API returned HTTP ${response.status}.`);
+  return response.json() as Promise<Record<string, unknown>>;
+}
+
+const seconds = (iso: string) => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso); return m ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0)) : Infinity; };
+
+/** A channel's last 12 uploads with public view counts (official YouTube Data API, free key, ~4 quota units). */
+export async function youtubePosts(handle: string): Promise<Post[]> {
+  if (env.APIFY_MOCK === "1") return mock.youtube(handle);
+  const channel = await youtubeApi("channels", { part: "contentDetails", forHandle: `@${handle}` });
+  const uploads = ((channel.items as Array<{ contentDetails?: { relatedPlaylists?: { uploads?: string } } }>) || [])[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploads) return [];
+  const list = await youtubeApi("playlistItems", { part: "contentDetails", playlistId: uploads, maxResults: "12" });
+  const ids = ((list.items as Array<{ contentDetails?: { videoId?: string } }>) || []).map((item) => item.contentDetails?.videoId).filter(Boolean) as string[];
+  if (!ids.length) return [];
+  const videos = await youtubeApi("videos", { part: "statistics,snippet,contentDetails", id: ids.join(",") });
+  return ((videos.items as Array<{ id: string; statistics?: { viewCount?: string; likeCount?: string; commentCount?: string }; snippet?: { title?: string; description?: string; publishedAt?: string }; contentDetails?: { duration?: string } }>) || []).flatMap((item) => {
+    const views = Number(item.statistics?.viewCount);
+    if (!Number.isSafeInteger(views)) return [];
+    const short = seconds(item.contentDetails?.duration || "") <= 180;
+    return [{ platform: "youtube" as const, url: short ? `https://www.youtube.com/shorts/${item.id}` : `https://www.youtube.com/watch?v=${item.id}`, caption: `${item.snippet?.title || ""}\n${item.snippet?.description || ""}`, views, likes: num(Number(item.statistics?.likeCount)), comments: num(Number(item.statistics?.commentCount)), postedAt: time(item.snippet?.publishedAt) }];
+  });
+}
 
 async function run(actor: string, input: unknown): Promise<Array<Record<string, unknown>>> {
   const token = env.APIFY_TOKEN?.trim();
@@ -71,7 +99,8 @@ export async function nichePosts(hashtags: string[]): Promise<Array<{ owner: str
 // Local test data only (APIFY_MOCK=1): lets the whole flow run without spending scraper credit.
 const daysAgo = (days: number) => Date.now() - days * 86_400_000;
 const mock = {
-  profile: (handle: string): InstagramProfile => ({ handle, bio: `Manchester student, lifting before lectures | TT: @${handle}.lifts`, links: ["https://linktr.ee/example"], followers: 2400 }),
+  profile: (handle: string): InstagramProfile => ({ handle, bio: `Manchester student, lifting before lectures | TT: @${handle}.lifts`, links: ["https://linktr.ee/example", `https://www.youtube.com/@${handle.replace(/\./g, "")}`], followers: 2400 }),
+  youtube: (handle: string): Post[] => [400, 520, 380, 610, 4800, 450].map((views, index) => ({ platform: "youtube", url: `https://www.youtube.com/shorts/MOCK${handle.length}${index}abcd`, caption: index === 4 ? "What I eat after training on a student budget\n#gym #shorts" : `Gym short ${index} #gym`, views, likes: Math.round(views * 0.05), comments: Math.round(views * 0.003), postedAt: daysAgo(index * 4 + 2) })),
   instagram: (handle: string): Post[] => [1100, 950, 1300, 1000, 1200, 7400, 1050, 980].map((views, index) => ({ platform: "instagram", url: `https://www.instagram.com/reel/MOCK${handle.length}${index}AB/`, caption: index === 5 ? "What I eat after training on a student budget\n#gym #studentlife #mealprep" : `Training log day ${index}\n#gym #gymtok`, views, likes: Math.round(views * 0.06), comments: Math.round(views * 0.004), postedAt: daysAgo(index === 5 ? 40 : index * 3 + 1) })),
   tiktok: (handle: string): Post[] => [800, 1400, 1200, 16000, 900, 1000, 1300].map((views, index) => ({ platform: "tiktok", url: `https://www.tiktok.com/@${handle}/video/7${index}000000000000000`, caption: index === 3 ? "My 5am leg day routine nobody films\n#gym #legday" : `Quick tip ${index} #gym #fyp`, views, likes: Math.round(views * 0.08), comments: Math.round(views * 0.005), postedAt: daysAgo(index * 2 + 1) })),
   niche: () => [

@@ -1,7 +1,8 @@
 // The growth agent's thinking, kept pure so it can be tested without network or Workers bindings.
 import { median, trendScore } from "./trend-score.ts";
 
-export type Platform = "instagram" | "tiktok";
+export type Platform = "instagram" | "tiktok" | "youtube";
+export const platformLabel = (platform: Platform) => (platform === "tiktok" ? "TikTok" : platform === "youtube" ? "YouTube" : "Instagram");
 export type Post = { platform: Platform; url: string; caption: string; views: number; likes: number | null; comments: number | null; postedAt: number | null };
 export type PlatformStats = { platform: Platform; handle: string; posts: number; usualViews: number; best: (Post & { score: number }) | null; breakouts: Array<Post & { score: number }> };
 export type RepostIdea = { kind: "cross_post" | "recut"; from: Post & { score: number }; to: Platform; why: string; firstLine: string };
@@ -45,7 +46,7 @@ export function repostQueue(stats: PlatformStats[], all: Post[], now = Date.now(
     for (const post of item.breakouts) {
       for (const other of platforms.filter((platform) => platform !== item.platform)) {
         const alreadyThere = all.some((candidate) => candidate.platform === other && sameContent(hookOf(candidate.caption), hookOf(post.caption)));
-        if (!alreadyThere) ideas.push({ kind: "cross_post", from: post, to: other, firstLine: hookOf(post.caption), why: `Did ${post.score}x your usual on ${item.platform === "tiktok" ? "TikTok" : "Instagram"} and isn't on ${other === "tiktok" ? "TikTok" : "Instagram"} yet. Same video, zero filming.` });
+        if (!alreadyThere) ideas.push({ kind: "cross_post", from: post, to: other, firstLine: hookOf(post.caption), why: `Did ${post.score}x your usual on ${platformLabel(item.platform)} and isn't on ${platformLabel(other)} yet. Same video, zero filming.` });
       }
       if (post.postedAt && post.postedAt < now - 30 * 86_400_000) ideas.push({ kind: "recut", from: post, to: item.platform, firstLine: hookOf(post.caption), why: `Did ${post.score}x your usual over a month ago. Re-cut it with a new first line; new followers haven't seen it.` });
     }
@@ -87,6 +88,15 @@ export function sponsorLeads(niche: Array<{ owner: string; caption: string; url:
     }
   }
   return [...leads.values()].sort((a, b) => b.creators.length - a.creators.length || b.paidPosts - a.paidPosts).slice(0, 8);
+}
+
+/** Bio links often name the creator's other accounts. Returns a YouTube handle if one is linked. */
+export function youtubeFromLinks(texts: string[]): string | null {
+  for (const text of texts) {
+    const match = /youtube\.com\/@([a-z0-9._-]{3,30})/i.exec(text) || /(?:youtube|yt)\s*[:\-–]?\s*@([a-z0-9._-]{3,30})/i.exec(text);
+    if (match) return match[1].toLowerCase().replace(/\.$/, "");
+  }
+  return null;
 }
 
 /** Bio links often name the creator's other accounts. Returns a TikTok handle if one is linked. */

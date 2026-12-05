@@ -1,6 +1,6 @@
 import { getAccount } from "@/lib/auth";
-import { nicheHashtags, repostQueue, sponsorLeads, statsFor, tiktokFromLinks, type PlatformStats, type Post } from "@/lib/agent";
-import { instagramPosts, instagramProfile, nichePosts, scraperReady, tiktokPosts } from "@/lib/agent-data";
+import { nicheHashtags, repostQueue, sponsorLeads, statsFor, tiktokFromLinks, youtubeFromLinks, type PlatformStats, type Post } from "@/lib/agent";
+import { instagramPosts, instagramProfile, nichePosts, scraperReady, tiktokPosts, youtubePosts, youtubeReady } from "@/lib/agent-data";
 import { buildProof } from "@/lib/proof";
 import { saveProof } from "@/lib/proof-data";
 import { cleanHandle } from "@/lib/reel-trends";
@@ -41,12 +41,12 @@ export async function POST(request: Request) {
   // Each visitor gets their own proof card (and private claim token) built from the scan, for pitching and campaigns.
   const lead = result.platforms[0];
   const proof = buildProof(result.views[lead.platform]);
-  const card = proof && await saveProof({ ...proof, handle, source: lead.platform === "instagram" ? "instagram_public" : "tiktok_public", bestUrl: lead.best?.url || "", bestHook: lead.best ? lead.bestHook : "", engagementPerThousand: result.engagementPerThousand }, account?.id || null);
+  const card = proof && await saveProof({ ...proof, handle, source: `${lead.platform}_public`, bestUrl: lead.best?.url || "", bestHook: lead.best ? lead.bestHook : "", engagementPerThousand: result.engagementPerThousand }, account?.id || null);
   return apiJson({ result, proof: card });
 }
 
 type AgentResult = {
-  handle: string; tiktokHandle: string | null; tiktokFoundBy: "given" | "bio" | "same_handle" | null; followers: number | null;
+  handle: string; youtubeHandle: string | null; tiktokHandle: string | null; tiktokFoundBy: "given" | "bio" | "same_handle" | null; followers: number | null;
   platforms: Array<PlatformStats & { bestHook: string }>; views: Record<string, number[]>; engagementPerThousand: number | null;
   repost: ReturnType<typeof repostQueue>; niche: string[]; sponsors: ReturnType<typeof sponsorLeads>; scannedAt: number;
 };
@@ -59,18 +59,20 @@ async function scan(handle: string, givenTiktok: string): Promise<AgentResult> {
   let tiktok = await tiktokPosts(tiktokHandle).catch(() => [] as Post[]);
   const foundBy: AgentResult["tiktokFoundBy"] = tiktok.length ? (given ? "given" : fromBio ? "bio" : "same_handle") : null;
   if (!tiktok.length) tiktokHandle = "";
+  const youtubeHandle = (profile ? youtubeFromLinks([profile.bio, ...profile.links]) : null) || handle.replace(/\./g, "");
+  const youtube = youtubeReady() ? await youtubePosts(youtubeHandle).catch(() => [] as Post[]) : [];
 
-  const platforms = [statsFor("instagram", handle, instagram), statsFor("tiktok", tiktokHandle, tiktok)]
+  const platforms = [statsFor("instagram", handle, instagram), statsFor("tiktok", tiktokHandle, tiktok), statsFor("youtube", youtubeHandle, youtube)]
     .filter((item): item is PlatformStats => item !== null)
     .map((item) => ({ ...item, bestHook: item.best ? item.best.caption.split("\n")[0].replace(/[#@][\w.]+/g, "").trim().slice(0, 120) : "" }))
     .sort((a, b) => (b.best?.score || 0) - (a.best?.score || 0));
-  const all = [...instagram, ...tiktok];
+  const all = [...instagram, ...tiktok, ...youtube];
   const niche = nicheHashtags(all);
   const sponsors = sponsorLeads(await nichePosts(niche).catch(() => []), [handle, tiktokHandle].filter(Boolean));
   const engagement = all.filter((post) => post.views > 0 && (post.likes !== null || post.comments !== null)).map((post) => ((post.likes || 0) + (post.comments || 0)) / post.views * 1000);
   return {
-    handle, tiktokHandle: tiktokHandle || null, tiktokFoundBy: foundBy, followers: profile?.followers ?? null,
-    platforms, views: { instagram: instagram.map((post) => post.views), tiktok: tiktok.map((post) => post.views) },
+    handle, youtubeHandle: youtube.length ? youtubeHandle : null, tiktokHandle: tiktokHandle || null, tiktokFoundBy: foundBy, followers: profile?.followers ?? null,
+    platforms, views: { instagram: instagram.map((post) => post.views), tiktok: tiktok.map((post) => post.views), youtube: youtube.map((post) => post.views) },
     engagementPerThousand: engagement.length >= 3 ? Math.round(median(engagement)) : null,
     repost: repostQueue(platforms, all), niche, sponsors, scannedAt: Date.now(),
   };

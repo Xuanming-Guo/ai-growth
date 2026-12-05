@@ -64,3 +64,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .grain { animation: none; } }
 :global(html):has(.page), :global(body):has(.page) { background: #07060a; }
+.sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 0 4px; font-size: 14px; font-weight: 600; color: var(--soft); }
+.sources svg { margin-left: 6px; vertical-align: -3px; }
