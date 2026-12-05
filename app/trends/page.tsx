@@ -23,7 +23,7 @@ export default function TrendsPage() {
   const rising = scan?.items.filter((item) => item.move === "up") || [];
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a><a href="/growth">Get my plan</a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a><a href="/growth">Get my plan</a></header>
     <main className={styles.main}>
       {failed && <p className={styles.empty}>The scan couldn&apos;t load. Refresh to try again.</p>}
       {!scan && !failed && <p className={styles.empty}>Loading the scan…</p>}
@@ -40,7 +40,7 @@ export default function TrendsPage() {
         </ol>
         <aside className={styles.next}>
           <h2>Turn this into your next three posts.</h2>
-          <p>Sendwise builds briefs from the rising formats: the shots, the sound, the caption and when to post.</p>
+          <p>ABG builds briefs from the rising formats: the shots, the sound, the caption and when to post.</p>
           <a className={styles.cta} href={`/growth?mode=grow&topic=${encodeURIComponent(scan.niche)}`}>Build my {scan.niche} plan</a>
         </aside>
         {scan.niches.length > 1 && <nav className={styles.niches} aria-label="Other scanned niches">{scan.niches.filter((niche) => niche !== scan.niche).map((niche) => <a key={niche} href={`/trends?niche=${encodeURIComponent(niche)}`}>{niche}</a>)}</nav>}

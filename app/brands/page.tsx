@@ -23,9 +23,9 @@ export default function Brands() {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a></header>
     <main className={styles.main}>
-      {done ? <section className={styles.screen}><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>The Sendwise team will review your note and follow up about a possible pilot.</p></section> : <section className={styles.screen}>
+      {done ? <section className={styles.screen}><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>The ABG team will review your note and follow up about a possible pilot.</p></section> : <section className={styles.screen}>
         <h1>Pay for posts that <em>work.</em></h1>
         <p className={styles.lede}>Interested in a creator challenge? Tell us the audience and budget you have in mind. Some proof cards use public Instagram views; others use creator-entered counts. We&apos;ll contact you to discuss a pilot and its terms.</p>
         <form onSubmit={(event) => void submit(event)}>

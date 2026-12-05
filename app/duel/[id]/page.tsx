@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const preview = await database().prepare("SELECT d.prompt, a.name FROM duels d JOIN creators a ON a.id = d.creator_a_id WHERE d.id = ?")
     .bind(id).first<{ prompt: string; name: string }>();
   if (!preview) return {};
-  const title = `Would you send ${preview.name}'s reel? | Sendwise`;
+  const title = `Would you send ${preview.name}'s reel? | ABG`;
   const description = `Watch ${preview.name}'s take on ${preview.prompt} and give an honest vote.`;
   return { title, description, openGraph: { title, description, type: "website" }, twitter: { card: "summary", title, description } };
 }

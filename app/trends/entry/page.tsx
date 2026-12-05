@@ -47,7 +47,7 @@ export default function TrendEntryPage() {
   }
 
   return <main className={styles.page}>
-    <a className={styles.brand} href="/">sendwise<span>.</span></a>
+    <a className={styles.brand} href="/">ABG<span>.</span></a>
     <h1>Add to the trend scan</h1>
     <p className={styles.lede}>One post per line: link, format, views, the creator&apos;s usual views, creator, note. Commas or tabs both work, so you can paste straight from a spreadsheet. Usual views = the middle value of that creator&apos;s last 10 posts.</p>
     <form onSubmit={save}>
@@ -57,7 +57,7 @@ export default function TrendEntryPage() {
       </div>
       <section className={styles.auto}>
         <h2>Scan creators automatically</h2>
-        <p>List Instagram creators in this niche (usernames or profile links). Sendwise reads their last 12 public reels and keeps the ones that beat that creator&apos;s usual views. Needs the APIFY_TOKEN secret.</p>
+        <p>List Instagram creators in this niche (usernames or profile links). ABG reads their last 12 public reels and keeps the ones that beat that creator&apos;s usual views. Needs the APIFY_TOKEN secret.</p>
         <textarea rows={3} value={handles} onChange={(event) => setHandles(event.target.value)} placeholder="@creator_one, @creator_two, https://www.instagram.com/creator_three/" />
         <button type="button" disabled={scanning || !handles.trim() || !token} onClick={() => void scanCreators()}>{scanning ? "Scanning, up to 4 minutes…" : "Scan these creators"}</button>
       </section>

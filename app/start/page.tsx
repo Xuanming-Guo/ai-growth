@@ -108,7 +108,7 @@ export default function Home() {
 
   return <div className={styles.page}>
     <header className={styles.header}>
-      <a className={styles.brand} href="/">sendwise<span>.</span></a>
+      <a className={styles.brand} href="/">ABG<span>.</span></a>
       <span className={styles.progress} aria-label={`Step ${progress} of 4`}>{[1, 2, 3, 4].map((dot) => <i key={dot} data-on={dot <= progress} />)}</span>
     </header>
 
@@ -177,7 +177,7 @@ export default function Home() {
             <div><dt>Starting rate to discuss</dt><dd>{money(card.usualWorth)}</dd></div>
             <div><dt>Range at your best post&apos;s reach</dt><dd>{money(card.bestWorth)}</dd></div>
           </dl>
-          <p className={styles.fine}>{/_public$/.test(card.source) ? `From your last ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikToks" : card.source === "youtube_public" ? "YouTube videos" : "reels"}.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a Sendwise starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
+          <p className={styles.fine}>{/_public$/.test(card.source) ? `From your last ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikToks" : card.source === "youtube_public" ? "YouTube videos" : "reels"}.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a ABG starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
         </article>
         <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. Show that result when you propose a collaboration.` : "Your recent posts have steady reach. Use this as a starting point when you propose a collaboration."}</p>
         <div className={styles.actions}>
@@ -186,7 +186,7 @@ export default function Home() {
         </div>
         {openCampaigns.length > 0 && <div className={styles.followUp}>
           <h2>Business-submitted campaigns</h2>
-          <p className={styles.small}>Businesses enter their own details and proposed budgets. Sendwise has not verified their identity or reserved funds.</p>
+          <p className={styles.small}>Businesses enter their own details and proposed budgets. ABG has not verified their identity or reserved funds.</p>
           {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}?proof=${card.id}`}>{campaign.business}, {campaign.area}</a>: proposed £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} estimated budget remaining</p>)}
         </div>}
       </section>}
@@ -239,6 +239,6 @@ export default function Home() {
       {error && <p className={styles.error} role="alert">{error}</p>}
     </main>
 
-    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><a href="/growth">Growth strategy</a><a href="/monitor">Monitor your niche</a><a href="/waitlist">Early access</a><a href="/studio">Reel maker</a><a href="/local">Local business?</a></footer>
+    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><a href="/growth">Growth strategy</a><a href="/monitor">Monitor your niche</a><a href="/waitlist">Early access</a><a href="/studio">Reel maker</a><a href="/local">Local business?</a></footer>
   </div>;
 }

@@ -194,12 +194,12 @@ export async function renderMontage(edit: EditRecipe, onProgress: (index: number
     const blob = await withTimeout(recorded, 15_000, "Video export did not finish. Keep this page open and try again.");
     if (!blob.size || blob.size > 30 * 1024 * 1024) throw new Error("The export was empty or too large. Try shorter clips.");
     const type = blob.type === "video/mp4" ? "video/mp4" : "video/webm";
-    const file = new File([blob], `sendwise-reel.${type === "video/mp4" ? "mp4" : "webm"}`, { type });
+    const file = new File([blob], `abg-reel.${type === "video/mp4" ? "mp4" : "webm"}`, { type });
     const duration = await ensurePlayableVideo(file);
     const plannedDuration = edit.cuts.reduce((seconds, cut) => seconds + cut.end - cut.start, 0);
     if (Number.isFinite(duration) && duration < 3) throw new Error("The exported Reel is under 3 seconds. Use longer clips and try again.");
     if (Number.isFinite(duration) && duration < plannedDuration * .75) throw new Error("The exported video ended early. Keep this page open and try again.");
-    return { video: file, thumbnail: coverBlob ? new File([coverBlob], "sendwise-cover.jpg", { type: "image/jpeg" }) : null };
+    return { video: file, thumbnail: coverBlob ? new File([coverBlob], "abg-cover.jpg", { type: "image/jpeg" }) : null };
   } finally {
     if (recorder?.state !== "inactive") recorder?.stop();
     stream.getTracks().forEach((track) => track.stop());

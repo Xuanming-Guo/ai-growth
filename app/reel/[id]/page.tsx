@@ -132,7 +132,7 @@ export default function ReelPage() {
   }
 
   async function deleteReel() {
-    if (!window.confirm("Delete this Reel from Sendwise? Its saved video, results, and gallery entry will be removed. Your Instagram post will stay live.")) return;
+    if (!window.confirm("Delete this Reel from ABG? Its saved video, results, and gallery entry will be removed. Your Instagram post will stay live.")) return;
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/projects/${id}`, { method: "DELETE" });
@@ -158,7 +158,7 @@ export default function ReelPage() {
     setShareStatus("");
     try {
       if (navigator.share) {
-        await navigator.share({ title: reel?.title || "Sendwise Reel", url: pageUrl });
+        await navigator.share({ title: reel?.title || "ABG Reel", url: pageUrl });
         return;
       }
     } catch (cause) {
@@ -188,7 +188,7 @@ export default function ReelPage() {
     try {
       if (navigator.share) {
         try {
-          await navigator.share({ title: "Your private Sendwise tracking link", url: privateTrackingUrl });
+          await navigator.share({ title: "Your private ABG tracking link", url: privateTrackingUrl });
           setTrackingStatus("Private link shared. Open it later to update this Reel.");
           return;
         } catch (cause) { if (cause instanceof DOMException && cause.name === "AbortError") return; }
@@ -205,7 +205,7 @@ export default function ReelPage() {
   }
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><a className="studio-logo" href="/">sendwise<span>.</span></a><nav><a href="/studio?account=1">My Reels</a><a href="/leaderboard">Leaderboard</a></nav></div></header>
+    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span></a><nav><a href="/studio?account=1">My Reels</a><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main"><section className="studio-reel-page">
       <a className="studio-back" href="/leaderboard"><ArrowLeft size={16} /> Creator gallery</a>
       {loading ? <p>Loading Reel...</p> : error && !reel ? <p role="alert">{error}</p> : reel && <>
@@ -278,9 +278,9 @@ export default function ReelPage() {
           {reel.instagramUrl && reel.viewCount !== null && <a className="studio-secondary" href={`/studio?followup=${id}`}>Test a new first shot</a>}
           {notice && <p role="status" className="studio-success">{notice}</p>}
           {error && <p role="alert" className="studio-error">{error}</p>}
-          <button className="studio-text-button studio-delete" type="button" disabled={busy || syncing} onClick={() => void deleteReel()}>Delete Reel from Sendwise</button>
+          <button className="studio-text-button studio-delete" type="button" disabled={busy || syncing} onClick={() => void deleteReel()}>Delete Reel from ABG</button>
         </div>}
       </>}
-    </section></main><footer className="studio-footer">Sendwise · Made in Manchester</footer>
+    </section></main><footer className="studio-footer">ABG · Made in Manchester</footer>
   </div>;
 }

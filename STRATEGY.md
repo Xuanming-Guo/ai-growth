@@ -1,4 +1,4 @@
-# Sendwise strategy MVP
+# ABG strategy MVP
 
 The homepage offers two equal paths: **Launch a new account** and **Grow an account I already have**. Both lead to `/growth`, a phone-first, three-step onboarding flow. Creators enter their platform, audience, topic, experience, available time, posting window, and goal. Existing creators can add up to three direct post links, notes, and self-reported counts. Anyone can add up to three reference links and notes. Email sign-in is required only when saving the generated strategy.
 

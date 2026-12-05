@@ -12,7 +12,7 @@ import styles from "./landing.module.css";
 const Scene = lazy(() => import("./landing/Scene"));
 
 const chapters = [
-  { kicker: "01 · Find", title: "One handle. It finds the rest.", body: "Paste your Instagram. Sendwise reads your profile, finds your TikTok and YouTube from your bio, and pulls your latest posts from each. No logins, nothing posted." },
+  { kicker: "01 · Find", title: "One handle. It finds the rest.", body: "Paste your Instagram. ABG reads your profile, finds your TikTok and YouTube from your bio, and pulls your latest posts from each. No logins, nothing posted." },
   { kicker: "02 · Read", title: "It reads every post you made.", body: "Real public view counts, not guesses about the algorithm. Each post is measured against your own usual, so a small account's breakout counts." },
   { kicker: "03 · Spot", title: "It spots what already worked.", body: "Your 16k post on a 1.2k account is a 13.3× breakout. That's the format people actually watched, and the proof brands want to see." },
   { kicker: "04 · Repost", title: "Your next post is already made.", body: "Breakouts that never went up on your other platform, and month-old winners to re-cut. The first posts cost you zero filming." },
@@ -66,13 +66,13 @@ export default function Landing() {
     <div className={styles.grain} aria-hidden="true" />
 
     <header className={styles.header}>
-      <a href="/" className={styles.brand}>sendwise<span>.</span></a>
+      <a href="/" className={styles.brand}>ABG<span>.</span></a>
       <nav><a href="/local">For businesses</a><a href="/start" className={styles.navCta}>Start</a></nav>
     </header>
 
     <section className={styles.hero} data-hero>
       <h1>Your growth team.<br /><em>On autopilot.</em></h1>
-      <p className={styles.lede}>A growth agent for creators. Paste your @ and Sendwise goes out, reads your Instagram, TikTok and YouTube, finds what already works, hands you posts you&apos;ve already made, and finds who pays creators like you.</p>
+      <p className={styles.lede}>A growth agent for creators. Paste your @ and ABG goes out, reads your Instagram, TikTok and YouTube, finds what already works, hands you posts you&apos;ve already made, and finds who pays creators like you.</p>
       {form("handle-top")}
       <p className={styles.sources}>Reads your public <PlatformIcon platform="instagram" size={18} /> Instagram <PlatformIcon platform="tiktok" size={18} /> TikTok <PlatformIcon platform="youtube" size={18} /> YouTube</p>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
@@ -93,6 +93,6 @@ export default function Landing() {
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
     </section>
 
-    <footer className={styles.footer}><span>Sendwise. Made in Manchester.</span><span><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
+    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
   </div>;
 }

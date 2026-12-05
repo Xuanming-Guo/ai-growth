@@ -28,7 +28,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   });
   if (new URL(request.url).searchParams.get("download") === "1") {
     const extension = duel.videoKey.match(/\.(mp4|mov|webm)$/)?.[1] || "mp4";
-    headers.set("content-disposition", `attachment; filename="sendwise-reel.${extension}"`);
+    headers.set("content-disposition", `attachment; filename="abg-reel.${extension}"`);
   }
   if (range) headers.set("content-range", `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}`);
   return new Response(object.body, { status: range ? 206 : 200, headers });

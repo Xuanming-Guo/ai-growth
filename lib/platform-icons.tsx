@@ -1,6 +1,6 @@
 import { siInstagram, siTiktok, siYoutube } from "simple-icons";
 
-// Official platform marks (Simple Icons, CC0), used to say which public sources Sendwise reads.
+// Official platform marks (Simple Icons, CC0), used to say which public sources ABG reads.
 export const platformIcons = {
   instagram: { name: "Instagram", path: siInstagram.path, color: "#FF0069" },
   tiktok: { name: "TikTok", path: siTiktok.path, color: "#FFFFFF" },

@@ -1,7 +1,7 @@
 {
-  "name": "Sendwise — Post with a plan",
-  "short_name": "Sendwise",
-  "description": "Join the early-access list for Sendwise, a launch and growth coach for personal creators.",
+  "name": "ABG: automated brand growth",
+  "short_name": "ABG",
+  "description": "ABG (automated brand growth) finds what already works across your Instagram, TikTok and YouTube and who pays creators like you.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fbfcfa",

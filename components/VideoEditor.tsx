@@ -108,7 +108,7 @@ async function exportClip(file: File, start: number, end: number, title: string)
     if (!blob.size) throw new Error("The exported clip was empty. Try the original video.");
     if (blob.size > MAX_OUTPUT_BYTES) throw new Error("The edited clip is over 30 MB. Choose a shorter section.");
     const ext = blob.type === "video/mp4" ? "mp4" : "webm";
-    const exported = new File([blob], `sendwise-reel.${ext}`, { type: blob.type });
+    const exported = new File([blob], `abg-reel.${ext}`, { type: blob.type });
     await ensurePlayableVideo(exported);
     return exported;
   } finally {

@@ -29,7 +29,7 @@ export default function LocalCampaign() {
   const views = Math.round(Number(form.budgetPounds) / Math.max(1, Number(form.ratePounds)) * 1000);
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">sendwise<span>.</span></a></header>
+    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span></a></header>
     <main className={styles.main}>
       {made ? <section className={styles.screen}>
         <h1>Your campaign is listed.</h1>
@@ -57,7 +57,7 @@ export default function LocalCampaign() {
           <button className={styles.primary} disabled={busy}>{busy ? "Setting it up…" : "Launch my campaign"}</button>
           {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
-        <p className={styles.small}>Your business details and budget will be publicly listed as self-submitted. Sendwise does not verify your identity, reserve funds, or process payments. Agree terms with each creator before they post.</p>
+        <p className={styles.small}>Your business details and budget will be publicly listed as self-submitted. ABG does not verify your identity, reserve funds, or process payments. Agree terms with each creator before they post.</p>
       </section>}
     </main>
   </div>;

@@ -66,13 +66,13 @@ export default function DeviceCheck() {
         context.fillStyle = "#173b31"; context.fillRect(0, 0, canvas.width, canvas.height);
         context.fillStyle = "#e8805b"; context.fillRect(44, 710, 452 * progress, 15);
         context.fillStyle = "#fff"; context.font = "bold 46px system-ui";
-        context.fillText("SENDWISE TEST", 44, 480);
+        context.fillText("ABG TEST", 44, 480);
         await pause(40);
       }
       recorder.stop();
       const blob = await withTimeout(finished, 10_000, "The browser did not finish recording the sample.");
       if (!blob.size) throw new Error("The browser produced an empty video.");
-      const file = new File([blob], `sendwise-phone-check.${blob.type === "video/mp4" ? "mp4" : "webm"}`, { type: blob.type });
+      const file = new File([blob], `abg-phone-check.${blob.type === "video/mp4" ? "mp4" : "webm"}`, { type: blob.type });
       const seconds = await ensurePlayableVideo(file);
       if (seconds < 3 || seconds > 8) throw new Error("The sample video ended early or has an invalid duration. Try a different browser.");
       const inspection = await inspectReelFormat(file);
@@ -98,7 +98,7 @@ export default function DeviceCheck() {
   }
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><a className="studio-logo" href="/">sendwise<span>.</span></a></div></header>
+    <header className="studio-header"><div><a className="studio-logo" href="/">ABG<span>.</span></a></div></header>
     <main className="studio-main"><section className="studio-narrow device-check">
       <div className="studio-eyebrow">DEVICE CHECK</div>
       <h1>Can this phone make a Reel?</h1>

@@ -1,6 +1,6 @@
-# Sendwise: the pitch
+# ABG: the pitch
 
-**Sendwise helps small creators show their reach and pitch paid work. Local businesses can test creator campaigns and track submitted posts.**
+**ABG helps small creators show their reach and pitch paid work. Local businesses can test creator campaigns and track submitted posts.**
 
 ## The problem
 
@@ -29,14 +29,14 @@ Threads were found through search snippets; Reddit blocked full-page reads, so t
 - **Nobody can measure it.** 49% of marketers who think they overpay cite unclear ROI, and 56% are moving to performance-based pay ([Capterra](https://www.capterra.com/resources/data-influencer-payments/)).
 - **Online brands already have fixes** (TikTok Shop affiliates, UGC marketplaces). **Local service businesses don't**: they have no product to ship, so TikTok Shop can't help them.
 
-## What Sendwise does
+## What ABG does
 
-1. **Creators show their recent reach.** Paste an Instagram handle and get a proof card from public views when available, or clearly labelled self-entered counts. The £5–15 per 1,000 view range is a Sendwise starting assumption for a price conversation, not a validated market benchmark.
+1. **Creators show their recent reach.** Paste an Instagram handle and get a proof card from public views when available, or clearly labelled self-entered counts. The £5–15 per 1,000 view range is a ABG starting assumption for a price conversation, not a validated market benchmark.
 2. **A business sets a campaign in two minutes.** What to post, an offer for viewers with a till code, a rate per 1,000 views, a budget cap. One link to share.
 3. **Creators apply, post and paste the link.** Creator-entered views stay labelled as such. Public view checks require an Apify token and can fail.
 4. **The business swipes to pick creators.** Applicants arrive as proof cards; right to approve, left to pass. Only approved creators post, so the café never gets another blind free-meal DM.
 5. **Creators compare outcomes.** Campaign leaderboards show views, verification state, and conditional payment estimates; they do not show confirmed earnings.
-6. **The business sees one report.** Posts, checked views when available, estimated amounts under the stated budget, and staff-recorded code redemptions. It arranges payment directly; Sendwise does not confirm payments.
+6. **The business sees one report.** Posts, checked views when available, estimated amounts under the stated budget, and staff-recorded code redemptions. It arranges payment directly; ABG does not confirm payments.
 
 That is the "pay once the influence has worked" deal the threads ask for, made cheap enough for a café.
 

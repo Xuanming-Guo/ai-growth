@@ -306,7 +306,7 @@ export const brandInterest = sqliteTable("brand_interest", {
   createdAt: integer("created_at").notNull(),
 });
 
-// A local business's creator campaign. Money never passes through Sendwise: the business pays creators directly from the report.
+// A local business's creator campaign. Money never passes through ABG: the business pays creators directly from the report.
 export const campaigns = sqliteTable("campaigns", {
   id: text("id").primaryKey(),
   business: text("business").notNull(),

@@ -3,10 +3,10 @@ import "./globals.css";
 import "./studio.css";
 
 export const metadata: Metadata = {
-  title: "Sendwise: make content that pays",
+  title: "ABG: automated brand growth",
   description: "The growth engine for creators: what is working in your niche right now, exactly what to film and caption, when to post, and proof of what worked.",
-  applicationName: "Sendwise",
-  appleWebApp: { capable: true, title: "Sendwise", statusBarStyle: "black-translucent" },
+  applicationName: "ABG",
+  appleWebApp: { capable: true, title: "ABG", statusBarStyle: "black-translucent" },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/favicon.svg",

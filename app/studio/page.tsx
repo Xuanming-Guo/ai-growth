@@ -456,7 +456,7 @@ export default function Home() {
     setTrackingStatus("");
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Your private Sendwise tracking link", url: trackingUrl });
+        await navigator.share({ title: "Your private ABG tracking link", url: trackingUrl });
         setTrackingStatus("Private link shared. Open it later to add your Instagram post.");
         return;
       }
@@ -468,7 +468,7 @@ export default function Home() {
   }
 
   return <div className="studio-shell">
-    <header className="studio-header"><div><button className="studio-logo" type="button" onClick={() => go("idea")}>sendwise<span>.</span></button><nav aria-label="Main"><button type="button" onClick={() => void loadMine()}>{account ? "My Reels" : "Sign in"}</button><a href="/leaderboard">Leaderboard</a></nav></div></header>
+    <header className="studio-header"><div><button className="studio-logo" type="button" onClick={() => go("idea")}>ABG<span>.</span></button><nav aria-label="Main"><button type="button" onClick={() => void loadMine()}>{account ? "My Reels" : "Sign in"}</button><a href="/leaderboard">Leaderboard</a></nav></div></header>
     <main className="studio-main">
       {stage !== "mine" && <div className="studio-steps" aria-label="Progress">{["Idea", "Plan", "Clips", "Publish"].map((label, index) => <span className={index === (stage === "idea" ? 0 : stage === "plan" ? 1 : stage === "clips" ? 2 : 3) ? "active" : ""} key={label}>{String(index + 1).padStart(2, "0")} {label}</span>)}</div>}
       {(stage === "idea" || stage === "plan" || stage === "clips") && exportFormat === null && <p className="studio-export-notice studio-export-error" role="alert">This browser cannot export a Reel. Open this link in your phone's full browser before filming.</p>}
@@ -569,7 +569,7 @@ export default function Home() {
       {stage === "mine" && <section className="studio-narrow">
         <button className="studio-back" type="button" onClick={() => go("idea")}><ArrowLeft size={16} /> Make a Reel</button>
         <div className="studio-eyebrow">YOUR WORK</div>
-        <h1>{account ? "My Reels" : "Sign in to Sendwise"}</h1>
+        <h1>{account ? "My Reels" : "Sign in to ABG"}</h1>
         {!authReady ? <p>Checking sign-in…</p> : account ? <>
           <p className="studio-account-name">Signed in as <strong>{account.name}</strong> · {account.email}</p>
           {mine.length ? <div className="studio-mine-list">{mine.map((item) => <a key={item.id} href={`/reel/${item.id}`}><strong>{item.title}</strong><span>{item.instagramUrl ? item.viewCount === null ? "Published · views not added" : `${item.viewCount.toLocaleString()} ${item.metricSource === "meta" ? "Instagram-verified" : "creator-reported"} views` : "Ready to publish"} <ArrowRight size={16} /></span></a>)}</div> : <p className="studio-lead">Your saved Reels will appear here.</p>}
@@ -578,6 +578,6 @@ export default function Home() {
         </> : <><p className="studio-lead">Sign in to see your saved Reels on any device.</p><AuthForm initialMode="login" onAuthenticated={(next) => { setAccount(next); void loadMine(); }} /></>}
         {error && <p role="alert" className="studio-error">{error}</p>}
       </section>}
-    </main><footer className="studio-footer">Sendwise · Made in Manchester</footer>
+    </main><footer className="studio-footer">ABG · Made in Manchester</footer>
   </div>;
 }
