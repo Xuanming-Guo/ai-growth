@@ -22,3 +22,14 @@
 .actions a { color: #ff3d7f; }
 .fine { font-size: 12px; color: #8f8189; }
 @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+.comment { margin: 0 0 12px !important; padding: 10px 12px; border-radius: 10px; background: #0c090e; font-style: italic; color: #f4eef2; }
+.comment span { display: block; margin-top: 4px; font-style: normal; font-size: 12px; color: #8f8189; }
+.controls { display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; margin: 0 0 28px; }
+.filter, .add { display: block; padding: 16px; border: 1px solid #ffffff1f; border-radius: 16px; background: #120e17; }
+.filter span, .add label { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: #f4eef2; }
+.filter input, .add input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #ffffff33; border-radius: 10px; background: #0c090e; color: #f4eef2; font: 600 16px "Hanken Grotesk", sans-serif; }
+.add div { display: flex; align-items: center; gap: 8px; }
+.add div span { color: #b7a9b2; font-weight: 800; }
+.add button { flex: none; min-height: 46px; padding: 0 16px; border: 0; border-radius: 10px; background: #ff3d7f; color: #fff; font: 800 14px "Hanken Grotesk", sans-serif; cursor: pointer; }
+.add p { margin: 10px 0 0; font-size: 14px; color: #b7a9b2; }
+@media (max-width: 760px) { .controls { grid-template-columns: 1fr; } }

@@ -36,8 +36,8 @@ test("visual queue re-reads an account's top posts that predate the deep read", 
   db.prepare("INSERT INTO public_tiktok_scans VALUES ('star', 100, 'ready')").run();
   const add = db.prepare("INSERT INTO public_tiktok_posts VALUES ('star', ?, '', ?, 0, 100, ?, 'done', 1, ?)");
   add.run("old_read_top", 9000, 1, '{"opening":"x"}');
-  add.run("deep_read_top", 8000, 1, '{"whyItHooks":"x"}');
-  add.run("old_read_used_up", 7000, 3, '{"opening":"x"}');
+  add.run("deep_read_top", 8000, 1, '{"whatPeopleSay":"x"}');
+  add.run("old_read_used_up", 7000, 4, '{"opening":"x"}');
   for (let index = 0; index < 5; index++) add.run(`old_read_low_${index}`, 100 - index, 1, '{"opening":"x"}');
   const ids = db.prepare(query[1]).all(Date.now()).map((row) => row.videoId);
   assert.equal(ids[0], "old_read_top");

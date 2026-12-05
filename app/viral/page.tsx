@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import styles from "../onboard.module.css";
 import wall from "./viral.module.css";
 
 type Post = {
   handle: string; videoId: string; url: string; caption: string; views: number; usualViews: number; score: number;
-  read: { hookLine?: string; whyItHooks?: string; humour?: string; culture?: string; audienceSignal?: string; recipe?: string[]; format?: string; evidence?: { transcript?: boolean } };
+  read: { hookLine?: string; whyItHooks?: string; humour?: string; culture?: string; audienceSignal?: string; whatPeopleSay?: string; recipe?: string[]; format?: string; evidence?: { transcript?: boolean; topComment?: { text: string; likes: number } | null } };
 };
 const n = (value: number) => value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}m` : value >= 1_000 ? `${(value / 1_000).toFixed(1)}k` : String(value);
 
@@ -16,6 +16,29 @@ export default function ViralWall() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState("");
   const [playing, setPlaying] = useState("");
+  const [filter, setFilter] = useState("");
+  const [adding, setAdding] = useState("");
+  const [addNote, setAddNote] = useState("");
+
+  async function addCreator(event: FormEvent) {
+    event.preventDefault();
+    const handle = adding.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?tiktok\.com\/@/i, "").split(/[/?#]/)[0];
+    if (!/^[A-Za-z0-9._]{2,24}$/.test(handle)) { setAddNote("Type a TikTok handle, like @creator."); return; }
+    setAddNote("Adding…");
+    try {
+      const response = await fetch("/api/agent/public-tiktok", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle }) });
+      const data = await response.json().catch(() => ({})) as { status?: string; error?: string };
+      setAddNote(response.ok ? `@${handle} is queued. Their breakouts show up here in about 10 minutes.` : data.error || "Couldn't add that creator. Try again.");
+      if (response.ok) setAdding("");
+    } catch { setAddNote("Couldn't connect. Try again."); }
+  }
+
+  const words = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = posts?.filter((post) => {
+    if (!words.length) return true;
+    const text = [post.caption, post.handle, post.read.format, post.read.culture, post.read.humour, post.read.hookLine].join(" ").toLowerCase();
+    return words.every((word) => text.includes(word));
+  }) ?? null;
 
   useEffect(() => {
     void fetch("/api/agent/viral").then(async (response) => {
@@ -30,10 +53,15 @@ export default function ViralWall() {
       <p className={wall.eyebrow}>WHAT&apos;S WORKING RIGHT NOW</p>
       <h1 className={wall.title}>Real posts that beat their <em>own</em> usual.</h1>
       <p className={wall.lede}>Each one did several times its creator&apos;s normal views. Play it, see the hook, the joke and what people did with it, then make your version.</p>
+      <div className={wall.controls}>
+        <label className={wall.filter}><span>Your niche</span><input value={filter} onChange={(event) => setFilter(event.target.value.slice(0, 60))} placeholder="gym, food, comedy, magic…" /></label>
+        <form className={wall.add} onSubmit={(event) => void addCreator(event)}><label htmlFor="add-creator">Add a TikTok creator in your niche</label><div><span>@</span><input id="add-creator" value={adding} onChange={(event) => setAdding(event.target.value.slice(0, 80))} placeholder="creator" autoCapitalize="none" autoComplete="off" /><button>Read them</button></div>{addNote && <p role="status">{addNote}</p>}</form>
+      </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {!posts && !error && <p className={wall.lede} role="status">Loading the wall…</p>}
       {posts && !posts.length && <p className={wall.lede}>Nothing read in depth yet. New posts get read every few minutes.</p>}
-      <div className={wall.grid}>{posts?.map((post) => <article key={post.videoId} className={wall.card}>
+      {posts && posts.length > 0 && shown && !shown.length && <p className={wall.lede}>Nothing matches that yet. Add a creator from your niche above.</p>}
+      <div className={wall.grid}>{shown?.map((post) => <article key={post.videoId} className={wall.card}>
         <div className={wall.player}>
           {playing === post.videoId
             ? <iframe src={`https://www.tiktok.com/embed/v2/${post.videoId}`} title={`TikTok by @${post.handle}`} allow="encrypted-media; fullscreen" loading="lazy" />
@@ -46,9 +74,11 @@ export default function ViralWall() {
           {post.read.humour && !/^not a comedy/i.test(post.read.humour) && <p><b>The joke.</b> {post.read.humour}</p>}
           {post.read.culture && !/^no clear reference/i.test(post.read.culture) && <p><b>What it plays on.</b> {post.read.culture}</p>}
           {post.read.audienceSignal && <p><b>What people did.</b> {post.read.audienceSignal}</p>}
+          {post.read.whatPeopleSay && <p><b>What people said.</b> {post.read.whatPeopleSay}</p>}
+          {post.read.evidence?.topComment && <p className={wall.comment}>&ldquo;{post.read.evidence.topComment.text}&rdquo; <span>{n(post.read.evidence.topComment.likes)} likes</span></p>}
           {post.read.recipe?.length ? <><p className={wall.recipeTitle}>Make your version</p><ol className={wall.recipe}>{post.read.recipe.map((step) => <li key={step}>{step}</li>)}</ol></> : null}
           <p className={wall.actions}><a href={post.url} target="_blank" rel="noopener noreferrer">Open on TikTok ↗</a><Link href="/create?platform=tiktok">Make mine</Link></p>
-          <p className={wall.fine}>{post.read.evidence?.transcript ? "Read from frames, its captions track and public counts." : "Read from frames and public counts. No captions track was available."} Views as of the last scan.</p>
+          <p className={wall.fine}>{post.read.evidence?.transcript ? "Read from frames, what is said in it, its comments and public counts." : "Read from frames, its comments and public counts. Nothing spoken could be read."} Views as of the last scan.</p>
         </div>
       </article>)}</div>
     </main>
