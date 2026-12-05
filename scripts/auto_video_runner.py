@@ -1,0 +1,357 @@
+"""Remix bounded public TikTok footage into a ready-to-post creator video.
+
+The handle and numeric post IDs come only from ABG's OIDC-protected queue. TikTok
+URLs are constructed locally; no queued URL is fetched. If public media cannot
+be retrieved, the output is labeled as a text-only fallback.
+"""
+
+import json
+import io
+import os
+import pathlib
+import re
+import runpy
+import subprocess
+import sys
+import tempfile
+import warnings
+
+import imageio_ffmpeg
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+
+HERE = pathlib.Path(__file__).resolve().parent
+monitor = runpy.run_path(str(HERE / "tiktok-monitor.py"))
+github_token = monitor["github_token"]
+request_json = monitor["request_json"]
+visual = runpy.run_path(str(HERE / "public-tiktok-visual.py"))
+Image.MAX_IMAGE_PIXELS = 20_000_000
+
+ENDPOINT = "https://abg.brawnyflour32.chatgpt.site/api/agent/prepared-video/worker"
+WIDTH, HEIGHT, FPS, DURATION = 720, 1280, 15, 12
+MAX_BYTES = 10_000_000
+HANDLE = re.compile(r"[A-Za-z0-9._]{2,24}\Z")
+JOB_ID = re.compile(r"[a-f0-9-]{36}\Z")
+VIDEO_ID = re.compile(r"[0-9]{10,24}\Z")
+COLORS = {"background": "#100d17", "pink": "#ff2e88", "white": "#f7f3f7", "muted": "#afa9b7"}
+
+
+def clean_text(value, limit):
+    if not isinstance(value, str):
+        raise ValueError("Invalid video script text")
+    result = " ".join("".join(" " if ord(char) < 32 else char for char in value).split())
+    if not result or len(result) > limit:
+        raise ValueError("Video script text is empty or too long")
+    return result
+
+
+def validated_job(raw):
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid video job")
+    job_id, handle, generation = raw.get("id"), raw.get("handle"), raw.get("scanRequestedAt")
+    if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id) or not isinstance(handle, str) or not HANDLE.fullmatch(handle):
+        raise ValueError("Invalid video job identity")
+    if not isinstance(generation, int) or isinstance(generation, bool) or generation < 1_700_000_000_000:
+        raise ValueError("Invalid scan generation")
+    script = raw.get("script")
+    if not isinstance(script, dict) or not isinstance(script.get("lines"), list) or len(script["lines"]) != 3:
+        raise ValueError("Invalid video script")
+    source_ids = raw.get("sourceVideoIds")
+    if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 2 or any(
+        not isinstance(video_id, str) or not VIDEO_ID.fullmatch(video_id) for video_id in source_ids
+    ):
+        raise ValueError("Invalid source post IDs")
+    return {
+        "id": job_id, "handle": handle, "scanRequestedAt": generation, "sourceVideoIds": source_ids,
+        "script": {
+            "hook": clean_text(script.get("hook"), 100),
+            "lines": [clean_text(line, 110) for line in script["lines"]],
+            "cta": clean_text(script.get("cta"), 80),
+            "caption": clean_text(script.get("caption"), 1000),
+            "topic": clean_text(script.get("topic"), 60),
+            "sourceSummary": clean_text(script.get("sourceSummary"), 500),
+        },
+    }
+
+
+def font(size, bold=False):
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    candidates = [
+        pathlib.Path("/usr/share/fonts/truetype/dejavu") / name,
+        pathlib.Path("C:/Windows/Fonts") / ("arialbd.ttf" if bold else "arial.ttf"),
+    ]
+    for path in candidates:
+        if path.exists():
+            return ImageFont.truetype(str(path), size)
+    return ImageFont.load_default(size=size)
+
+
+def wrapped_lines(draw, text, face, max_width, max_lines):
+    lines, current = [], ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if draw.textlength(candidate, font=face) > max_width and current:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    # The server bounds input, but still guard against unreadable text on screen.
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        last = lines[-1]
+        while last and draw.textlength(last + "…", font=face) > max_width:
+            last = last[:-1]
+        lines[-1] = last.rstrip() + "…"
+    return lines
+
+
+def scene_overlay(job, index, source_id):
+    script = job["script"]
+    image = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    # Keep the reused source recognizable. All key text stays in TikTok's
+    # central safe area, on a translucent caption card.
+    draw.rounded_rectangle((34, 70, 686, 142), radius=20, fill=(16, 13, 23, 205))
+    draw.text((58, 87), f"@{job['handle']}", font=font(26, True), fill=COLORS["white"])
+    draw.rounded_rectangle((24, 735, 696, 1140), radius=30, fill=(16, 13, 23, 226))
+    if index == 0:
+        eyebrow, content = script["topic"].upper(), script["hook"]
+    elif index == 3:
+        eyebrow, content = "03 / 03", script["lines"][2]
+    else:
+        eyebrow, content = f"0{index} / 03", script["lines"][index - 1]
+    draw.text((55, 776), eyebrow[:55], font=font(23, True), fill=COLORS["pink"])
+    text_size = 46 if index == 0 else 42
+    face = font(text_size, True)
+    for line_index, line in enumerate(wrapped_lines(draw, content, face, WIDTH - 110, 4)):
+        draw.text((55, 828 + line_index * (text_size + 9)), line, font=face, fill=COLORS["white"])
+    if index == 3:
+        cta_face = font(23, True)
+        for line_index, line in enumerate(wrapped_lines(draw, script["cta"], cta_face, WIDTH - 110, 2)):
+            draw.text((55, 1042 + line_index * 28), line, font=cta_face, fill=COLORS["pink"])
+    draw.rounded_rectangle((55, 1109, 665, 1116), radius=3, fill="#514c57")
+    draw.rounded_rectangle((55, 1109, 55 + int(610 * (index + 1) / 4), 1116), radius=3, fill=COLORS["pink"])
+    if not source_id:
+        draw.text((50, 1170), "TEXT-ONLY FALLBACK · NO ACCOUNT FOOTAGE", font=font(16, True), fill=COLORS["white"])
+    return image
+
+
+def public_sources(job, directory):
+    """Find up to two usable sources from posts of the entered account."""
+    found = []
+    for video_id in job["sourceVideoIds"]:
+        url = f"https://www.tiktok.com/@{job['handle']}/video/{video_id}"
+        try:
+            try:
+                page = visual["fetch_bytes"](url, kind="page", limit=visual["MAX_PAGE_BYTES"])
+                item = visual["parse_public_post"](page)
+            except (OSError, ValueError, KeyError, json.JSONDecodeError, RuntimeError):
+                item = None
+            if item is not None:
+                if str(item.get("id")) != video_id:
+                    raise RuntimeError("Public post ID did not match")
+                author = item.get("author")
+                unique_id = author.get("uniqueId") if isinstance(author, dict) else None
+                if isinstance(unique_id, str) and unique_id.casefold() != job["handle"].casefold():
+                    raise RuntimeError("Public post belongs to another creator")
+            if item is not None and item.get("imagePost"):
+                urls = visual["slideshow_urls"](item)[:5]
+                images = []
+                for image_url in urls:
+                    data = visual["fetch_bytes"](image_url, kind="image", limit=4_000_000)
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("error", Image.DecompressionBombWarning)
+                        with Image.open(io.BytesIO(data)) as original:
+                            images.append(ImageOps.fit(ImageOps.exif_transpose(original).convert("RGB"), (WIDTH, HEIGHT)))
+                if images:
+                    found.append({"kind": "slideshow", "id": video_id, "images": images})
+                    continue
+                raise RuntimeError("Slideshow has no usable images")
+            destination = directory / f"source-{video_id}.%(ext)s"
+            command = [
+                sys.executable, "-m", "yt_dlp", "--no-playlist", "--no-warnings", "--max-filesize", "30M",
+                "--write-info-json", "-f", "best[ext=mp4]/best", "-o", str(destination), url,
+            ]
+            result = subprocess.run(command, capture_output=True, text=True, timeout=75, check=False)
+            videos = list(directory.glob(f"source-{video_id}.mp4"))
+            info_path = directory / f"source-{video_id}.info.json"
+            if result.returncode or len(videos) != 1 or videos[0].stat().st_size > 30_000_000 or not info_path.is_file():
+                raise RuntimeError("Bounded public MP4 was unavailable")
+            if info_path.stat().st_size > 2_000_000:
+                raise RuntimeError("Public post metadata exceeded its size limit")
+            info = json.loads(info_path.read_text(encoding="utf-8"))
+            if str(info.get("id")) != video_id or str(info.get("uploader", "")).casefold() != job["handle"].casefold():
+                raise RuntimeError("Downloaded video is not from the entered creator")
+            with videos[0].open("rb") as media:
+                if b"ftyp" not in media.read(32):
+                    raise RuntimeError("Downloaded media was not MP4")
+            found.append({"kind": "video", "id": video_id, "path": videos[0]})
+        except Exception as exc:
+            print(f"@{job['handle']}/{video_id}: source unavailable ({exc})", file=sys.stderr)
+    return found
+
+
+def decoded_video_frames(source):
+    decoder = subprocess.Popen([
+        imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-stream_loop", "-1",
+        "-i", str(source["path"]), "-an", "-vf",
+        f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},fps={FPS}",
+        "-frames:v", str(FPS * DURATION), "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+    ], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        frame_size = WIDTH * HEIGHT * 3
+        for _ in range(FPS * DURATION):
+            parts, remaining = [], frame_size
+            while remaining:
+                part = decoder.stdout.read(remaining)
+                if not part:
+                    raise RuntimeError("Source video ended before 12 seconds could be edited")
+                parts.append(part)
+                remaining -= len(part)
+            yield Image.frombytes("RGB", (WIDTH, HEIGHT), b"".join(parts))
+    finally:
+        if decoder.poll() is None:
+            decoder.kill()
+        decoder.wait(timeout=10)
+        decoder.stdout.close()
+        decoder.stderr.close()
+
+
+def source_frames(sources):
+    streams = {source["id"]: decoded_video_frames(source) for source in sources if source["kind"] == "video"}
+    try:
+        for number in range(FPS * DURATION):
+            if not sources:
+                yield Image.new("RGB", (WIDTH, HEIGHT), COLORS["background"])
+                continue
+            scene_index = number // (FPS * 3)
+            source = sources[scene_index % len(sources)]
+            if source["kind"] == "video":
+                yield next(streams[source["id"]])
+            else:
+                images = source["images"]
+                position = number % (FPS * 3)
+                yield images[min(len(images) - 1, position * len(images) // (FPS * 3))]
+    finally:
+        for stream in streams.values():
+            stream.close()
+
+
+def render(job, destination, sources=None):
+    sources = sources or []
+    scenes = [scene_overlay(job, index, sources[index % len(sources)]["id"] if sources else None) for index in range(4)]
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    command = [
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}", "-r", str(FPS), "-i", "-", "-an",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", "-t", str(DURATION), str(destination),
+    ]
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        for frame_number, background in enumerate(source_frames(sources)):
+            scene_index = frame_number // (FPS * 3)
+            image = Image.alpha_composite(background.convert("RGBA"), scenes[scene_index]).convert("RGB")
+            draw = ImageDraw.Draw(image)
+            # Small moving accent keeps the typography alive without a stock clip.
+            x = 50 + ((frame_number * 11) % 600)
+            draw.ellipse((x, 1180, x + 10, 1190), fill=COLORS["pink"])
+            process.stdin.write(image.tobytes())
+        process.stdin.close()
+        if process.wait(timeout=90) != 0:
+            raise RuntimeError("Video encoder failed: " + process.stderr.read().decode("utf-8", "replace")[-200:])
+    except Exception:
+        process.kill()
+        process.wait()
+        raise
+    finally:
+        if process.stderr:
+            process.stderr.close()
+    size = destination.stat().st_size if destination.exists() else 0
+    if not 1_000 < size <= MAX_BYTES:
+        raise RuntimeError("Rendered video exceeded its size limit or was empty")
+    with destination.open("rb") as video:
+        if b"ftyp" not in video.read(32):
+            raise RuntimeError("Encoder did not produce an MP4")
+    return size
+
+
+def worker_request(token, *, job, video_path=None, source_ids=None, error=None):
+    """Send a binary MP4 or a bounded failure to the OIDC-protected Site worker."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", token):
+        raise RuntimeError("Invalid GitHub token format")
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as config:
+        config.write(f'header = "Authorization: Bearer {token}"\n')
+        config.write('header = "Accept: application/json"\n')
+        config_path = config.name
+    os.chmod(config_path, 0o600)
+    try:
+        command = ["curl", "--silent", "--show-error", "--max-time", "90", "--config", config_path,
+                   "--write-out", "\n%{http_code}", "--request", "POST"]
+        payload = None
+        if error is None:
+            command.extend(["--header", "Content-Type: video/mp4", "--header", f"x-job-id: {job['id']}",
+                            "--header", f"x-scan-requested-at: {job['scanRequestedAt']}",
+                            "--header", f"x-media-source: {'recycled' if source_ids else 'text-only-fallback'}",
+                            "--data-binary", f"@{video_path}"])
+            if source_ids:
+                command.extend(["--header", f"x-source-video-ids: {','.join(source_ids)}"])
+        else:
+            command.extend(["--header", "Content-Type: application/json", "--data-binary", "@-"])
+            payload = json.dumps({"id": job["id"], "scanRequestedAt": job["scanRequestedAt"], "error": str(error)[:200]})
+        command.append(ENDPOINT)
+        result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=95, check=False)
+    finally:
+        os.unlink(config_path)
+    body, separator, status = result.stdout.rpartition("\n")
+    if result.returncode or not separator or not status.isdigit() or not 200 <= int(status) < 300:
+        detail = (body or result.stderr)[:200]
+        raise RuntimeError(f"Upload endpoint returned HTTP {status or 'unknown'}: {detail!r}")
+    reply = json.loads(body)
+    if not isinstance(reply, dict) or reply.get("saved") is not True:
+        raise RuntimeError("Worker did not confirm the video was saved")
+
+
+def main():
+    queue = request_json(ENDPOINT, github_token())
+    jobs = queue.get("jobs")
+    if not isinstance(jobs, list) or len(jobs) > 2:
+        raise RuntimeError("Invalid prepared-video queue")
+    print(f"Rendering {len(jobs)} queued original videos.")
+    for raw in jobs:
+        try:
+            job = validated_job(raw)
+        except ValueError as exc:
+            print(f"Rejected malformed queued job: {exc}", file=sys.stderr)
+            continue
+        try:
+            with tempfile.TemporaryDirectory(prefix="abg-video-") as directory:
+                directory = pathlib.Path(directory)
+                path = directory / "post.mp4"
+                sources = public_sources(job, directory)
+                candidates = [sources]
+                if len(sources) > 1:
+                    candidates += [[source] for source in sources]
+                candidates.append([])
+                for selected in candidates:
+                    try:
+                        size = render(job, path, selected)
+                        break
+                    except Exception as source_error:
+                        if not selected:
+                            raise
+                        print(f"@{job['handle']}: source edit failed ({source_error}); trying next source", file=sys.stderr)
+                worker_request(github_token(), job=job, video_path=path, source_ids=[source["id"] for source in selected])
+                print(f"@{job['handle']}: {DURATION}s {'remix' if selected else 'text fallback'} MP4 saved ({size} bytes)")
+        except Exception as exc:
+            print(f"@{job['handle']}: video failed ({exc})", file=sys.stderr)
+            try:
+                worker_request(github_token(), job=job, error=str(exc))
+            except Exception as report_error:
+                print(f"@{job['handle']}: failure report was not saved ({report_error})", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

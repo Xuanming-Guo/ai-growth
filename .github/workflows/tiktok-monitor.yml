@@ -2,9 +2,8 @@ name: TikTok profile monitor
 
 on:
   schedule:
-    # GitHub may delay or skip scheduled jobs. Niche watchlists run hourly;
-    # newly requested creator scans run on the five-minute cadence.
-    - cron: "17 * * * *"
+    # GitHub may delay or skip scheduled jobs. Newly saved watchlists get
+    # their first check on this cadence; later checks are at most hourly.
     - cron: "3-58/5 * * * *"
   workflow_dispatch:
 
@@ -33,6 +32,7 @@ jobs:
         run: python scripts/public-tiktok-scans.py
       - name: Inspect public post visuals
         run: python scripts/public-tiktok-visual.py
+      - name: Render ready-to-post original videos
+        run: python scripts/auto_video_runner.py
       - name: Scan opted-in profiles
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 * * * *' }}
         run: python scripts/tiktok-monitor.py

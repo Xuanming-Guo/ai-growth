@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
 import TikTokLog from "./TikTokLog";
@@ -59,7 +59,6 @@ export default function MonitorPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loaded, setLoaded] = useState(false);
-  const checkedOnVisit = useRef(false);
 
   async function load() {
     const result = await request<MonitorData>("/api/monitor");
@@ -78,16 +77,6 @@ export default function MonitorPage() {
       .catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load monitoring."))
       .finally(() => setAuthReady(true));
   }, []);
-
-  useEffect(() => {
-    if (!loaded || !data.settings?.enabled || checkedOnVisit.current) return;
-    if (data.settings.lastCheckedAt && Date.now() - data.settings.lastCheckedAt < 15 * 60_000) return;
-    checkedOnVisit.current = true;
-    void request("/api/monitor/refresh", "POST", {})
-      .then(() => request<MonitorData>("/api/monitor"))
-      .then(setData)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "Could not check monitoring."));
-  }, [loaded, data.settings?.enabled, data.settings?.lastCheckedAt]);
 
   async function act(label: string, task: () => Promise<unknown>, message: string) {
     if (busy) return;
@@ -136,7 +125,7 @@ export default function MonitorPage() {
               <label>Main platform<select value={settings.platform} onChange={(event) => setSettings({ ...settings, platform: event.target.value as Settings["platform"] })}><option value="instagram">Instagram</option><option value="youtube">YouTube</option></select></label>
             </div>
             <details className={styles.watchAccounts}><summary>Follow specific creators <span>optional</span></summary><div className={styles.formGrid}><label>Instagram handles <small>up to five · separate with commas</small><textarea rows={2} maxLength={400} value={instagramText} onChange={(event) => setInstagramText(event.target.value)} placeholder="@creator1, @creator2" /></label><label>YouTube channels <small>up to five · separate with commas</small><textarea rows={2} maxLength={400} value={youtubeText} onChange={(event) => setYoutubeText(event.target.value)} placeholder="@channel1, @channel2" /></label></div></details>
-            <div className={styles.formGrid}><label>TikTok profiles to scan <small>optional; up to five public handles, separated with commas</small><textarea rows={2} maxLength={400} value={tiktokText} onChange={(event) => setTiktokText(event.target.value)} placeholder="@creator1, @creator2" /></label></div><p className={styles.watchHint}>A GitHub Actions job checks saved TikTok profiles about hourly. Counts and posting times come from yt-dlp and can be incomplete.</p>
+            <div className={styles.formGrid}><label>TikTok profiles to scan <small>optional; up to five public handles, separated with commas</small><textarea rows={2} maxLength={400} value={tiktokText} onChange={(event) => setTiktokText(event.target.value)} placeholder="@creator1, @creator2" /></label></div><p className={styles.watchHint}>A scheduled job checks new TikTok watchlists after saving, then about hourly. The first result may take several minutes. Counts and posting times can be incomplete.</p>
             <div className={styles.formBottom}><button className={styles.primary} disabled={Boolean(busy)}>{busy === "save" ? "Saving…" : "Save preferences"}</button><span>Nothing is sent to creators or brands automatically.</span></div>
           </form>
         </section>
@@ -145,14 +134,14 @@ export default function MonitorPage() {
         {notice && <p className={styles.notice} role="status">{notice}</p>}
 
         {loaded && data.settings?.enabled && <>
-          <div className={styles.actionRow}><div><p className={styles.eyebrow}>02 · CURRENT SIGNALS</p><h2>What is happening now.</h2><p>Last checked {when(data.settings?.lastCheckedAt || null)}. Results depend on connected public sources and may be incomplete.</p></div><button className={styles.secondary} disabled={Boolean(busy)} onClick={() => void act("refresh", () => request("/api/monitor/refresh", "POST", {}), "Public signals checked. New results, if available, appear below.")}>{busy === "refresh" ? "Checking…" : "Check now ↗"}</button></div>
+          <div className={styles.actionRow}><div><p className={styles.eyebrow}>02 · CURRENT SIGNALS</p><h2>What is happening now.</h2><p>Other sources last checked {when(data.settings?.lastCheckedAt || null)}. TikTok watchlist scans run separately; see their last successful scan below.</p></div><button className={styles.secondary} disabled={Boolean(busy)} onClick={() => void act("refresh", () => request("/api/monitor/refresh", "POST", {}), "Other public sources checked. New results, if available, appear below.")}>{busy === "refresh" ? "Checking…" : "Check other sources ↗"}</button></div>
           <div className={styles.sourceStrip}><span><i data-on={data.sources.youtube} />YouTube {data.sources.youtube ? "available" : "unavailable"}</span><span><i data-on={data.sources.instagram} />Instagram {data.sources.instagram ? "available" : "unavailable"}</span><span><i data-on={data.sources.businessResearch} />Business research {data.sources.businessResearch ? "available" : "unavailable"}</span></div>
 
           {data.settings.tiktokHandles.length > 0 && <TikTokDiscoveries discoveries={data.discoveries} lastCheckedAt={data.settings.tiktokLastCheckedAt} />}
           <TikTokLog />
 
           <section className={styles.section} aria-labelledby="signals-title"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>POSTS TO STUDY</p><h3 id="signals-title">Breakouts in your orbit<span className={styles.count}>{data.alerts.length}</span></h3></div><p>Views compared with each creator’s usual, where available.</p></div>
-            {data.alerts.length ? <div className={styles.alertList}>{data.alerts.map((item) => <article className={styles.alertCard} key={`${item.platform}-${item.url}`}><div className={styles.alertMain}><p className={styles.meta}>{item.platform} · {item.creator}</p><h4><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title || "Open public post"} ↗</a></h4><p className={styles.meta}>Posted {when(item.postedAt)} · Seen {when(item.observedAt)}</p><p className={styles.sourceNote}>Source: {item.source}</p></div><div className={styles.scoreBlock}><strong>{Number.isFinite(item.score) && item.usualViews > 0 ? `${item.score.toFixed(1)}×` : "—"}</strong><span>vs usual</span><small>{number(item.views)} views{item.usualViews > 0 ? ` · usual ${number(item.usualViews)}` : ""}</small></div></article>)}</div> : <div className={styles.empty}><strong>No matching public breakouts yet.</strong><p>Check now after saving your watchlist. We only show measured posts when a source returns them.</p></div>}
+            {data.alerts.length ? <div className={styles.alertList}>{data.alerts.map((item) => <article className={styles.alertCard} key={`${item.platform}-${item.url}`}><div className={styles.alertMain}><p className={styles.meta}>{item.platform} · {item.creator}</p><h4><a href={item.url} target="_blank" rel="noopener noreferrer">{item.title || "Open public post"} ↗</a></h4><p className={styles.meta}>Posted {when(item.postedAt)} · Seen {when(item.observedAt)}</p><p className={styles.sourceNote}>Source: {item.source}</p></div><div className={styles.scoreBlock}><strong>{Number.isFinite(item.score) && item.usualViews > 0 ? `${item.score.toFixed(1)}×` : "—"}</strong><span>vs usual</span><small>{number(item.views)} views{item.usualViews > 0 ? ` · usual ${number(item.usualViews)}` : ""}</small></div></article>)}</div> : <div className={styles.empty}><strong>No matching public breakouts yet.</strong><p>Check other sources above, or see the separately scheduled TikTok watchlist. We only show measured posts when a source returns them.</p></div>}
           </section>
 
           <section className={styles.section} aria-labelledby="businesses-title"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>LOCAL OPPORTUNITIES</p><h3 id="businesses-title">Businesses worth a look<span className={styles.count}>{data.businesses.length}</span></h3></div><p>Research leads for your niche and area. Verify fit before reaching out.</p></div>

@@ -136,7 +136,7 @@ export default function Home() {
     <main className={styles.main}>
       {step === "handle" && <section className={styles.screen}>
         <h1>Get paid for what you <em>post.</em></h1>
-        <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see your recent reach and a starting rate to discuss with a relevant brand.</p>
+        <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see the reach we can check and a starting rate to discuss with a relevant brand.</p>
         <div className={styles.toggle} role="group" aria-label="Your platform">
           <button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}>Instagram</button>
           <button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}>TikTok</button>
@@ -215,7 +215,7 @@ export default function Home() {
           </dl>
           <p className={styles.fine}>{/_public$/.test(card.source) ? `From ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikTok posts" : card.source === "youtube_public" ? "YouTube videos" : "Instagram reels"} on @${card.handle}; account ownership has not been verified.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is an ABG starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
         </article>
-        <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. Show that result when you propose a collaboration.` : "Your recent posts have steady reach. Use this as a starting point when you propose a collaboration."}</p>
+        <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× the sample median. Show that result when you propose a collaboration.` : "The posts checked have steady reach. Use this as a starting point when you propose a collaboration."}</p>
         <div className={styles.actions}>
           <button className={styles.primary} onClick={() => go("brand")}>Use this to get paid</button>
           <button className={styles.secondary} onClick={() => void copy(shareUrl, "card")}>{copied === "card" ? "Link copied" : "Share my card"}</button>

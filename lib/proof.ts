@@ -10,7 +10,7 @@ export type Proof = { reelsCount: number; usualViews: number; bestViews: number;
 
 const worth = (views: number): [number, number] => [Math.round(views / 1000 * cpmLow), Math.round(views / 1000 * cpmHigh)];
 
-/** Usual = median of recent posts; best = top post; score = best / usual. Needs at least 3 posts. */
+/** Usual = median of the supplied posts; best = top post; score = best / usual. Needs at least 3 posts. */
 export function buildProof(views: number[]): Proof | null {
   const clean = views.filter((value) => Number.isFinite(value) && value >= 0).map(Math.round);
   if (clean.length < 3) return null;
@@ -42,7 +42,7 @@ const sentence = (text: string) => {
  */
 export function templatePitch(handle: string, brand: string, proof: Proof, bestHook: string, why = "", mode: "pitch" | "reply" = "pitch", offer = "", platform: "instagram" | "tiktok" = "instagram"): { message: string; followUp: string } {
   const hook = bestHook ? ` ("${bestHook}")` : "";
-  const stats = `My posts usually get around ${proof.usualViews.toLocaleString("en-GB")} views, and my best recent one${hook} got ${proof.bestViews.toLocaleString("en-GB")}, ${proof.score}x my normal.`;
+  const stats = `Across ${proof.reelsCount} posts checked, my median is ${proof.usualViews.toLocaleString("en-GB")} views, and the highest one${hook} got ${proof.bestViews.toLocaleString("en-GB")}, ${proof.score}x that median.`;
   const price = `£${askPrice(proof).toLocaleString("en-GB")}`;
   const postType = platform === "tiktok" ? "TikTok video" : "reel";
   if (mode === "reply") return {

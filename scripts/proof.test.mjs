@@ -29,9 +29,9 @@ test("public TikTok proof uses the same median and best as the displayed scan", 
 
 test("template pitch leads with real numbers and asks for one test post", () => {
   const { message, followUp } = templatePitch("gymgirl", "Myprotein", buildProof([1000, 1100, 1200, 13000]), "5am routine", "I drink their whey after every session.");
-  assert.match(message, /fit between Myprotein and my posts\. I drink their whey after every session\. My posts/);
-  assert.match(message, /usually get around 1,150 views/);
-  assert.match(message, /13,000, 11\.3x my normal/);
+  assert.match(message, /fit between Myprotein and my posts\. I drink their whey after every session\. Across 4 posts checked/);
+  assert.match(message, /median is 1,150 views/);
+  assert.match(message, /13,000, 11\.3x that median/);
   assert.match(message, /single paid post/);
   assert.match(followUp, /Myprotein/);
 });
@@ -45,6 +45,7 @@ test("pitches do not invent brand use and name the creator's platform", () => {
   const tiktok = templatePitch("a", "Gymshark", proof, "", "", "pitch", "", "tiktok");
   assert.match(tiktok.message, /one TikTok video for Gymshark, for £17/);
   assert.doesNotMatch(tiktok.message, /reel/i);
+  assert.doesNotMatch(tiktok.message, /recent/i);
   const reply = templatePitch("a", "Gymshark", proof, "", "", "reply", "a free hoodie for 2 posts.");
   assert.match(reply.message, /thanks so much for reaching out/);
   assert.match(reply.message, /offer of a free hoodie for 2 posts\. /);

@@ -14,8 +14,12 @@ const resultSchema = z.object({
 }).strict();
 
 type WatchRow = { accountId: string; handlesJson: string };
-async function watchers(): Promise<WatchRow[]> {
-  const rows = await database().prepare("SELECT account_id AS accountId, tiktok_handles_json AS handlesJson FROM monitor_settings WHERE enabled = 1 AND tiktok_handles_json != '[]' ORDER BY updated_at DESC LIMIT 200").all<WatchRow>();
+async function watchers(dueOnly = false): Promise<WatchRow[]> {
+  const query = `SELECT account_id AS accountId, tiktok_handles_json AS handlesJson FROM monitor_settings
+    WHERE enabled = 1 AND tiktok_handles_json != '[]'${dueOnly ? " AND (tiktok_last_checked_at IS NULL OR tiktok_last_checked_at < ?)" : ""}
+    ORDER BY COALESCE(tiktok_last_checked_at, 0) ASC LIMIT 200`;
+  const statement = database().prepare(query);
+  const rows = await (dueOnly ? statement.bind(Date.now() - 60 * 60_000) : statement).all<WatchRow>();
   return rows.results || [];
 }
 function handles(row: WatchRow): string[] {
@@ -34,9 +38,9 @@ function median(values: number[]): number | null {
 export async function GET(request: Request) {
   if (!await authorizedMonitorRun(request)) return apiJson({ error: "Unauthorized." }, 401);
   try {
-    const rows = await watchers();
+    const rows = await watchers(true);
     const uniqueHandles = [...new Set(rows.flatMap(handles))];
-    return apiJson({ handles: uniqueHandles.slice(0, 100), truncated: rows.length === 200 || uniqueHandles.length > 100 });
+    return apiJson({ handles: uniqueHandles.slice(0, 5), truncated: rows.length === 200 || uniqueHandles.length > 5 });
   } catch { return apiJson({ error: "Watchlist unavailable." }, 503); }
 }
 

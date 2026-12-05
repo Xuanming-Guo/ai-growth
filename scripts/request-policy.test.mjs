@@ -61,3 +61,11 @@ test("waitlist signup has its own hourly limit", async () => {
   assert.equal((await protectWrite(makeRequest(), db))?.status, 429);
   assert.deepEqual(writeLimits(new Request(url)).map(({ scope }) => scope), []);
 });
+
+test("prepared video requests have a separate IP cap and AI cap", () => {
+  const request = new Request("https://sendwise.example/api/agent/prepared-video", { method: "POST" });
+  assert.deepEqual(writeLimits(request).map(({ scope }) => scope), ["write", "prepared-video-hour", "ai"]);
+  assert.deepEqual(writeLimits(new Request(request.url)).map(({ scope }) => scope), []);
+  const leads = new Request(`${request.url}/leads`, { method: "POST" });
+  assert.deepEqual(writeLimits(leads).map(({ scope }) => scope), ["write", "prepared-leads-hour", "ai"]);
+});
