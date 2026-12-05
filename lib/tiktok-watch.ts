@@ -35,11 +35,13 @@ export async function lookupTikwm(url: string): Promise<number> {
   if (body.length > 200_000) throw new Error("source-too-large");
   try {
     const parsed = JSON.parse(body);
+    if (parsed?.code !== 0) throw new Error(`source-api-code-${Number.isInteger(parsed?.code) ? parsed.code : "unknown"}`);
+    if (String(parsed?.data?.id) !== videoId) throw new Error("source-id-mismatch");
     const views = tikwmViews(parsed, videoId);
-    if (views === null) throw new Error("source-no-matching-count");
+    if (views === null) throw new Error("source-no-valid-count");
     return views;
   } catch (cause) {
-    if (cause instanceof Error && cause.message === "source-no-matching-count") throw cause;
+    if (cause instanceof Error && cause.message.startsWith("source-")) throw cause;
     throw new Error("source-invalid-json");
   }
 }
