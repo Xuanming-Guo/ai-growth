@@ -14,6 +14,7 @@ type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"
 type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "inspecting" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; remixError?: string | null; message?: string };
 type Lead = { name: string; website: string; reason: string; sourceUrl: string; contactEmail?: string; contactSourceUrl?: string; emailDraft: string };
 type AccountSignals = { postsSampled: number; visualInspections: number; themes: { label: string; posts: number }[] };
+type AccountContext = { status: "available" | "captions_only" | "not_connected" | "quota_limited" | "unavailable"; accountType: "business" | "creator" | "unknown"; captionInference: string; externalFacts: { text: string; sourceUrl: string }[]; postsMeasured: number; postsSampled: number; note: string };
 type CampaignLead = { id: string; business: string; area: string; brief: string; offer: string; ratePence: number; budgetLeftPence: number };
 const maxBytes = 150 * 1024 * 1024;
 
@@ -47,6 +48,10 @@ export default function CreatePage() {
   const upgradeAttempted = useRef("");
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [accountSignals, setAccountSignals] = useState<AccountSignals | null>(null);
+  const [accountContext, setAccountContext] = useState<AccountContext | null>(null);
+  const [contextBusy, setContextBusy] = useState(false);
+  const [contextError, setContextError] = useState("");
+  const contextRequested = useRef("");
   const [campaigns, setCampaigns] = useState<CampaignLead[] | null>(null);
   const [campaignsError, setCampaignsError] = useState("");
   const [selectedLeads, setSelectedLeads] = useState<string[]>([]);
@@ -105,6 +110,20 @@ export default function CreatePage() {
       if (!response.ok) throw new Error(result.error || "Could not find local businesses.");
       if (activeRequest.current === `tiktok:${name}`) { setLeads(result.leads || []); setAccountSignals(result.accountSignals || null); setLeadStatus(result.status || "available"); }
     } catch (cause) { if (activeRequest.current === `tiktok:${name}`) { setLeadsError(cause instanceof Error ? cause.message : "Could not find local businesses."); setLeadStatus("failed"); leadsRequested.current = ""; } }
+  }
+
+  async function requestAccountContext(name: string) {
+    if (contextRequested.current === name) return;
+    contextRequested.current = name;
+    setContextBusy(true); setContextError("");
+    try {
+      const response = await fetch("/api/agent/account-context", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: name }) });
+      const result = await readJson<AccountContext & { error?: string }>(response);
+      if (!response.ok) throw new Error(result.error || "Could not research this account.");
+      if (activeRequest.current === `tiktok:${name}`) setAccountContext(result);
+    } catch (cause) {
+      if (activeRequest.current === `tiktok:${name}`) { setContextError(cause instanceof Error ? cause.message : "Could not research this account."); contextRequested.current = ""; }
+    } finally { if (activeRequest.current === `tiktok:${name}`) setContextBusy(false); }
   }
 
   async function loadCampaigns() {
@@ -183,7 +202,7 @@ export default function CreatePage() {
       sessionStorage.removeItem("abg_outreach_selection"); sessionStorage.removeItem("abg_outreach_drafts");
     }
     activeRequest.current = `${chosen}:${clean}`;
-    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setAccountSignals(null); setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = "";
+    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = ""; contextRequested.current = "";
     window.history.replaceState(null, "", `/create?platform=${chosen}&handle=${encodeURIComponent(clean)}`);
     if (chosen !== "tiktok") return;
     setScanBusy(true);
@@ -211,6 +230,14 @@ export default function CreatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { const timer = window.setTimeout(() => { void loadCampaigns(); }, 0); return () => window.clearTimeout(timer); }, []);
+  const scanStatus = scan?.status;
+  useEffect(() => {
+    if (platform !== "tiktok" || !activeHandle || !scanStatus || scanBusy) return;
+    // Give the public scan a short head start so the web search can use post
+    // evidence when available. A queued or blocked scan must not prevent it.
+    const timer = window.setTimeout(() => { void requestAccountContext(activeHandle); }, scanStatus === "queued" ? 20_000 : 0);
+    return () => window.clearTimeout(timer);
+  }, [platform, activeHandle, scanStatus, scanBusy]);
   useEffect(() => {
     if (!leads?.length || !activeHandle || sessionStorage.getItem("abg_outreach_handle") !== activeHandle) return;
     const restore = window.setTimeout(() => {
@@ -317,22 +344,22 @@ export default function CreatePage() {
   const usual = scan?.usualViews;
   const ready = activeHandle.length >= 2;
   const proofHref = `/start?platform=${platform}&handle=${encodeURIComponent(activeHandle)}`;
-  const preparing = platform === "tiktok" && (scanBusy || scan?.status === "queued" || (prepareBusy && prepared?.status !== "ready") || leadStatus === "researching" || Boolean(prepared && ["scan_pending", "inspecting", "planning", "queued", "rendering"].includes(prepared.status)));
-  const activeStage = scanBusy || scan?.status === "queued" || !scan || prepared?.status === "scan_pending" ? 0 : prepared?.status === "ready" && leadStatus === "researching" ? 4 : prepareBusy && scan.analyzedCount ? 2 : prepared?.status === "inspecting" || (!prepared && !scan.analyzedCount) ? 1 : prepared?.status === "queued" || prepared?.status === "rendering" ? 3 : 2;
+  const preparing = platform === "tiktok" && (scanBusy || scan?.status === "queued" || contextBusy || (prepareBusy && prepared?.status !== "ready") || leadStatus === "researching" || Boolean(prepared && ["scan_pending", "inspecting", "planning", "queued", "rendering"].includes(prepared.status)));
+  const activeStage = scanBusy || scan?.status === "queued" || !scan || prepared?.status === "scan_pending" ? 0 : (prepared?.status === "ready" || scan.status === "unavailable") && (leadStatus === "researching" || contextBusy) ? 4 : prepareBusy && scan.analyzedCount ? 2 : prepared?.status === "inspecting" || (!prepared && !scan.analyzedCount) ? 1 : prepared?.status === "queued" || prepared?.status === "rendering" ? 3 : 2;
   const preparationStages = [
     { title: "Read public posts", detail: scan?.status === "ready" ? `${scan.postCount || 0} accessible posts measured` : "Reading the accessible public listing" },
     { title: "Inspect the footage", detail: scan?.analyzedCount ? `${scan.analyzedCount} posts sampled visually` : "Checking sampled frames from accessible posts" },
     { title: "Plan the cut", detail: prepared?.script ? "New hook and caption written" : "Choosing an angle from the evidence" },
     { title: "Render the MP4", detail: prepared?.status === "rendering" ? "Editing the video now" : "Waiting for the video runner" },
-    { title: "Find local contacts", detail: leadStatus === "researching" ? "Checking business sites and drafting outreach" : leads?.length ? `${leads.length} researched matches found` : "Waiting for the public scan" },
+    { title: "Research context and contacts", detail: contextBusy ? "Checking this account against public web sources" : leadStatus === "researching" ? "Checking business sites and drafting outreach" : leads?.length ? `${leads.length} researched matches found` : "Waiting for the public scan" },
   ];
-  const progressTitles = ["Reading the account", "Looking at the footage", "Finding the next move", "Making your video", "Finding local contacts"];
+  const progressTitles = ["Reading the account", "Looking at the footage", "Finding the next move", "Making your video", "Researching context and contacts"];
   const progressDescriptions = [
     "We are collecting the accessible public posts and view counts for this account.",
     "We are checking sampled frames to understand what is actually on screen before using footage.",
     "The post angle, on-screen text and caption are being written from the measured posts.",
     "The cut is queued for rendering. You can leave this view; return to this browser session for the result.",
-    "We are checking public business websites for contact details and preparing email drafts you can review.",
+    "We are checking public account context and business websites, then preparing email drafts you can review.",
   ];
   const progressVisible = preparing && showProgress;
   useEffect(() => {
@@ -375,7 +402,7 @@ export default function CreatePage() {
         <p className={styles.intro}>{platform === "tiktok" ? "Enter a TikTok handle. We measure accessible posts, suggest Manchester businesses to approach, and prepare a video and pitch you can review." : "Enter your Instagram handle to make a proof card and pitch. Automatic Instagram scans are not connected yet."}</p>
       </div>
       <form className={styles.handleForm} onSubmit={submit}>
-        <fieldset><legend>Choose a platform</legend><div className={styles.platforms}>{(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => { activeRequest.current = ""; setPlatform(item); setActiveHandle(""); setScan(null); setPrepared(null); setLeads(null); setAccountSignals(null); preparedRequested.current = ""; leadsRequested.current = ""; }}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}</div></fieldset>
+        <fieldset><legend>Choose a platform</legend><div className={styles.platforms}>{(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => { activeRequest.current = ""; setPlatform(item); setActiveHandle(""); setScan(null); setPrepared(null); setLeads(null); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); contextRequested.current = ""; preparedRequested.current = ""; leadsRequested.current = ""; }}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}</div></fieldset>
         <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy ? "Reading posts…" : prepareBusy ? "Preparing…" : platform === "tiktok" ? "Find my next move" : "Continue"}</button></div>
         {platform === "tiktok" && <p className={styles.rights}>Some public TikTok posts or footage may not be retrievable.</p>}
       </form>
@@ -386,6 +413,15 @@ export default function CreatePage() {
           <div className={styles.dashboardTitle}><div><span>ACCOUNT SNAPSHOT</span><h2>@{activeHandle}</h2><p>Accessible public TikTok posts · {scan.scannedAt ? `checked ${new Date(scan.scannedAt).toLocaleDateString("en-GB")}` : "latest available snapshot"}</p></div><a href={proofHref}>Make a proof card ↗</a></div>
           <div className={styles.dashboardMetrics}><div><span>Posts measured</span><strong>{(scan.postCount || 0).toLocaleString("en-GB")}</strong></div><div><span>Usual views · median</span><strong>{scan.usualViews?.toLocaleString("en-GB") ?? "—"}</strong></div><div><span>Top post views</span><strong>{best?.views?.toLocaleString("en-GB") ?? "—"}</strong></div></div>
           {accountSignals && accountSignals.postsSampled > 0 && <div className={styles.accountSignals}><span>ACCOUNT RESEARCH SAMPLE</span><p>{accountSignals.postsSampled} posts sampled from the public history{accountSignals.visualInspections > 0 ? ` · ${accountSignals.visualInspections} visual inspections` : ""}. Themes in this sample:</p><div>{accountSignals.themes.length ? accountSignals.themes.slice(0, 4).map((theme) => <span key={theme.label}>{theme.label} <strong>{theme.posts}</strong></span>) : <span>No recurring theme identified</span>}</div></div>}
+        </section>}
+        {platform === "tiktok" && <section className={`${styles.panel} ${styles.contextPanel}`} aria-labelledby="context-title">
+          <div className={styles.sectionHead}><span>ACCOUNT CONTEXT</span><h2 id="context-title">What @{activeHandle} appears to be about</h2><p>Public posts and web sources provide context for the video and pitch. Account type is an estimate, not an identity check.</p></div>
+          {contextBusy ? <p role="status">Checking the public web for this account…</p> : contextError ? <p role="alert">{contextError} <button className={styles.inline} type="button" onClick={() => void requestAccountContext(activeHandle)}>Try again</button></p> : accountContext ? <div className={styles.contextFindings}>
+            <p><strong>{accountContext.accountType === "business" ? "Likely business account" : accountContext.accountType === "creator" ? "Likely creator account" : "Account type unclear"}</strong>{accountContext.postsSampled ? ` · ${accountContext.postsSampled} posts sampled` : " · no posts sampled"}</p>
+            {accountContext.captionInference && <p><b>From sampled posts:</b> {accountContext.captionInference}</p>}
+            {accountContext.externalFacts.length ? <div><b>Found on the public web</b><ul>{accountContext.externalFacts.map((fact) => <li key={fact.sourceUrl}><span>{fact.text}</span> <a href={fact.sourceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a></li>)}</ul></div> : <p>No external fact could be tied confidently to this exact handle.</p>}
+            <small>{accountContext.note}</small>
+          </div> : <p>Account research will start when you enter a handle.</p>}
         </section>}
         {platform === "tiktok" && <section className={`${styles.panel} ${styles.dealPanel}`} aria-labelledby="leads-title">
           <div className={styles.sectionHead}><span>01 / OUTREACH</span><h2 id="leads-title">Businesses to approach</h2><p>Research leads near Manchester, matched to the public account. They have not signed up, approved a deal or confirmed a budget. Review a contact and edit the email before you send it.</p></div>
@@ -405,7 +441,6 @@ export default function CreatePage() {
               : <><strong>Checking subscription</strong><p>Your pitches are saved. Email draft actions stay locked until your account and billing status are confirmed.</p><button className={styles.inline} type="button" onClick={() => void loadBilling().catch((cause) => setOutreachError(cause instanceof Error ? cause.message : "Could not check subscription status."))}>Try again</button></>}
             {billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ↗</a>}
           </div>}
-          <p className={styles.dealFootnote}>These are researched contacts, not confirmed sponsors. A public handle does not prove ownership. Do not imply a deal is agreed before the business replies. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
         </section>}
         {(campaignsError || Boolean(campaigns?.length)) && <section className={`${styles.panel} ${styles.briefsPanel}`} aria-labelledby="briefs-title">
           <div className={styles.sectionHead}><span>02 / BUSINESS-SUBMITTED BRIEFS</span><h2 id="briefs-title">Open briefs</h2><p>Budgets and rates are stated by each business; ABG has not verified that funds are reserved.</p></div>
@@ -456,6 +491,7 @@ export default function CreatePage() {
         </details>
         <section className={styles.next}><span>AFTER YOU POST</span><h2>Make your results useful to brands</h2><p>Save the link and actual views. Build a proof card, find a local business campaign, or draft outreach that you approve before sending.</p><div><a href={proofHref}>Make a proof card</a><a href="/local">Find local businesses</a><a href="/monitor">Track your niche</a><a href="/leaderboard">See the leaderboard</a><a href="/scout">Help study real feeds</a></div></section>
       </>}
+      {leads?.some((lead) => lead.sourceUrl.includes("openstreetmap.org") || lead.contactSourceUrl?.includes("openstreetmap.org")) && <p className={styles.dataCredit}>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</p>}
     </main>
   </div>;
 }
