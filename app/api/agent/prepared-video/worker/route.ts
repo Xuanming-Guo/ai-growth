@@ -22,7 +22,7 @@ export async function GET(request: Request) {
       const claimed = await db.prepare("UPDATE prepared_videos SET status = 'rendering', attempts = attempts + 1, updated_at = ? WHERE id = ? AND (status = 'queued' OR (status = 'rendering' AND attempts < 2 AND updated_at < ?))")
         .bind(now, row.id, now - 10 * 60_000).run();
       if (claimed.meta.changes) jobs.push({ id: row.id, handle: row.handle, scanRequestedAt: row.scanRequestedAt, script: JSON.parse(row.scriptJson),
-        sourceVideoIds: (JSON.parse(row.analysisJson) as { sourceVideos?: { videoId: string }[] }).sourceVideos?.map((source) => source.videoId).filter((id) => /^\d{10,24}$/.test(id)).slice(0, 2) || [] });
+        sourceVideoIds: (JSON.parse(row.analysisJson) as { sourceVideos?: { videoId: string }[] }).sourceVideos?.map((source) => source.videoId).filter((id) => /^\d{10,24}$/.test(id)).slice(0, 4) || [] });
     }
     return apiJson({ jobs });
   } catch { return apiJson({ error: "Video queue unavailable." }, 503); }
