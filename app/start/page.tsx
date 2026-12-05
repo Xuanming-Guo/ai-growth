@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
 import { readProofClaim, saveProofClaim } from "@/lib/proof-client";
@@ -10,6 +11,7 @@ import styles from "../onboard.module.css";
 type Card = { id: string; claimToken?: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
 type Pitch = { brand: string; message: string; followUp: string };
 type Step = "handle" | "views" | "report" | "card" | "brand" | "account" | "pitch";
+type ProofPlatform = "instagram" | "tiktok";
 type ScanPost = { platform: "instagram" | "tiktok" | "youtube"; url: string; caption: string; views: number; score: number };
 type Report = {
   handle: string; youtubeHandle?: string | null; tiktokHandle: string | null; tiktokFoundBy: "given" | "bio" | "same_handle" | null; followers: number | null;
@@ -31,6 +33,7 @@ async function postJson<T>(url: string, body: unknown): Promise<{ ok: boolean; s
 export default function Home() {
   const [step, setStep] = useState<Step>("handle");
   const [handle, setHandle] = useState("");
+  const [platform, setPlatform] = useState<ProofPlatform>("instagram");
   const [views, setViews] = useState(["", "", "", "", ""]);
   const [bestHook, setBestHook] = useState("");
   const [card, setCard] = useState<Card | null>(null);
@@ -47,14 +50,21 @@ export default function Home() {
   const [board, setBoard] = useState<{ topEstimatedOwed: Array<{ handle: string; estimatedOwedPence: number }>; topBreakouts: Array<{ handle: string; score: number }> } | null>(null);
   const [openCampaigns, setOpenCampaigns] = useState<Array<{ id: string; business: string; area: string; ratePence: number; budgetLeftPence: number }>>([]);
 
-  // Arriving from the landing page with ?handle= starts the scan straight away.
+  // Preserve the platform when arriving from the public TikTok scan.
   const [autoStart, setAutoStart] = useState(false);
   useEffect(() => {
-    const given = new URLSearchParams(window.location.search).get("handle")?.replace(/^@/, "").trim();
-    if (given) { setHandle(given); setAutoStart(true); }
+    const params = new URLSearchParams(window.location.search);
+    const given = params.get("handle")?.replace(/^@/, "").trim();
+    const timer = window.setTimeout(() => {
+      setPlatform(params.get("platform") === "tiktok" ? "tiktok" : "instagram");
+      if (given) { setHandle(given); setAutoStart(true); }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (autoStart && handle) { setAutoStart(false); void makeCard(); }
+    if (!autoStart || !handle) return;
+    const timer = window.setTimeout(() => { setAutoStart(false); void makeCard(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [autoStart, handle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -69,7 +79,7 @@ export default function Home() {
     event?.preventDefault(); if (busy) return;
     setBusy(true); setError("");
     try {
-      if (!typed) {
+      if (!typed && platform === "instagram") {
         // The agent goes out first: finds the creator's accounts and reads their public posts.
         const scan = await postJson<{ result: Report; proof: Card | null }>("/api/agent/scan", { handle });
         if (scan.ok && scan.data.result) {
@@ -78,7 +88,7 @@ export default function Home() {
           go("report"); return;
         }
       }
-      const { ok, data } = await postJson<Card>("/api/proof", { handle, ...(typed ? { views: typed, bestHook } : {}) });
+      const { ok, data } = await postJson<Card>("/api/proof", { handle, platform, ...(typed ? { views: typed, bestHook } : {}) });
       if (data.needViews) { go("views"); if (typed) setError(data.error || ""); return; }
       if (ok) { saveProofClaim(data.id, data.claimToken); setCard(data); go("card"); return; }
       setError(data.error || "Something went wrong. Try again.");
@@ -108,17 +118,21 @@ export default function Home() {
 
   return <div className={styles.page}>
     <header className={styles.header}>
-      <a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
+      <Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link>
       <span className={styles.progress} aria-label={`Step ${progress} of 4`}>{[1, 2, 3, 4].map((dot) => <i key={dot} data-on={dot <= progress} />)}</span>
     </header>
 
     <main className={styles.main}>
       {step === "handle" && <section className={styles.screen}>
         <h1>Get paid for what you <em>post.</em></h1>
-        <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see your recent reach and a starting rate to discuss with a brand you already love.</p>
+        <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see your recent reach and a starting rate to discuss with a relevant brand.</p>
+        <div className={styles.toggle} role="group" aria-label="Your platform">
+          <button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}>Instagram</button>
+          <button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}>TikTok</button>
+        </div>
         <form className={styles.field} onSubmit={(event) => void makeCard(event)}>
-          <label htmlFor="handle">Your Instagram</label>
-          <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Scanning your Instagram and TikTok…" : "Scan me"}</button></div>
+          <label htmlFor="handle">Your {platformName(platform)}</label>
+          <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Checking public posts…" : "Scan me"}</button></div>
         </form>
         <p className={styles.small}>Free. Public data is used when available; otherwise we ask you to enter recent views. Nothing is posted to your account.</p>
         {board && (board.topEstimatedOwed.length > 0 || board.topBreakouts.length > 0) && <div className={styles.board}>
@@ -133,7 +147,7 @@ export default function Home() {
       {step === "views" && <section className={styles.screen}>
         <button className={styles.back} onClick={() => go("handle")}>Back</button>
         <h1>Your last 5 posts.</h1>
-        <p className={styles.lede}>Open your profile and type the view counts under your last 5 reels. 12k and 1.2m work.</p>
+        <p className={styles.lede}>Open your {platformName(platform)} profile and type the view counts under your last 5 posts. 12k and 1.2m work.</p>
         <form onSubmit={(event) => { event.preventDefault(); void makeCard(undefined, views.filter((value) => value.trim())); }}>
           <div className={styles.viewsGrid}>{views.map((value, index) => <input key={index} aria-label={`Views on post ${index + 1}`} inputMode="decimal" placeholder={["2.1k", "980", "1.4k", "12k", "1.1k"][index]} value={value} onChange={(event) => setViews(views.map((old, i) => i === index ? event.target.value : old))} />)}</div>
           <label className={styles.label} htmlFor="hook">What was your best one about? <small>optional</small></label>
@@ -177,7 +191,7 @@ export default function Home() {
             <div><dt>Starting rate to discuss</dt><dd>{money(card.usualWorth)}</dd></div>
             <div><dt>Range at your best post&apos;s reach</dt><dd>{money(card.bestWorth)}</dd></div>
           </dl>
-          <p className={styles.fine}>{/_public$/.test(card.source) ? `From your last ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikToks" : card.source === "youtube_public" ? "YouTube videos" : "reels"}.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a ABG starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
+          <p className={styles.fine}>{/_public$/.test(card.source) ? `From ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikTok posts" : card.source === "youtube_public" ? "YouTube videos" : "Instagram reels"} on @${card.handle}; account ownership has not been verified.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is an ABG starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
         </article>
         <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. Show that result when you propose a collaboration.` : "Your recent posts have steady reach. Use this as a starting point when you propose a collaboration."}</p>
         <div className={styles.actions}>
@@ -194,11 +208,11 @@ export default function Home() {
       {step === "brand" && card && <section className={styles.screen}>
         <button className={styles.back} onClick={() => go("card")}>Back</button>
         <div className={styles.toggle} role="group" aria-label="What do you need">
-          <button type="button" aria-pressed={mode === "pitch"} onClick={() => setMode("pitch")}>Pitch a brand I love</button>
+          <button type="button" aria-pressed={mode === "pitch"} onClick={() => setMode("pitch")}>Pitch a relevant brand</button>
           <button type="button" aria-pressed={mode === "reply"} onClick={() => setMode("reply")}>A brand messaged me</button>
         </div>
-        <h1>{mode === "pitch" ? "A brand you already use." : "Turn free stuff into paid."}</h1>
-        <p className={styles.lede}>{mode === "pitch" ? "Brands care more about fit than follower count. Pick one you actually buy, wear or eat, and say why in a few words." : "Most brands offer small creators free product. Reply with your proof and a fair cash price for one reel instead."}</p>
+        <h1>{mode === "pitch" ? "A brand to approach." : "Turn free stuff into paid."}</h1>
+        <p className={styles.lede}>{mode === "pitch" ? "Brands care more about fit than follower count. Pick one relevant to your content, and say why if you have a genuine connection." : `If a brand offers free product, reply with your proof and a cash price for one ${card.source.startsWith("tiktok_") ? "TikTok video" : "reel"}.`}</p>
         <form onSubmit={(event) => { event.preventDefault(); void writePitch(); }}>
           <label className={styles.label} htmlFor="brand">Brand</label>
           <input id="brand" className={styles.input} value={brand} maxLength={60} onChange={(event) => setBrand(event.target.value)} placeholder="e.g. Gymshark, Gail's, Lush, a local café" required />
@@ -219,7 +233,7 @@ export default function Home() {
 
       {step === "pitch" && pitch && card && <section className={styles.screen}>
         <h1>{mode === "pitch" ? "Your pitch" : "Your reply"} to {pitch.brand}.</h1>
-        <p className={styles.lede}>Edit anything that doesn&apos;t sound like you. Send it as a DM to their Instagram or to their partnerships email. A short, personal message beats a long one.</p>
+        <p className={styles.lede}>Edit anything that doesn&apos;t sound like you. Send it as a DM or to their partnerships email. A short, personal message beats a long one.</p>
         <textarea className={styles.message} rows={7} value={pitch.message} onChange={(event) => setPitch({ ...pitch, message: event.target.value })} aria-label="Your pitch" />
         <div className={styles.actions}>
           <button className={styles.primary} onClick={() => void copy(pitch.message, "pitch")}>{copied === "pitch" ? "Copied" : "Copy for DM"}</button>

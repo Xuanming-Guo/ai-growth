@@ -286,13 +286,15 @@ export const monitorTiktokDiscoveries = sqliteTable("monitor_tiktok_discoveries"
   index("monitor_tiktok_discoveries_account_seen_idx").on(table.accountId, table.firstSeenAt),
 ]);
 
-// Public metadata from bounded, on-demand TikTok profile scans. No media is downloaded.
+// Public metadata and sampled-frame notes from on-demand TikTok profile scans.
 export const publicTiktokScans = sqliteTable("public_tiktok_scans", {
   handle: text("handle").primaryKey(),
   requestedAt: integer("requested_at").notNull(),
   scannedAt: integer("scanned_at"),
   status: text("status").notNull().default("queued"),
   postCount: integer("post_count").notNull().default(0),
+  listingFinished: integer("listing_finished").notNull().default(0),
+  nextBatchIndex: integer("next_batch_index").notNull().default(0),
 }, (table) => [index("public_tiktok_scans_queue_idx").on(table.status, table.requestedAt)]);
 
 export const publicTiktokPosts = sqliteTable("public_tiktok_posts", {
@@ -302,7 +304,12 @@ export const publicTiktokPosts = sqliteTable("public_tiktok_posts", {
   views: integer("views"),
   postedAt: integer("posted_at"),
   observedAt: integer("observed_at").notNull(),
-}, (table) => [primaryKey({ columns: [table.handle, table.videoId] }), index("public_tiktok_posts_views_idx").on(table.handle, table.views)]);
+  analysisStatus: text("analysis_status").notNull().default("pending"),
+  mediaKind: text("media_kind"),
+  analysisJson: text("analysis_json"),
+  analyzedAt: integer("analyzed_at"),
+  analysisAttempts: integer("analysis_attempts").notNull().default(0),
+}, (table) => [primaryKey({ columns: [table.handle, table.videoId] }), index("public_tiktok_posts_views_idx").on(table.handle, table.views), index("public_tiktok_posts_analysis_idx").on(table.analysisStatus, table.views)]);
 
 // A creator's proof card: their usual views vs their best breakout, from public reels or numbers they typed.
 export const proofCards = sqliteTable("proof_cards", {

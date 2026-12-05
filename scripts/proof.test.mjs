@@ -20,19 +20,31 @@ test("typed counts accept k and m", () => {
   assert.ok(Number.isNaN(parseCount("lots")));
 });
 
+test("public TikTok proof uses the same median and best as the displayed scan", () => {
+  const proof = buildProof([450, 850, 850, 900, 1270]);
+  assert.equal(proof.usualViews, 850);
+  assert.equal(proof.bestViews, 1270);
+  assert.equal(proof.score, 1.5);
+});
+
 test("template pitch leads with real numbers and asks for one test post", () => {
   const { message, followUp } = templatePitch("gymgirl", "Myprotein", buildProof([1000, 1100, 1200, 13000]), "5am routine", "I drink their whey after every session.");
-  assert.match(message, /like Myprotein\. I drink their whey after every session\. My posts/);
+  assert.match(message, /fit between Myprotein and my posts\. I drink their whey after every session\. My posts/);
   assert.match(message, /usually get around 1,150 views/);
   assert.match(message, /13,000, 11\.3x my normal/);
   assert.match(message, /single paid post/);
   assert.match(followUp, /Myprotein/);
 });
 
-test("every message asks for one paid reel at the top of the illustrative range; replies counter a free-product offer", () => {
+test("pitches do not invent brand use and name the creator's platform", () => {
   const proof = buildProof([1000, 1100, 1200, 13000]);
   assert.equal(askPrice(proof), 17);
-  assert.match(templatePitch("a", "Gymshark", proof, "").message, /one reel for Gymshark in that same format, for £17/);
+  const instagram = templatePitch("a", "Gymshark", proof, "");
+  assert.match(instagram.message, /one reel for Gymshark, for £17/);
+  assert.doesNotMatch(instagram.message, /already use|I wear|I buy/i);
+  const tiktok = templatePitch("a", "Gymshark", proof, "", "", "pitch", "", "tiktok");
+  assert.match(tiktok.message, /one TikTok video for Gymshark, for £17/);
+  assert.doesNotMatch(tiktok.message, /reel/i);
   const reply = templatePitch("a", "Gymshark", proof, "", "", "reply", "a free hoodie for 2 posts.");
   assert.match(reply.message, /thanks so much for reaching out/);
   assert.match(reply.message, /offer of a free hoodie for 2 posts\. /);

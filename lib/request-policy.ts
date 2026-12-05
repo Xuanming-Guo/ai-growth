@@ -26,7 +26,7 @@ export function writeLimits(request: Request): Limit[] {
     limits.push({ scope: "waitlist-hour", max: 120, windowMs: hour });
   }
   if (request.method === "POST" && pathname === "/api/agent/scan") limits.push({ scope: "agent-scan-hour", max: 6, windowMs: hour });
-  if (request.method === "POST" && pathname === "/api/agent/public-tiktok") limits.push({ scope: "public-scan-hour", max: 4, windowMs: hour });
+  if (request.method === "POST" && pathname === "/api/agent/public-tiktok") limits.push({ scope: "public-scan-hour", max: 30, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/agent/post-draft") limits.push({ scope: "post-draft-hour", max: 4, windowMs: hour }, { scope: "ai", max: 40, windowMs: minute });
   if (request.method === "POST" && pathname === "/api/proof") limits.push({ scope: "proof-hour", max: 30, windowMs: hour });
   if (request.method === "POST" && pathname === "/api/brands") limits.push({ scope: "brand-hour", max: 20, windowMs: hour });
