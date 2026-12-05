@@ -12,7 +12,7 @@ type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"
 const maxBytes = 150 * 1024 * 1024;
 
 function opening(caption: string) {
-  return caption.split("\n").map((line) => line.replace(/[#@][\w.]+/g, "").trim()).find((line) => line.length > 3)?.slice(0, 80) || "A better look at this";
+  return caption.split("\n").map((line) => line.replace(/[#@][\w.]+/g, "").trim()).find((line) => line.length > 3)?.slice(0, 80) || "";
 }
 
 export default function CreatePage() {
@@ -118,8 +118,8 @@ export default function CreatePage() {
             {scan?.status === "queued" && <p role="status">Your public TikTok scan is queued. It runs on a schedule and may take several minutes. You can prepare a video while it runs; this page checks for results automatically.</p>}
             {scan?.status === "unavailable" && <p>The public profile could not be read this time. <button className={styles.inline} onClick={() => void begin(handle, platform)}>Try again</button> or use your own footage below.</p>}
             {scan?.status === "ready" && <><p className={styles.evidence}>Scanned {scan.postCount || 0} recent public videos {scan.scannedAt ? `on ${new Date(scan.scannedAt).toLocaleString("en-GB")}` : ""}. This is a sample, not a full account history. View counts are public snapshots.</p>
-              {best && usual !== null && usual !== undefined && <div className={styles.best}><div><span>BEST IN THIS SAMPLE</span><strong>{best.score}× <small>this account’s median {usual.toLocaleString("en-GB")} views</small></strong><p>{opening(best.caption)}</p><a href={best.url} target="_blank" rel="noopener noreferrer">Watch original ↗</a></div><span className={styles.viewCount}>{best.views?.toLocaleString("en-GB")} views</span></div>}
-              {scan.posts?.length ? <details className={styles.posts}><summary>See all {scan.posts.length} sampled posts</summary><ol>{scan.posts.map((post) => <li key={post.videoId}><a href={post.url} target="_blank" rel="noopener noreferrer">{opening(post.caption)}</a><span>{post.views?.toLocaleString("en-GB") ?? "Views unavailable"}</span></li>)}</ol></details> : <p>No public videos with usable view counts were returned.</p>}</>}
+              {best && usual !== null && usual !== undefined && <div className={styles.best}><div><span>BEST IN THIS SAMPLE</span><strong>{best.score}× <small>this account’s median {usual.toLocaleString("en-GB")} views</small></strong><p>{opening(best.caption) || "Caption has no descriptive text"}</p><a href={best.url} target="_blank" rel="noopener noreferrer">Watch original ↗</a></div><span className={styles.viewCount}>{best.views?.toLocaleString("en-GB")} views</span></div>}
+              {scan.posts?.length ? <details className={styles.posts}><summary>See all {scan.posts.length} sampled posts</summary><ol>{scan.posts.map((post) => <li key={post.videoId}><a href={post.url} target="_blank" rel="noopener noreferrer">{opening(post.caption) || "Watch sampled post"}</a><span>{post.views?.toLocaleString("en-GB") ?? "Views unavailable"}</span></li>)}</ol></details> : <p>No public videos with usable view counts were returned.</p>}</>}
             {!scan && !scanBusy && <p>Check the account to request its public TikTok scan.</p>}
           </> : <p>Automatic Instagram history is not connected on this site. You can still make a postable cut below, or <a href={`/start?handle=${encodeURIComponent(handle)}`}>enter recent views</a> to create a clearly labelled proof card.</p>}
         </section>
