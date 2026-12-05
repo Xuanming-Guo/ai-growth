@@ -25,5 +25,7 @@ jobs:
           python-version: "3.12"
       - name: Install yt-dlp
         run: python -m pip install --disable-pip-version-check yt-dlp
+      - name: Check Site reachability
+        run: curl -sS -o /dev/null -w 'Site config HTTP %{http_code}\n' --max-time 15 https://abg.brawnyflour32.chatgpt.site/api/config
       - name: Scan opted-in profiles
         run: python scripts/tiktok-monitor.py
