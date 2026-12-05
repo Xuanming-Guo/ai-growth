@@ -58,9 +58,7 @@
 @keyframes bounce { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
 .lede { max-width: 50ch; margin: 0; padding: 16px 18px; border: 3px solid var(--ink); border-radius: 18px; background: #ffffffe8; color: var(--ink); font-size: clamp(16px, 1.4vw, 19px); font-weight: 600; line-height: 1.5; box-shadow: var(--pop); }
 .actionArea { max-width: 600px; margin-top: 26px; }
-.platformChoice { display: flex; gap: 8px; margin-bottom: 12px; }
-.platformChoice button { min-height: 44px; display: inline-flex; align-items: center; gap: 9px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: 800 14px "Hanken Grotesk", system-ui, sans-serif; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
-.platformChoice button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.platformBadge { min-height: 44px; display: inline-flex; align-items: center; gap: 9px; margin-bottom: 12px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 999px; background: var(--ink); color: #fff; font: 800 14px "Hanken Grotesk", system-ui, sans-serif; box-shadow: 3px 3px 0 var(--ink); }
 .cta label { display: block; margin-bottom: 8px; color: #fff; font-size: 15px; font-weight: 800; -webkit-text-stroke: 0; text-shadow: 2px 2px 0 var(--ink); }
 .ctaRow { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 6px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; box-shadow: var(--pop); }
 .ctaRow:focus-within { box-shadow: 8px 8px 0 var(--ink); }
@@ -81,11 +79,10 @@
 .pack { padding: 22px; border: 4px solid var(--ink); border-radius: 28px; background: #fff; box-shadow: 10px 10px 0 var(--ink); transform: rotate(-.8deg); }
 .packTop { display: flex; align-items: center; gap: 14px; padding: 0 4px 16px; font: 400 clamp(24px, 2.6vw, 34px) "Bagel Fat One", system-ui, sans-serif; }
 .packSticker { padding: 6px 12px; border: 3px solid var(--ink); border-radius: 999px; background: var(--lime); font: 700 12px "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; transform: rotate(-8deg); }
-.packGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.packGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .packGrid > div { min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 18px; border: 3px solid var(--ink); border-radius: 20px; background: var(--bubble); box-shadow: 5px 5px 0 var(--ink); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s; }
-.packGrid > div:nth-child(2) { background: #ebe0ff; transform: rotate(1.5deg); }
-.packGrid > div:nth-child(3) { background: #efffc9; transform: rotate(-1deg); }
-.packGrid > div:nth-child(4) { background: #fff4b8; transform: rotate(1deg); }
+.packGrid > div:first-child { background: #efffc9; transform: rotate(-1deg); }
+.packGrid > div:nth-child(2) { background: #fff4b8; transform: rotate(1deg); }
 .packGrid > div:hover { transform: translate(-4px, -6px) rotate(-2deg) scale(1.04); box-shadow: 10px 12px 0 var(--ink); }
 .packGrid b { font: 400 clamp(44px, 4.6vw, 64px)/1 "Bagel Fat One", system-ui, sans-serif; }
 .packGrid span { font-size: 15px; font-weight: 700; line-height: 1.3; }

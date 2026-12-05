@@ -7,7 +7,6 @@ import AuthForm from "@/components/AuthForm";
 import { PlatformIcon } from "@/lib/platform-icons";
 import styles from "./create.module.css";
 
-type Platform = "instagram" | "tiktok";
 type VisualAnalysis = { opening: string; sequence: string; visibleText: string; format: string; reusableIdea: string };
 type PublicPost = { videoId: string; url: string; caption: string; views: number | null; postedAt: number | null; mediaKind?: string | null; analysis?: VisualAnalysis | null };
 type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; requestedAt?: number; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; historyStatus?: 'pending' | 'complete' | 'partial' | 'unavailable'; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
@@ -54,7 +53,7 @@ function LockedDraft({ preview, label }: { preview: string; label: string }) {
 }
 
 export default function CreatePage() {
-  const [platform, setPlatform] = useState<Platform>("tiktok");
+  const platform = "tiktok";
   const [handle, setHandle] = useState("");
   const [activeHandle, setActiveHandle] = useState("");
   const [scan, setScan] = useState<PublicScan | null>(null);
@@ -265,18 +264,17 @@ export default function CreatePage() {
     } catch (cause) { setOutreachError(cause instanceof Error ? cause.message : "Could not open subscription settings."); }
   }
 
-  async function begin(name: string, chosen: Platform, restoredArea = "") {
+  async function begin(name: string, restoredArea = "") {
     const clean = name.trim().replace(/^@/, "").toLowerCase();
-    if (!new RegExp(`^[A-Za-z0-9._]{2,${chosen === "tiktok" ? 24 : 30}}$`).test(clean)) { setError("Enter a valid account handle."); return; }
+    if (!/^[a-z0-9._]{2,24}$/.test(clean)) { setError("Enter a valid TikTok handle."); return; }
     if (sessionStorage.getItem("abg_outreach_handle") !== clean) {
       sessionStorage.removeItem("abg_outreach_selection"); sessionStorage.removeItem("abg_outreach_drafts"); sessionStorage.removeItem("abg_outreach_area");
     }
-    activeRequest.current = `${chosen}:${clean}`;
+    activeRequest.current = `tiktok:${clean}`;
     leadsRun.current++; affiliateRun.current++; researchSnapshot.current = "";
     const area = restoredArea.trim().slice(0, 60);
-    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setAffiliate(null); setAffiliateBusy(false); setAffiliateError(""); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); setLeadLocation(null); setCreatorScale(null); setAreaInput(area); locationOverride.current = area; setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = ""; unlockedRefreshRequested.current = ""; affiliateRequested.current = ""; contextRequested.current = "";
-    window.history.replaceState(null, "", `/create?platform=${chosen}&handle=${encodeURIComponent(clean)}`);
-    if (chosen !== "tiktok") return;
+    setHandle(clean); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setAffiliate(null); setAffiliateBusy(false); setAffiliateError(""); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); setLeadLocation(null); setCreatorScale(null); setAreaInput(area); locationOverride.current = area; setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = ""; unlockedRefreshRequested.current = ""; affiliateRequested.current = ""; contextRequested.current = "";
+    window.history.replaceState(null, "", `/create?platform=tiktok&handle=${encodeURIComponent(clean)}`);
     setScanBusy(true);
     try {
       const existing = await loadScan(clean, false);
@@ -294,10 +292,18 @@ export default function CreatePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const chosen = (params.get("platform") || (params.has("billing") ? sessionStorage.getItem("abg_outreach_platform") : "")) === "instagram" ? "instagram" : "tiktok";
+    const requestedPlatform = params.get("platform") || (params.has("billing") ? sessionStorage.getItem("abg_outreach_platform") : "");
     const given = params.get("handle") || (params.has("billing") ? sessionStorage.getItem("abg_outreach_handle") || "" : "");
     const area = params.has("billing") && sessionStorage.getItem("abg_outreach_handle") === given ? sessionStorage.getItem("abg_outreach_area") || "" : "";
-    const timer = window.setTimeout(() => { setPlatform(chosen); if (given) void begin(given, chosen, area); }, 0);
+    const timer = window.setTimeout(() => {
+      // Never reinterpret an old Instagram URL or checkout state as the same
+      // person's TikTok account. Ask for their supported handle instead.
+      if (requestedPlatform && requestedPlatform !== "tiktok") {
+        setError("Public account research currently supports TikTok. Enter your TikTok handle to continue.");
+        return;
+      }
+      if (given) void begin(given, area);
+    }, 0);
     return () => window.clearTimeout(timer);
     // Read the incoming URL once; later changes come from the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -401,7 +407,7 @@ export default function CreatePage() {
     return () => window.clearTimeout(timer);
   }, [activeHandle, prepared?.status, prepared?.mediaSource, scan?.analyzedCount]);
 
-  function submit(event: FormEvent) { event.preventDefault(); void begin(handle, platform); }
+  function submit(event: FormEvent) { event.preventDefault(); void begin(handle); }
   function selectVideo(file: File | null) {
     setError(""); setExported(null);
     if (!file) return;
@@ -501,11 +507,11 @@ export default function CreatePage() {
       <div className={styles.heroCopy}>
         <p className={styles.eyebrow}>WELCOME TO THE CREATOR DEAL DESK</p>
         <h1>Your posts have receipts.<br /><em>Make your pitch.</em></h1>
-        <p className={styles.intro}>{platform === "tiktok" ? "Enter a TikTok handle. We measure accessible posts, research relevant businesses and affiliate programs, then prepare a video and pitch you can review." : "Enter your Instagram handle to make a proof card and pitch. Automatic Instagram scans are not connected yet."}</p>
+        <p className={styles.intro}>Enter a TikTok handle. We measure accessible posts, research relevant businesses and affiliate programs, then prepare a video and pitch you can review.</p>
       </div>
       <form className={styles.handleForm} onSubmit={submit}>
-        <fieldset><legend>Choose a platform</legend><div className={styles.platforms}>{(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => { activeRequest.current = ""; setPlatform(item); setActiveHandle(""); setScan(null); setPrepared(null); setLeads(null); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); contextRequested.current = ""; preparedRequested.current = ""; leadsRequested.current = ""; }}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}</div></fieldset>
-        <label htmlFor="creator-handle">Your public handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={30} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy ? "Reading posts…" : prepareBusy ? "Preparing…" : platform === "tiktok" ? "Find my next move" : "Continue"}</button></div>
+        <p className={styles.eyebrow}><PlatformIcon platform="tiktok" size={18} /> TikTok account research</p>
+        <label htmlFor="creator-handle">Your public TikTok handle</label><div className={styles.inputRow}><span>@</span><input id="creator-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" maxLength={24} autoCapitalize="none" autoComplete="off" required /><button disabled={scanBusy || prepareBusy}>{scanBusy ? "Reading posts…" : prepareBusy ? "Preparing…" : "Find my next move"}</button></div>
         {platform === "tiktok" && <p className={styles.rights}>Some public TikTok posts or footage may not be retrievable.</p>}
       </form>
       </div>
@@ -568,10 +574,10 @@ export default function CreatePage() {
           {campaignsError ? <p role="alert">{campaignsError} <button className={styles.inline} type="button" onClick={() => void loadCampaigns()}>Try again</button></p> : <div className={styles.briefRows}>{campaigns?.map((campaign) => <article key={campaign.id} className={styles.briefRow}><div><span className={styles.leadEyebrow}>{campaign.area}</span><h3>{campaign.business}</h3><p>{campaign.brief}</p><small>£{(campaign.ratePence / 100).toFixed(2)} per 1,000 views · £{(campaign.budgetLeftPence / 100).toFixed(0)} stated remaining budget</small></div><Link href={`/c/${campaign.id}`}>View brief ↗</Link></article>)}</div>}
         </section>}
         <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>03 / YOUR NEXT POST</span><h2 id="video-title">{prepared?.status === "ready" ? "Your post is ready" : error && !preparing && !prepared ? "Video not started" : "Building your next post"}</h2>{prepared?.status === "ready" && <p>Review the cut, copy its caption, then publish from your account.</p>}</div>
-          {platform === "instagram" ? <p>Automatic Instagram media access is not connected. TikTok public accounts can use the automatic video flow now. You can still make a post from your own footage in the editor below.</p> : <>
+          <>
             {error && !preparing && !prepared && <p>The request stopped before a video was queued. See the message above, or use your own footage below.</p>}
             {preparing && <div className={styles.preparation} role="status"><span className={styles.liveDot} aria-hidden="true" /><div><strong>{progressTitles[activeStage]}</strong><p>{progressDescriptions[activeStage]}</p></div>{!progressVisible && <button type="button" className={styles.inline} onClick={() => setShowProgress(true)}>View progress</button>}</div>}
-            {scan?.status === "unavailable" && <p role="alert">The public profile could not be read this time. <button className={styles.inline} type="button" onClick={() => void begin(activeHandle, platform)}>Try again</button>.</p>}
+            {scan?.status === "unavailable" && <p role="alert">The public profile could not be read this time. <button className={styles.inline} type="button" onClick={() => void begin(activeHandle)}>Try again</button>.</p>}
             {prepared?.status === "failed" && <p role="alert">{prepared.error || "We could not prepare a video from this profile."} <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Try again</button> in a minute, or use footage you own below.</p>}
             {prepared?.status === "scan_pending" && <p role="status">We are waiting for the public scan. <button className={styles.inline} type="button" onClick={() => { preparedRequested.current = ""; void requestPrepared(activeHandle); }}>Check again</button></p>}
             {prepared?.status === "queued" && prepared.queueMessage && <p role="status">{prepared.queueMessage}</p>}
@@ -585,7 +591,7 @@ export default function CreatePage() {
                 <p className={styles.evidence}>Silent MP4; add a licensed sound in TikTok if you want one. Download the file, copy the caption, and publish from your own account.</p>
               </div>
             </div>}
-          </>}
+          </>
         </section>
         </div></div>
         <details className={`${styles.panel} ${styles.evidencePanel}`}><summary className={styles.evidenceSummary}><span>THE EVIDENCE</span><strong>How this recommendation was made</strong><small>{scan?.status === "ready" ? `${scan.postCount || 0} public posts · ${scan.analyzedCount || 0} visual inspections · account context` : "Public posts and source details"}</small></summary><div className={styles.evidenceBody}>
@@ -593,7 +599,7 @@ export default function CreatePage() {
             {prepared?.script?.sourceSummary && <p className={styles.sourceSummary}>{prepared.script.sourceSummary}</p>}
             {prepared?.analysis?.disclosure && <p className={styles.evidence}>{prepared.analysis.disclosure}</p>}
             {scan?.status === "queued" && <p role="status">The public scan is running. Its results will appear here once available.</p>}
-            {scan?.status === "unavailable" && <p>The public profile could not be read this time. <button className={styles.inline} onClick={() => void begin(handle, platform)}>Try again</button> or use your own footage below.</p>}
+            {scan?.status === "unavailable" && <p>The public profile could not be read this time. <button className={styles.inline} onClick={() => void begin(handle)}>Try again</button> or use your own footage below.</p>}
             {scan?.status === "ready" && <><div className={styles.evidenceGroup}><h3>Performance snapshot</h3><p className={styles.evidence}>Found {scan.postCount || 0} posts in the accessible public listing {scan.scannedAt ? `on ${new Date(scan.scannedAt).toLocaleString("en-GB")}` : ""}. {scan.listingFinished ? "The public listing ended here; private, deleted or blocked posts may be missing." : "This is a sample of accessible posts; older posts may be missing."} View counts are dated snapshots. {scan.analyzedCount || 0} posts have been inspected using sampled visual frames{scan.inspectionUnavailable ? `; ${scan.inspectionUnavailable} could not be inspected` : ""}.</p>
               {best && usual !== null && usual !== undefined && <div className={styles.best}><div><span>BEST IN PUBLIC LISTING</span><strong>{best.score}× <small>this account’s median {usual.toLocaleString("en-GB")} views</small></strong><p>{opening(best.caption) || "Caption has no descriptive text"}</p><a href={best.url} target="_blank" rel="noopener noreferrer">Watch original ↗</a></div><span className={styles.viewCount}>{best.views?.toLocaleString("en-GB")} views</span></div>}
               </div>{scan.visualExamples?.length ? <div className={styles.evidenceGroup}><h3>What sampled frames show</h3><p className={styles.evidence}>Observations use a few frames per post. They do not include full video, speech or audience retention.</p><div className={styles.inspectionList}>{scan.visualExamples.map((post) => <details key={post.videoId}><summary><span>{post.analysis?.format || "Public post"}</span><small>{post.views?.toLocaleString("en-GB") ?? "Unknown"} views</small></summary><div><p><strong>Opening:</strong> {post.analysis?.opening}</p><p><strong>Sequence:</strong> {post.analysis?.sequence}</p>{post.analysis?.visibleText && <p><strong>Visible text:</strong> {post.analysis.visibleText}</p>}<p><strong>Reusable idea:</strong> {post.analysis?.reusableIdea}</p><a href={post.url} target="_blank" rel="noopener noreferrer">Watch source ↗</a></div></details>)}</div></div> : <p className={styles.evidence}>Visual inspection is queued or unavailable. The public counts are still shown above.</p>}
@@ -601,7 +607,7 @@ export default function CreatePage() {
               {scan.posts?.length ? <details className={`${styles.posts} ${styles.evidenceGroup}`}><summary>See the latest {scan.posts.length} posts</summary><ol>{scan.posts.map((post) => <li key={post.videoId}><a href={post.url} target="_blank" rel="noopener noreferrer">{opening(post.caption) || "Open public post"}</a><span>{post.views?.toLocaleString("en-GB") ?? "Views unavailable"}</span></li>)}</ol></details> : <p>No public videos with usable view counts were returned.</p>}
               {(accountSignals || accountContext || contextBusy || contextError) && <div className={styles.evidenceGroup}><h3>Account research and context</h3>{accountSignals && <p className={styles.evidence}>{accountSignals.postsSampled} posts sampled · {accountSignals.visualInspections} visual inspections{accountSignals.themes.length ? ` · Themes: ${accountSignals.themes.map((theme) => `${theme.label} (${theme.posts})`).join(", ")}` : ""}.</p>}{contextBusy && <p role="status">Checking account context…</p>}{contextError && <p role="alert">{contextError}</p>}{accountContext && <><p><strong>{accountContext.accountType === "business" ? "Likely business account" : accountContext.accountType === "creator" ? "Likely creator account" : "Account type unclear"}</strong> · {accountContext.postsSampled} posts sampled</p><p>{accountContext.captionInference}</p>{accountContext.externalFacts.length ? <ul>{accountContext.externalFacts.map((fact) => <li key={fact.sourceUrl + fact.text}>{fact.text} <a href={fact.sourceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a></li>)}</ul> : <p>No external fact could be tied confidently to this exact handle.</p>}<p className={styles.evidence}>{accountContext.note} Account type and niche are tentative; public sources can be incomplete or out of date.</p></>}</div>}</>}
             {!scan && !scanBusy && <p>Check the account to request its public TikTok scan.</p>}
-          </> : <p>Automatic Instagram history is not connected on this site. You can still make a postable cut below, or <a href={`/start?handle=${encodeURIComponent(handle)}`}>enter recent views</a> to create a clearly labelled proof card.</p>}
+          </> : null}
         </div></details>
 
         <details className={`${styles.panel} ${styles.manual}`}><summary>Use my own video instead</summary><p>Choose a file from your camera roll and edit it on this device. This is useful if your public footage cannot be retrieved or you want to film something new.</p>

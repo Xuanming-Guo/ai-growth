@@ -5,11 +5,10 @@ import Link from "next/link";
 import { PlatformIcon } from "@/lib/platform-icons";
 import styles from "./landing.module.css";
 
-type Platform = "tiktok" | "instagram";
 const PopScene = lazy(() => import("./landing/PopScene"));
 
 function SceneFallback() {
-  return <div className={styles.sceneFallback}><span>YOUR CREATOR FILE</span><b>@you</b><strong>Posts → proof<br />→ your next pitch.</strong><small>You review. You hit send.</small></div>;
+  return <div className={styles.sceneFallback}><span>ILLUSTRATIVE PREVIEW</span><b>@you</b><strong>Posts → proof<br />→ your next pitch.</strong><small>You review. You hit send.</small></div>;
 }
 
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -24,10 +23,7 @@ const steps = [
   { number: "03", title: "You hit send", detail: "Get a pitch built on your real numbers. You read it, tweak it, and send it from your own email.", icon: "↗" },
 ];
 
-// Real run on @mouse_house06, 5 Dec 2026: 216 posts, median 992 views, best post 603,200 views.
 const starterPack = [
-  { big: "216", small: "accessible posts with public view counts" },
-  { big: "608x", small: "“1 men 2 outfits” against his usual" },
   { big: "Your call", small: "choose the businesses you want to approach" },
   { big: "Your pitch", small: "review the draft, then send from your own email" },
 ];
@@ -42,7 +38,6 @@ const versus = [
 
 export default function Landing() {
   const [handle, setHandle] = useState("");
-  const [platform, setPlatform] = useState<Platform>("tiktok");
   const [show3d, setShow3d] = useState(false);
 
   useEffect(() => {
@@ -59,7 +54,7 @@ export default function Landing() {
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const clean = handle.trim().replace(/^@/, "");
-    window.location.href = clean ? `/create?platform=${platform}&handle=${encodeURIComponent(clean)}` : `/create?platform=${platform}`;
+    window.location.href = clean ? `/create?platform=tiktok&handle=${encodeURIComponent(clean)}` : "/create?platform=tiktok";
   }
 
   return <div className={styles.page}>
@@ -78,14 +73,12 @@ export default function Landing() {
           <h1>Your posts are <span className={styles.chrome}>giving.</span><br />Now make them <em>pay.</em></h1>
           <p className={styles.lede}>ABG reads your public posts, finds local businesses that fit your account, and writes the pitch with your real numbers. You check it and press send.</p>
           <div className={styles.actionArea}>
-            <div className={styles.platformChoice} role="group" aria-label="Choose your platform">
-              {(["tiktok", "instagram"] as const).map((item) => <button key={item} type="button" aria-pressed={platform === item} onClick={() => setPlatform(item)}><PlatformIcon platform={item} size={18} />{item === "tiktok" ? "TikTok" : "Instagram"}</button>)}
-            </div>
+            <div className={styles.platformBadge}><PlatformIcon platform="tiktok" size={18} />TikTok</div>
             <form className={styles.cta} onSubmit={start}>
-              <label htmlFor="landing-handle">Your public {platform === "tiktok" ? "TikTok" : "Instagram"} handle</label>
+              <label htmlFor="landing-handle">Your public TikTok handle</label>
               <div className={styles.ctaRow}><span aria-hidden="true">@</span><input id="landing-handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" autoComplete="off" autoCapitalize="none" maxLength={40} /><button type="submit">Start my ABG era <span aria-hidden="true">↗</span></button></div>
             </form>
-            <p className={styles.formNote}>{platform === "tiktok" ? "Free public scan · no login to start · some posts may be unavailable" : "Instagram scans aren’t connected yet; you can enter your own results."}</p>
+            <p className={styles.formNote}>Free public scan · no login to start · some posts may be unavailable</p>
           </div>
         </div>
 
@@ -93,10 +86,10 @@ export default function Landing() {
       </section>
 
       <section className={styles.packRow}>
-        <div className={styles.pack} aria-label="The ABG starter pack, from a real account scan">
-          <div className={styles.packTop}><span>THE ABG STARTER PACK</span><span className={styles.packSticker}>real run</span></div>
+        <div className={styles.pack} aria-label="The ABG starter pack">
+          <div className={styles.packTop}><span>THE ABG STARTER PACK</span><span className={styles.packSticker}>your move</span></div>
           <div className={styles.packGrid}>{starterPack.map((item) => <div key={item.big + item.small}><b>{item.big}</b><span>{item.small}</span></div>)}</div>
-          <p className={styles.packNote}>@mouse_house06, scanned 5 Dec 2026. Usual = median views across 216 posts.</p>
+          <p className={styles.packNote}>Your posts, your evidence, your next conversation. Keep the final say at every step.</p>
         </div>
       </section>
 

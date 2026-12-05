@@ -27,19 +27,20 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
 }
 
-/** The phone: the creator's breakout post, with the numbers that make the pitch. */
+/** Illustrative product preview; no real account identity or performance data. */
 function Phone() {
   const screen = useCanvasTexture((ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
     g.addColorStop(0, "#2b1240"); g.addColorStop(1, "#120818");
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#ffffff22"; for (let i = 0; i < 9; i++) { ctx.fillRect(40 + i * 52, 120, 30, 520 - (i * 37) % 300); }
-    ctx.fillStyle = "#fff"; ctx.font = '700 34px "Hanken Grotesk", sans-serif'; ctx.fillText("@mouse_house06", 40, 80);
-    ctx.font = '400 104px "Bagel Fat One", sans-serif'; ctx.fillStyle = LIME; ctx.fillText("608x", 40, 760);
-    ctx.font = '700 32px "Hanken Grotesk", sans-serif'; ctx.fillStyle = "#fff"; ctx.fillText("his usual views", 44, 808);
+    ctx.fillStyle = "#fff"; ctx.font = '700 34px "Hanken Grotesk", sans-serif'; ctx.fillText("@you", 40, 80);
+    ctx.font = '600 20px "Hanken Grotesk", sans-serif'; ctx.fillText("ILLUSTRATIVE PREVIEW", 40, 660);
+    ctx.font = '400 76px "Bagel Fat One", sans-serif'; ctx.fillStyle = LIME; ctx.fillText("Your posts.", 40, 760);
+    ctx.font = '700 32px "Hanken Grotesk", sans-serif'; ctx.fillStyle = "#fff"; ctx.fillText("Your proof. Your pitch.", 44, 808);
     ctx.fillStyle = PINK; roundRect(ctx, 40, 850, w - 80, 120, 28);
-    ctx.fillStyle = "#fff"; ctx.font = '800 36px "Hanken Grotesk", sans-serif'; ctx.fillText("“1 men 2 outfits”", 70, 905);
-    ctx.font = '600 30px "Hanken Grotesk", sans-serif'; ctx.fillText("603.2k views", 70, 948);
+    ctx.fillStyle = "#fff"; ctx.font = '800 36px "Hanken Grotesk", sans-serif'; ctx.fillText("Your next pitch", 70, 905);
+    ctx.font = '600 30px "Hanken Grotesk", sans-serif'; ctx.fillText("Review. Edit. Send.", 70, 948);
   }, 512, 1024);
   return <group>
     <RoundedBox args={[1.32, 2.6, 0.16]} radius={0.16} smoothness={6}>
