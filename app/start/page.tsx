@@ -136,7 +136,7 @@ export default function Home() {
     <main className={styles.main}>
       {step === "handle" && <section className={styles.screen}>
         <h1>Get paid for what you <em>post.</em></h1>
-        <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see the reach we can check and a starting rate to discuss with a relevant brand.</p>
+        <p className={styles.lede}>Your best posts say more than your follower count. Paste your @ to see your real reach and a starting price to pitch a brand with.</p>
         <div className={styles.toggle} role="group" aria-label="Your platform">
           <button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}>Instagram</button>
           <button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}>TikTok</button>
@@ -145,10 +145,10 @@ export default function Home() {
           <label htmlFor="handle">Your {platformName(platform)}</label>
           <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Checking public posts…" : "Scan me"}</button></div>
         </form>
-        <p className={styles.small}>Free. Public data is used when available; otherwise we ask you to enter recent views. Nothing is posted to your account.</p>
+        <p className={styles.small}>Free. We read your public posts, or you type your recent views. We never post for you.</p>
         {board && (board.topEstimatedOwed.length > 0 || board.topBreakouts.length > 0) && <div className={styles.board}>
           {board.topEstimatedOwed.length > 0 && <><h2 className={styles.subhead}>Estimated value from verified campaign views</h2>
-          <p className={styles.small}>These are estimates under business-submitted rates, not confirmed payments.</p>
+          <p className={styles.small}>Estimates at the rates businesses set. Not payments yet.</p>
           <ol>{board.topEstimatedOwed.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>estimated</em><b>£{(row.estimatedOwedPence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}</b></li>)}</ol></>}
           {board.topBreakouts.length > 0 && <><h2 className={styles.subhead}>Biggest public-reel breakouts this week</h2>
           <ol>{board.topBreakouts.slice(0, 5).map((row, index) => <li key={row.handle}><span>{index + 1}</span><strong>@{row.handle}</strong><em>best post vs usual</em><b>{row.score}×</b></li>)}</ol></>}
@@ -213,16 +213,16 @@ export default function Home() {
             <div><dt>Starting rate to discuss</dt><dd>{money(card.usualWorth)}</dd></div>
             <div><dt>Range at your best post&apos;s reach</dt><dd>{money(card.bestWorth)}</dd></div>
           </dl>
-          <p className={styles.fine}>{/_public$/.test(card.source) ? `From ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikTok posts" : card.source === "youtube_public" ? "YouTube videos" : "Instagram reels"} on @${card.handle}; account ownership has not been verified.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is an ABG starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
+          <p className={styles.fine}>{/_public$/.test(card.source) ? `From ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikTok posts" : card.source === "youtube_public" ? "YouTube videos" : "Instagram reels"} on @${card.handle}. We haven't checked who owns the account.` : "From the views you typed. Not checked by us."} £5 to £15 per 1,000 views is our starting guess, not a market rate. Agree your own price with each brand.</p>
         </article>
-        <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× the sample median. Show that result when you propose a collaboration.` : "The posts checked have steady reach. Use this as a starting point when you propose a collaboration."}</p>
+        <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× the sample median. Show that result when you propose a collaboration.` : "Your views are steady. Use this as your starting price when you pitch."}</p>
         <div className={styles.actions}>
           <button className={styles.primary} onClick={() => go("brand")}>Use this to get paid</button>
           <button className={styles.secondary} onClick={() => void copy(shareUrl, "card")}>{copied === "card" ? "Link copied" : "Share my card"}</button>
         </div>
         {openCampaigns.length > 0 && <div className={styles.followUp}>
           <h2>Business-submitted campaigns</h2>
-          <p className={styles.small}>Businesses enter their own details and proposed budgets. ABG has not verified their identity or reserved funds.</p>
+          <p className={styles.small}>Businesses fill these in themselves. We haven&apos;t checked who they are or held their money.</p>
           {openCampaigns.slice(0, 5).map((campaign) => <p key={campaign.id}><a className={styles.textButton} href={`/c/${campaign.id}?proof=${card.id}`}>{campaign.business}, {campaign.area}</a>: proposed £{(campaign.ratePence / 100).toLocaleString("en-GB")} per 1,000 views, £{Math.floor(campaign.budgetLeftPence / 100).toLocaleString("en-GB")} estimated budget remaining</p>)}
         </div>}
       </section>}
@@ -234,7 +234,7 @@ export default function Home() {
           <button type="button" aria-pressed={mode === "reply"} onClick={() => setMode("reply")}>A brand messaged me</button>
         </div>
         <h1>{mode === "pitch" ? "A brand to approach." : "Turn free stuff into paid."}</h1>
-        <p className={styles.lede}>{mode === "pitch" ? "Brands care more about fit than follower count. Pick one relevant to your content, and say why if you have a genuine connection." : `If a brand offers free product, reply with your proof and a cash price for one ${card.source.startsWith("tiktok_") ? "TikTok video" : "reel"}.`}</p>
+        <p className={styles.lede}>{mode === "pitch" ? "Brands care about fit more than followers. Pick one that matches your content, and say why if you really use it." : `If a brand offers free product, reply with your proof and a cash price for one ${card.source.startsWith("tiktok_") ? "TikTok video" : "reel"}.`}</p>
         <form onSubmit={(event) => { event.preventDefault(); void writePitch(); }}>
           <label className={styles.label} htmlFor="brand">Brand</label>
           <input id="brand" className={styles.input} value={brand} maxLength={60} onChange={(event) => setBrand(event.target.value)} placeholder="e.g. Gymshark, Gail's, Lush, a local café" required />
@@ -249,13 +249,13 @@ export default function Home() {
       {step === "account" && <section className={styles.screen}>
         <button className={styles.back} onClick={() => go("brand")}>Back</button>
         <h1>Save your card.</h1>
-        <p className={styles.lede}>Create a free account so your card and pitches stay yours. Then we write the pitch.</p>
+        <p className={styles.lede}>Make a free account so your card and pitches stay yours. Then we write the pitch.</p>
         <div className={styles.auth}><AuthForm onAuthenticated={(next) => { setAccount(next); void writePitch(next); }} /></div>
       </section>}
 
       {step === "pitch" && pitch && card && <section className={styles.screen}>
         <h1>{mode === "pitch" ? "Your pitch" : "Your reply"} to {pitch.brand}.</h1>
-        <p className={styles.lede}>Edit anything that doesn&apos;t sound like you. Send it as a DM or to their partnerships email. A short, personal message beats a long one.</p>
+        <p className={styles.lede}>Change anything that doesn&apos;t sound like you. Send it as a DM or to their partnerships email. Keep it short.</p>
         <textarea className={styles.message} rows={7} value={pitch.message} onChange={(event) => setPitch({ ...pitch, message: event.target.value })} aria-label="Your pitch" />
         <div className={styles.actions}>
           <button className={styles.primary} onClick={() => void copy(pitch.message, "pitch")}>{copied === "pitch" ? "Copied" : "Copy for DM"}</button>

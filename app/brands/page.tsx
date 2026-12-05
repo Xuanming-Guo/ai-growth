@@ -25,9 +25,9 @@ export default function Brands() {
   return <div className={styles.page}>
     <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
     <main className={styles.main}>
-      {done ? <section className={styles.screen}><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>The ABG team will review your note and follow up about a possible pilot.</p></section> : <section className={styles.screen}>
+      {done ? <section className={styles.screen}><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>We&apos;ll read it and get back to you about a trial.</p></section> : <section className={styles.screen}>
         <h1>Pay for posts that <em>work.</em></h1>
-        <p className={styles.lede}>Interested in a creator challenge? Tell us the audience and budget you have in mind. Some proof cards use public Instagram views; others use creator-entered counts. We&apos;ll contact you to discuss a pilot and its terms.</p>
+        <p className={styles.lede}>Want local creators posting about you? Tell us who you want to reach and your budget. We&apos;ll get in touch to set up a trial.</p>
         <form onSubmit={(event) => void submit(event)}>
           <label className={styles.label} htmlFor="company">Company</label><input id="company" className={styles.input} value={form.company} onChange={set("company")} maxLength={80} required />
           <label className={styles.label} htmlFor="email">Work email</label><input id="email" type="email" className={styles.input} value={form.email} onChange={set("email")} maxLength={254} required />
