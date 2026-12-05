@@ -6,9 +6,10 @@ import styles from "../onboard.module.css";
 import wall from "./viral.module.css";
 
 type Post = {
-  handle: string; videoId: string; url: string; caption: string; views: number; usualViews: number; score: number;
+  handle: string; videoId: string; url: string; caption: string; views: number; postedAt: number | null; usualViews: number; score: number;
   read: { hookLine?: string; whyItHooks?: string; humour?: string; culture?: string; audienceSignal?: string; whatPeopleSay?: string; recipe?: string[]; format?: string; evidence?: { transcript?: boolean; topComment?: { text: string; likes: number } | null } };
 };
+const posted = (at: number | null) => at ? new Date(at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
 const n = (value: number) => value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}m` : value >= 1_000 ? `${(value / 1_000).toFixed(1)}k` : String(value);
 
 /** Real posts that beat their creator's usual, read the way a person watches them. */
@@ -68,7 +69,7 @@ export default function ViralWall() {
             : <button type="button" onClick={() => setPlaying(post.videoId)} aria-label={`Play @${post.handle}'s post`}><span className={wall.play}>▶</span><span>Play it here</span></button>}
         </div>
         <div className={wall.body}>
-          <p className={wall.meta}><strong>{post.score}x</strong> @{post.handle}&apos;s usual · {n(post.views)} views vs {n(post.usualViews)}</p>
+          <p className={wall.meta}><strong>{post.score}x</strong> @{post.handle}&apos;s usual · {n(post.views)} views vs {n(post.usualViews)}{post.postedAt ? ` · posted ${posted(post.postedAt)}` : ""}</p>
           {post.read.hookLine && <blockquote className={wall.hook}>&ldquo;{post.read.hookLine}&rdquo;</blockquote>}
           {post.read.whyItHooks && <p><b>Why it stops the scroll.</b> {post.read.whyItHooks}</p>}
           {post.read.humour && !/^not a comedy/i.test(post.read.humour) && <p><b>The joke.</b> {post.read.humour}</p>}
