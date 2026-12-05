@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import AuthForm from "@/components/AuthForm";
 import type { Account } from "@/lib/auth";
 import { parseCount } from "@/lib/proof";
 import { readProofClaim, saveProofClaim } from "@/lib/proof-client";
+import CampaignVideo from "./CampaignVideo";
 import styles from "../../onboard.module.css";
 
 type Row = { handle: string; views: number; earnedPence: number; verified: boolean };
@@ -37,7 +39,8 @@ export default function JoinCampaign() {
 
   useEffect(() => {
     const campaignId = window.location.pathname.split("/")[2] || "";
-    setProofId(new URLSearchParams(window.location.search).get("proof") || "");
+    const proof = new URLSearchParams(window.location.search).get("proof") || "";
+    window.setTimeout(() => setProofId(proof), 0);
     fetch(`/api/campaigns/${encodeURIComponent(campaignId)}`).then((response) => response.ok ? response.json() as Promise<Campaign> : Promise.reject()).then(setCampaign).catch(() => setMissing(true));
     fetch(`/api/campaigns/${encodeURIComponent(campaignId)}/me`).then((response) => response.json() as Promise<{ status: Status; handle: string | null; entry?: { postUrl: string } | null }>).then((data) => { setStatus(data.status); if (data.handle) setHandle(data.handle); if (data.entry) setPosted(true); }).catch(() => {});
     fetch("/api/auth/me").then((response) => response.ok ? response.json() as Promise<{ account?: Account | null }> : null).then((data) => setAccount(data?.account || null)).catch(() => {});
@@ -78,7 +81,7 @@ export default function JoinCampaign() {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
+    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link></header>
     <main className={styles.main}>
       {missing && <section className={styles.screen}><h1>This campaign has ended.</h1><a className={styles.primary} href="/start">See what your posts are worth</a></section>}
       {campaign && <section className={styles.screen}>
@@ -103,6 +106,7 @@ export default function JoinCampaign() {
         {needsAccount && <div className={styles.auth}><p className={styles.lede}>Create a free account so {campaign.business} can approve you.</p><AuthForm onAuthenticated={(next) => { setAccount(next); void apply(undefined, next); }} /></div>}
         {status === "applied" && <div className={styles.followUp}><h2>You&apos;ve applied.</h2><p>{campaign.business} is picking creators now. Come back to this link: once you&apos;re approved, you post and paste your link here.</p></div>}
         {status === "passed" && <div className={styles.followUp}><h2>Not this one.</h2><p>{campaign.business} picked other creators this time. <a className={styles.textButton} href="/start">See other campaigns</a></p></div>}
+        {status === "approved" && <CampaignVideo campaignId={campaign.id} business={campaign.business} initialHandle={handle} />}
         {status === "approved" && (posted ? <div className={styles.followUp}><h2>Your post link is saved.</h2><p>Views you enter are estimates until independently checked. Confirm payment terms directly with {campaign.business}; ABG does not process or confirm payments.</p></div> : <form onSubmit={(event) => void submitPost(event)}>
           <h2 className={styles.subhead}>You&apos;re approved. Post, then paste your link.</h2>
           <label className={styles.label} htmlFor="handle2">Your Instagram</label><input id="handle2" className={styles.input} value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@yourname" required />
