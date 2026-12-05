@@ -3,9 +3,11 @@ import { getAccount } from "@/lib/auth";
 import { apiJson, database } from "@/lib/server";
 import { activeSubscription, reconcileCheckout, stripeHostedUrl, stripeId, stripeMode } from "@/lib/stripe-billing";
 import { subscriptionPrice } from "@/lib/stripe-price";
+import { DEMO_ACCESS } from "@/lib/demo-access";
 
 export async function GET(request: Request) {
   const account = await getAccount(request);
+  if (DEMO_ACCESS) return apiJson({ signedIn: Boolean(account), demoAccess: true, configured: false, checkoutReady: false, active: false, fullDraftAccess: true });
   const secret = env.STRIPE_SECRET_KEY?.trim();
   const priceId = env.STRIPE_SUBSCRIPTION_PRICE_ID?.trim();
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();

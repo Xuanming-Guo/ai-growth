@@ -6,7 +6,8 @@ import VideoEditor from "@/components/VideoEditor";
 import AutomaticVideo from "@/components/AutomaticVideo";
 import AuthForm from "@/components/AuthForm";
 import { PlatformIcon } from "@/lib/platform-icons";
-import { lockedOutreachKinds, outreachNextStep, saveDealSelection } from "@/lib/outreach-flow";
+import { canUseOutreachDrafts, lockedOutreachKinds, outreachNextStep, saveDealSelection } from "@/lib/outreach-flow";
+import { DEMO_ACCESS } from "@/lib/demo-access";
 import styles from "./create.module.css";
 
 type VisualAnalysis = { opening: string; sequence: string; visibleText: string; format: string; reusableIdea: string };
@@ -47,6 +48,7 @@ function emailLink(email: string, draft: string) {
 }
 
 function LockedDraft({ preview, label }: { preview: string; label: string }) {
+  if (DEMO_ACCESS) return <div aria-label={`${label} draft`}><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{preview || "Your draft is being prepared."}</pre><p>Full drafts are free in this demo. Refresh the research if this draft is incomplete.</p></div>;
   return <div className={styles.lockedDraft} onCopy={(event) => event.preventDefault()} aria-label={`${label} preview. The rest is available with a subscription.`}>
     <pre>{preview || "Your personalised draft is being prepared."}</pre>
     <div className={styles.lockedLines} aria-hidden="true"><span /><span /><span /></div>
@@ -90,7 +92,9 @@ export default function CreatePage() {
   const outreachResumeAttempted = useRef("");
   const subscriptionPanel = useRef<HTMLDivElement>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
-  const [billing, setBilling] = useState<{ signedIn: boolean; configured: boolean; checkoutReady: boolean; active: boolean; testMode?: boolean; pricePence?: number; interval?: string; currency?: string; portalLoginUrl?: string } | null>(null);
+  const [billing, setBilling] = useState<{ signedIn: boolean; configured: boolean; checkoutReady: boolean; active: boolean; testMode?: boolean; demoAccess?: boolean; pricePence?: number; interval?: string; currency?: string; portalLoginUrl?: string } | null>(null);
+  const demoAccess = DEMO_ACCESS || billing?.demoAccess === true;
+  const [affiliateDrafts, setAffiliateDrafts] = useState<Record<string, string>>({});
   const [leadStatus, setLeadStatus] = useState("");
   const [leadLocation, setLeadLocation] = useState<LeadLocation | null>(null);
   const [creatorScale, setCreatorScale] = useState<CreatorScale | null>(null);
@@ -194,9 +198,9 @@ export default function CreatePage() {
   async function loadBilling() {
     try {
       const response = await fetch("/api/billing/status", { cache: "no-store" });
-      const result = await readJson<{ signedIn?: boolean; configured?: boolean; checkoutReady?: boolean; active?: boolean; testMode?: boolean; pricePence?: number; interval?: string; currency?: string; portalLoginUrl?: string; error?: string }>(response);
+      const result = await readJson<{ signedIn?: boolean; configured?: boolean; checkoutReady?: boolean; active?: boolean; testMode?: boolean; demoAccess?: boolean; pricePence?: number; interval?: string; currency?: string; portalLoginUrl?: string; error?: string }>(response);
       if (!response.ok || typeof result.signedIn !== "boolean" || typeof result.configured !== "boolean" || typeof result.checkoutReady !== "boolean" || typeof result.active !== "boolean") throw new Error(result.error || "Could not check subscription status.");
-      const access = { signedIn: result.signedIn, configured: result.configured, checkoutReady: result.checkoutReady, active: result.active, testMode: result.testMode, pricePence: result.pricePence, interval: result.interval, currency: result.currency, portalLoginUrl: result.portalLoginUrl };
+      const access = { signedIn: result.signedIn, configured: result.configured, checkoutReady: result.checkoutReady, active: result.active, testMode: result.testMode, demoAccess: DEMO_ACCESS || result.demoAccess === true, pricePence: result.pricePence, interval: result.interval, currency: result.currency, portalLoginUrl: result.portalLoginUrl };
       setBilling(access);
       return access;
     } catch (cause) { setBilling(null); throw cause; }
@@ -273,6 +277,7 @@ export default function CreatePage() {
   }
 
   async function startCheckout() {
+    if (demoAccess) return;
     setCheckoutBusy(true); setOutreachError("");
     try {
       sessionStorage.setItem("abg_outreach_handle", activeHandle);
@@ -288,6 +293,7 @@ export default function CreatePage() {
   }
 
   async function manageSubscription() {
+    if (demoAccess) return;
     setOutreachError("");
     try {
       const response = await fetch("/api/billing/portal", { method: "POST" });
@@ -306,7 +312,7 @@ export default function CreatePage() {
       sessionStorage.removeItem("abg_outreach_selection"); sessionStorage.removeItem("abg_outreach_drafts"); sessionStorage.removeItem("abg_outreach_area"); sessionStorage.removeItem("abg_outreach_pending");
     }
     activeRequest.current = `tiktok:${clean}`;
-    outreachResumeAttempted.current = ""; setSubscriptionRequested(false); setBrowserReadyJob("");
+    outreachResumeAttempted.current = ""; setSubscriptionRequested(false); setBrowserReadyJob(""); setAffiliateDrafts({});
     leadsRun.current++; affiliateRun.current++; researchSnapshot.current = "";
     const area = restoredArea.trim().slice(0, 60);
     setHandle(clean); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setAffiliate(null); setAffiliateBusy(false); setAffiliateError(""); setAccountSignals(null); setAccountContext(null); setContextBusy(false); setContextError(""); setLeadLocation(null); setCreatorScale(null); setAreaInput(area); locationOverride.current = area; setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = ""; unlockedRefreshRequested.current.clear(); affiliateRequested.current = ""; contextRequested.current = "";
@@ -585,6 +591,7 @@ export default function CreatePage() {
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {ready && <>
+        {demoAccess && <p className={styles.matchContext}><strong>Free demo access.</strong> Read, edit and copy full drafts. Sign in only to save pitches to your account.</p>}
         {platform === "tiktok" && scan?.status === "ready" && <section className={styles.dashboardSummary} aria-label="Account snapshot">
           <div className={styles.dashboardTitle}><div><span>ACCOUNT SNAPSHOT</span><h2>@{activeHandle}</h2><p>Accessible public TikTok posts · {scan.scannedAt ? `checked ${new Date(scan.scannedAt).toLocaleDateString("en-GB")}` : "latest available snapshot"}</p></div><a href={proofHref}>Make a proof card ↗</a></div>
           <div className={styles.dashboardOverview}><div className={styles.dashboardMetrics}><div><span>Posts measured</span><strong>{(scan.postCount || 0).toLocaleString("en-GB")}</strong></div><div><span>Usual views <small>median</small></span><strong>{scan.usualViews?.toLocaleString("en-GB") ?? "—"}</strong></div><div><span>Top post views</span><strong>{best?.views?.toLocaleString("en-GB") ?? "—"}</strong></div></div>
@@ -598,10 +605,10 @@ export default function CreatePage() {
           {accountContext?.accountNiche && <p className={styles.matchContext}>Account focus: <strong>{accountContext.accountNiche}</strong> · inferred from sampled public posts, not from a single viral video.</p>}
           {leadLocation && <p className={styles.matchContext}>Area: <strong>{leadLocation.area}</strong> · {leadLocation.confidence === "sourced" ? "supported by a linked public source" : leadLocation.confidence === "self_reported" ? "entered by you" : `tentative; ${leadLocation.source.toLowerCase()}`}. {leadLocation.evidenceUrls?.[0]?.startsWith("https://") && <a href={leadLocation.evidenceUrls[0]} target="_blank" rel="noopener noreferrer">View source ↗</a>}</p>}
           {leads?.length ? <div className={styles.leads}>{leads.map((lead, index) => {
-            const fullDraft = billing?.signedIn && (billing.active || !billing.configured) && lead.emailDraft ? lead.emailDraft : null;
+            const fullDraft = canUseOutreachDrafts(billing, demoAccess) && lead.emailDraft ? lead.emailDraft : null;
             const draft = leadDrafts[lead.website] ?? fullDraft ?? "";
             const mailto = fullDraft && lead.contactEmail ? emailLink(lead.contactEmail, draft) : null;
-            const unlocked = Boolean(submittedLeads.includes(lead.website) && mailto);
+            const unlocked = Boolean((demoAccess || submittedLeads.includes(lead.website)) && mailto);
             return <article key={`${lead.name}:${lead.website}`} className={styles.leadRow}>
               <div className={styles.leadRowShell}>
                 <label className={styles.leadSelect}><input type="checkbox" checked={selectedLeads.includes(lead.website)} disabled={!lead.contactEmail || (!selectedLeads.includes(lead.website) && selectedLeads.length >= 3)} onChange={(event) => { setSelectedLeads((current) => event.target.checked ? [...current, lead.website] : current.filter((item) => item !== lead.website)); setSubmittedLeads([]); sessionStorage.removeItem("abg_outreach_selection"); }} /><span className={styles.srOnly}>Select {lead.name} for outreach</span></label>
@@ -613,7 +620,7 @@ export default function CreatePage() {
             </article>;
           })}</div> : leads ? <div className={styles.leadEmpty} role="status"><strong>{leadEmptyCopy[leadStatus]?.[0] || "No suitable business contact yet"}</strong><p>{leadEmptyCopy[leadStatus]?.[1] || "The search did not return a sourced match for this account. You can search again or explore the affiliate programs below."}</p>{leadStatus !== "quota_limited" && <button className={styles.inline} type="button" onClick={() => { leadsRequested.current = ""; setLeads(null); void requestLeads(activeHandle); }}>Search again</button>}</div> : leadsError ? <div className={styles.leadEmpty} role="alert"><strong>Business search did not finish</strong><p>{leadsError}</p><button className={styles.inline} type="button" onClick={() => void requestLeads(activeHandle)}>Try business search again</button></div> : <div className={styles.leadEmpty} role="status"><strong>{scan?.status === "ready" ? "Researching account fit and contacts" : "Waiting for account scan"}</strong><p>{scan?.status === "ready" ? "Checking account context, relevant businesses and their published contact details. Matches will appear here with an email preview." : "Business research starts when the public account scan is ready."}</p></div>}
           {leadStatus === "location_unknown" && <form className={styles.areaFallback} onSubmit={(event) => { event.preventDefault(); const area = areaInput.trim(); if (area.length < 2) return; locationOverride.current = area; leadsRequested.current = ""; setLeads(null); void requestLeads(activeHandle); }}><label htmlFor="creator-area">Where should we look for nearby businesses?</label><div><input id="creator-area" value={areaInput} onChange={(event) => setAreaInput(event.target.value)} placeholder="City or town" minLength={2} maxLength={60} required /><button type="submit">Search this area</button></div><small>Optional. This area is supplied by you; we could not establish it from the public account.</small></form>}
-          {leads?.some((lead) => lead.contactEmail) && <div className={styles.submitPanel}><div><strong>{selectedLeads.length} of 3 selected</strong><p>Choose contacts, then sign in. A subscription unlocks complete drafts; you review and send each email yourself.</p></div><button type="button" disabled={!selectedLeads.length || outreachBusy} onClick={() => void submitOutreach()}>{outreachBusy ? "Checking access…" : `Continue with ${selectedLeads.length || "selected"} ${selectedLeads.length === 1 ? "contact" : "contacts"}`}</button></div>}
+          {leads?.some((lead) => lead.contactEmail) && <div className={styles.submitPanel}><div><strong>{selectedLeads.length} of 3 selected</strong><p>{demoAccess ? "Drafts are free to edit, copy and open in your email app. Sign in to save selected pitches; you press Send yourself." : "Choose contacts, then sign in. A subscription unlocks complete drafts; you review and send each email yourself."}</p></div><button type="button" disabled={!selectedLeads.length || outreachBusy} onClick={() => void submitOutreach()}>{outreachBusy ? "Saving pitches..." : demoAccess ? `Save ${selectedLeads.length || "selected"} ${selectedLeads.length === 1 ? "pitch" : "pitches"}` : `Continue with ${selectedLeads.length || "selected"} ${selectedLeads.length === 1 ? "contact" : "contacts"}`}</button></div>}
 
         </section>}
         {platform === "tiktok" && <section className={`${styles.panel} ${styles.affiliatePanel}`} aria-labelledby="affiliate-title">
@@ -622,20 +629,22 @@ export default function CreatePage() {
           {affiliateBusy && <p role="status">Checking published programs and application steps…</p>}
           {affiliateError && <p role="alert">{affiliateError} <button className={styles.inline} type="button" onClick={() => void requestAffiliate(activeHandle, true)}>Try again</button></p>}
           {!affiliateBusy && !affiliateError && affiliate?.programs?.length ? <div className={styles.affiliateRows}>{affiliate.programs.map((program) => {
-            const fullDraft = billing?.signedIn && (billing.active || !billing.configured) && program.applicationDraft;
-            return <article className={styles.affiliateRow} key={program.programUrl}><div className={styles.affiliateRowHead}><div><span className={styles.leadEyebrow}>PUBLISHED PROGRAM</span><h3>{program.programName}</h3><p>{program.whyRelevant}</p></div><a href={program.applicationUrl || program.programUrl} target="_blank" rel="noopener noreferrer">Application page ↗</a></div>{program.reachFit && <p><strong>Why this account:</strong> {program.reachFit}</p>}{program.eligibilityNote && <p><strong>Eligibility check:</strong> {program.eligibilityNote}</p>}<p><strong>How to apply:</strong> {program.applicationProcess}</p><a className={styles.sourceLink} href={program.sourceUrl} target="_blank" rel="noopener noreferrer">Source: {program.sourceTitle || program.brand} ↗</a><div className={styles.affiliateDraft}><strong>{fullDraft ? "Application draft" : "Application preview"}</strong>{fullDraft ? <><textarea aria-label={`Application draft for ${program.brand}`} readOnly rows={7} value={program.applicationDraft} /><button type="button" onClick={() => void copyCaption(program.applicationDraft!, `affiliate-${program.brand}`)}>{copiedTarget === `affiliate-${program.brand}` ? "Copied" : "Copy application"}</button></> : <LockedDraft preview={program.applicationDraftPreview || ""} label={`Application for ${program.brand}`} />}</div></article>;
+            const fullDraft = canUseOutreachDrafts(billing, demoAccess) && program.applicationDraft;
+            const applicationDraft = affiliateDrafts[program.programUrl] ?? program.applicationDraft ?? "";
+            return <article className={styles.affiliateRow} key={program.programUrl}><div className={styles.affiliateRowHead}><div><span className={styles.leadEyebrow}>PUBLISHED PROGRAM</span><h3>{program.programName}</h3><p>{program.whyRelevant}</p></div><a href={program.applicationUrl || program.programUrl} target="_blank" rel="noopener noreferrer">Application page ↗</a></div>{program.reachFit && <p><strong>Why this account:</strong> {program.reachFit}</p>}{program.eligibilityNote && <p><strong>Eligibility check:</strong> {program.eligibilityNote}</p>}<p><strong>How to apply:</strong> {program.applicationProcess}</p><a className={styles.sourceLink} href={program.sourceUrl} target="_blank" rel="noopener noreferrer">Source: {program.sourceTitle || program.brand} ↗</a><div className={styles.affiliateDraft}><strong>{fullDraft ? "Application draft" : "Application preview"}</strong>{fullDraft ? <><textarea aria-label={`Application draft for ${program.brand}`} rows={7} maxLength={3000} value={applicationDraft} onChange={(event) => setAffiliateDrafts((current) => ({ ...current, [program.programUrl]: event.target.value.slice(0, 3000) }))} /><button type="button" onClick={() => void copyCaption(applicationDraft, `affiliate-${program.brand}`)}>{copiedTarget === `affiliate-${program.brand}` ? "Copied" : "Copy application"}</button></> : <LockedDraft preview={program.applicationDraftPreview || ""} label={`Application for ${program.brand}`} />}</div></article>;
           })}</div> : !affiliateBusy && !affiliateError && affiliate ? <div className={styles.leadEmpty} role="status"><strong>No verified program match yet</strong><p>{affiliate.note || "We could not confirm a relevant program and application route from an official source."}</p></div> : null}
-          {affiliate?.programs?.some((program) => program.applicationDraftLocked) && <div className={styles.submitPanel}><div><strong>Unlock your application drafts</strong><p>Sign in and choose a subscription to access full applications. You review and submit them on each brand?s application page.</p></div><button type="button" onClick={() => void unlockAffiliate()}>Unlock application drafts</button></div>}
+          {!demoAccess && affiliate?.programs?.some((program) => program.applicationDraftLocked) && <div className={styles.submitPanel}><div><strong>Unlock your application drafts</strong><p>Sign in and choose a subscription to access full applications. You review and submit them on each brand?s application page.</p></div><button type="button" onClick={() => void unlockAffiliate()}>Unlock application drafts</button></div>}
         </section>}
         {subscriptionRequested && <div ref={subscriptionPanel} className={`${styles.panel} ${styles.billingPanel}`} aria-label="Draft access">
-          {pendingOutreachAuth || billing?.signedIn === false ? <div className={styles.saveAuth}><h3>Sign in to continue</h3><p>Your research stays here while you sign in. No email or application is sent automatically.</p><AuthForm onAuthenticated={resumeAfterSignIn} /></div>
+          {pendingOutreachAuth || billing?.signedIn === false ? <div className={styles.saveAuth}><h3>{demoAccess ? "Sign in to save your pitches" : "Sign in to continue"}</h3><p>Your research stays here while you sign in. No email or application is sent automatically.</p><AuthForm onAuthenticated={resumeAfterSignIn} /></div>
+            : demoAccess ? <><strong>Free demo access</strong><p>{submittedLeads.length ? "Your selected pitches are saved. Full drafts remain available to edit, copy and open in your email app." : "Full email and application drafts are available free. Sign in only when you want to save private pitches."}</p>{submittedLeads.length > 0 && <Link href="/deals">View your saved pitches</Link>}</>
             : billing?.active ? <><strong>{billing.testMode ? "Test subscription active" : "Your subscription is active"}</strong><p>{submittedLeads.length ? "Your selected pitches are saved. Open each draft above, review it in your email app, and press Send there." : outreachBusy ? "Saving your selected pitches to your account?" : "Complete email and application drafts are available above. Select business contacts to save pitches to your account."}</p>{submittedLeads.length > 0 && <Link href="/deals">Track your pitches in My deals</Link>}<button className={styles.inline} type="button" onClick={() => void manageSubscription()}>Manage subscription</button></>
             : billing?.configured === false ? <><strong>Free pilot access</strong><p>Full drafts are available while subscriptions are not configured. No payment is due.</p>{submittedLeads.length > 0 && <Link href="/deals">View your saved pitches</Link>}</>
             : billing?.configured && !billing.checkoutReady ? <><strong>Checkout is unavailable</strong><p>Your research is still here. Billing setup must be completed before subscribing.</p></>
             : billing?.configured ? <><strong>Unlock complete drafts</strong><p>{billing.pricePence ? `${new Intl.NumberFormat("en-GB", { style: "currency", currency: (billing.currency || "GBP").toUpperCase() }).format(billing.pricePence / 100)} per ${billing.interval || "billing period"}. ` : ""}Stripe will show the full price and terms before you confirm.</p>{billing.testMode && <p>Test checkout: no real payment is collected.</p>}<button type="button" disabled={checkoutBusy} onClick={() => void startCheckout()}>{checkoutBusy ? "Opening checkout?" : billing.testMode ? "Open test checkout" : "Continue to Stripe"}</button></>
             : <><strong>Checking subscription</strong><p>Draft access stays locked until your account and billing status are confirmed.</p><button className={styles.inline} type="button" onClick={() => void loadBilling().catch((cause) => setOutreachError(cause instanceof Error ? cause.message : "Could not check subscription status."))}>Try again</button></>}
           {outreachError && <p className={styles.saveError} role="alert">{outreachError}</p>}
-          {billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ?</a>}
+          {!demoAccess && billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ?</a>}
         </div>}
         </div><div className={styles.workspaceSide}>
         {(campaignsError || Boolean(campaigns?.length)) && <section className={`${styles.panel} ${styles.briefsPanel}`} aria-labelledby="briefs-title">
