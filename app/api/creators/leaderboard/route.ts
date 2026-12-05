@@ -15,7 +15,7 @@ export async function GET() {
     for (const entry of entries.results || []) estimatedOwed.set(entry.handle, (estimatedOwed.get(entry.handle) || 0) + (allocated.get(entry.id) || 0));
   }
   const topEstimatedOwed = [...estimatedOwed].filter(([, pence]) => pence > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([handle, estimatedOwedPence]) => ({ handle, estimatedOwedPence }));
-  const breakouts = await db.prepare("SELECT handle, MAX(CAST(best_views AS REAL) / usual_views) AS score, MAX(best_views) AS bestViews FROM proof_cards WHERE account_id IS NOT NULL AND source = 'instagram_public' AND usual_views > 0 AND created_at > ? GROUP BY handle ORDER BY score DESC LIMIT 10")
+  const breakouts = await db.prepare("SELECT handle, MAX(CAST(best_views AS REAL) / usual_views) AS score, MAX(best_views) AS bestViews FROM proof_cards WHERE account_id IS NOT NULL AND source IN ('instagram_public', 'tiktok_public', 'youtube_public') AND usual_views > 0 AND created_at > ? GROUP BY handle ORDER BY score DESC LIMIT 10")
     .bind(since7).all<{ handle: string; score: number; bestViews: number }>();
   return apiJson({ topEstimatedOwed, topBreakouts: (breakouts.results || []).map((row) => ({ handle: row.handle, score: Math.round(row.score * 10) / 10, bestViews: row.bestViews })) });
 }

@@ -73,11 +73,13 @@ export default function Landing() {
     </header>
 
     <section className={styles.hero} data-hero>
+      <p className={styles.eyebrow}>ABG · Automated brand growth</p>
       <h1>Your next deal.<br /><em>In your pocket.</em></h1>
       <p className={styles.lede}>Enter a TikTok handle. See what the public posts can prove, find a potential local brand partner, and draft a pitch. We prepare a video to support the conversation.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-top")}
       <p className={styles.sources}>TikTok public scans can take a few minutes. Some public posts or footage may be unavailable. Instagram automatic media access is not connected yet.</p>
+      <ul className={styles.trust}><li>Free</li><li>No login to scan</li><li>Reads public posts only</li><li>Never posts or messages for you</li></ul>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
     </section>
 
@@ -97,6 +99,6 @@ export default function Landing() {
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
     </section>
 
-    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/deals">My deals</a><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
+    <footer className={styles.footer}><span>ABG · Automated brand growth. Built by Micky and Xuanming at Accelerate:ME, Manchester.</span><span><a href="/deals">My deals</a><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
   </div>;
 }

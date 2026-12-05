@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   title: "ABG | Automated Brand Growth",
   description: "Turn your real content results into a pitch to a relevant local business. ABG helps creators find potential partners, prepare outreach, and track deals.",
   applicationName: "ABG",
+  // The card people see when the link is pasted into WhatsApp, iMessage, Instagram or LinkedIn.
+  metadataBase: new URL("https://abg.brawnyflour32.chatgpt.site"),
+  openGraph: { type: "website", siteName: "ABG", title: "ABG: see which of your posts actually worked", description: "Free. No login. Paste your handle and ABG reads your public posts, finds your breakouts and what to post next.", images: [{ url: "/og.png", width: 1200, height: 630, alt: "ABG shows a 16k-view post beating a creator's usual views 13.3 times" }] },
+  twitter: { card: "summary_large_image", title: "ABG: see which of your posts actually worked", description: "Free. No login. Reads your public posts only.", images: ["/og.png"] },
   appleWebApp: { capable: true, title: "ABG", statusBarStyle: "black-translucent" },
   manifest: "/manifest.webmanifest",
   icons: {
