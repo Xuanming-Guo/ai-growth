@@ -74,3 +74,15 @@
 @media(max-width:900px) { .hero::after { position: static; display: inline-block; max-width: none; margin-top: 30px; transform: rotate(2deg); } }
 @media(max-width:720px) { .hero { padding-top: 55px; } .settingsPanel { padding: 22px; } .sourceStrip { gap: 7px; } .sourceStrip span { font-size: 12px; } }
 @media(prefers-reduced-motion:reduce) { .hero::after { transform: none; } }
+
+/* Keep status labels visible: the old accent and badge fill were identical. */
+.page { --green: #b9005b; --mint: #fff0f7; }
+.switchRow input:before { top: 2px; left: 2px; width: 22px; height: 22px; box-shadow: 0 1px 3px #170b1f66; }
+.switchRow input:checked:before { transform: translateX(22px); }
+.sourceStrip i { background: #6d5a74; }
+.sourceStrip i[data-on="true"] { background: #b9005b; }
+@media(max-width:650px) {
+  .header { flex-wrap: wrap; gap: 12px; padding-block: 14px; }
+  .header nav { flex-wrap: wrap; gap: 16px; }
+  .header nav a { display: inline-flex; align-items: center; min-height: 44px; }
+}

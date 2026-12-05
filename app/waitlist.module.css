@@ -3,6 +3,8 @@
   --paper: #170b1f;
   --pink: #ff2e93;
   --yellow: #ffe45c;
+  --accent-ink: #8a6100;
+  overflow-x: clip;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -24,7 +26,7 @@
 .brand span { color: var(--pink); }
 .header nav { display: flex; gap: 24px; font-size: 14px; font-weight: 750; }
 .header nav a, .footer a { color: var(--paper); text-decoration: none; }
-.header nav a:hover, .footer a:hover { color: var(--yellow); }
+.header nav a:hover, .footer a:hover { color: var(--accent-ink); }
 .main { flex: 1; }
 .hero {
   display: grid;
@@ -47,9 +49,9 @@
   pointer-events: none;
 }
 .heroCopy, .heroArt { position: relative; }
-.eyebrow, .smallLabel { margin: 0 0 18px; color: var(--yellow); font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .11em; }
+.eyebrow, .smallLabel { margin: 0 0 18px; color: var(--accent-ink); font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .11em; }
 .hero h1 { margin: 0; font: 400 clamp(58px, 7vw, 100px)/.98 "Bagel Fat One", sans-serif; letter-spacing: 0; }
-.hero h1 em { color: var(--pink); font-style: normal; }
+.hero h1 em { color: #d10068; font-style: normal; }
 .lede { max-width: 32ch; margin: 27px 0 0; font-size: clamp(19px, 2vw, 23px); line-height: 1.4; }
 .truth { max-width: 55ch; margin: 19px 0 0; color: #6d5a74; font-size: 16px; line-height: 1.6; }
 .heroLink {
@@ -85,7 +87,7 @@
   letter-spacing: .08em;
 }
 .artTop { padding: 2px 3px 17px; }
-.artTop span:last-child { color: var(--yellow); font-size: 26px; line-height: 1; }
+.artTop span:last-child { color: var(--accent-ink); font-size: 26px; line-height: 1; }
 .artPost {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
@@ -93,10 +95,10 @@
   padding: 20px 14px;
   border-top: 1px dashed #170b1f;
 }
-.artPost > span { grid-row: span 2; color: var(--pink); font: 400 14px "Bagel Fat One", sans-serif; }
+.artPost > span { grid-row: span 2; color: #d10068; font: 400 14px "Bagel Fat One", sans-serif; }
 .artPost strong { font-size: clamp(18px, 2vw, 23px); line-height: 1.18; }
 .artPost i { color: #6d5a74; font-size: 14px; font-style: normal; line-height: 1.35; }
-.artBottom { padding: 17px 3px 2px; border-top: 1px dashed #170b1f; color: var(--yellow); }
+.artBottom { padding: 17px 3px 2px; border-top: 1px dashed #170b1f; color: var(--accent-ink); }
 .artBottom span:last-child { font-size: 19px; }
 .waitlist {
   display: grid;
@@ -154,15 +156,16 @@
   font-size: 13px;
 }
 .footer a { font-weight: 750; }
-.page :is(a, input, button):focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.page :is(a, input, button):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 800px) {
   .hero { grid-template-columns: 1fr; gap: 54px; }
   .heroArt { max-width: 560px; transform: rotate(1deg); }
 }
 @media (max-width: 640px) {
   .header, .main, .footer { width: calc(100% - 36px); }
-  .header { min-height: 70px; }
-  .header nav { gap: 13px; font-size: 13px; }
+  .header { min-height: 70px; flex-wrap: wrap; gap: 12px; padding-block: 14px; }
+  .header nav { flex-wrap: wrap; gap: 13px; font-size: 13px; }
+  .header nav a { display: inline-flex; align-items: center; min-height: 44px; }
   .hero { padding: 55px 0 75px; gap: 45px; }
   .hero h1 { font-size: clamp(47px, 12vw, 70px); }
   .heroArt { margin-right: 10px; padding: 15px; }

@@ -14,10 +14,10 @@
 .brand > span { color: var(--pink); }
 .brand small { display: inline-block; max-width: 150px; margin-left: 12px; padding-left: 12px; border-left: 2px solid #170b1f; font: 400 10px/1.25 "Bagel Fat One", sans-serif; letter-spacing: .07em; text-transform: uppercase; white-space: normal; }
 .headerLink { color: var(--paper); font-size: 14px; font-weight: 800; }
-.headerLink:hover { color: var(--yellow); }
+.headerLink:hover { color: #805900; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 70px 24px 100px; }
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: center; gap: 30px; margin-bottom: 43px; }
-.eyebrow { margin: 0 0 19px; color: var(--yellow); font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .13em; }
+.eyebrow { margin: 0 0 19px; color: #805900; font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .13em; }
 .intro h1 { max-width: 17ch; margin: 0 0 22px; font: 400 clamp(42px, 6vw, 72px)/1.04 "Bagel Fat One", sans-serif; letter-spacing: 0; }
 .intro h1 em { color: var(--pink); font-style: normal; }
 .intro p:last-child { max-width: 62ch; margin: 0; color: #6d5a74; font-size: 18px; line-height: 1.55; }
@@ -38,7 +38,7 @@
 .introBadge strong { font: 400 29px/1.07 "Bagel Fat One", sans-serif; letter-spacing: -.04em; }
 .panel { max-width: 760px; padding: clamp(22px, 4vw, 38px); border: 2px solid #170b1f; border-radius: 19px; background: var(--panel); }
 .panelHeading { margin-bottom: 26px; }
-.panelHeading > span { display: block; margin-bottom: 10px; color: var(--yellow); font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .11em; }
+.panelHeading > span { display: block; margin-bottom: 10px; color: #805900; font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .11em; }
 .panelHeading h2 { max-width: 22ch; margin: 0; font: 400 clamp(27px, 4vw, 39px)/1.16 "Bagel Fat One", sans-serif; letter-spacing: 0; }
 .platforms, .dwell > div { display: flex; flex-wrap: wrap; gap: 9px; }
 .platforms button, .dwell button { min-height: 46px; padding: 10px 17px; border: 2px solid #170b1f; border-radius: 9px; background: #fff; color: var(--paper); font: 750 14px "Hanken Grotesk", sans-serif; cursor: pointer; }
@@ -58,7 +58,7 @@
 .primary:hover:not(:disabled) { background: var(--yellow); }
 .primary:disabled { opacity: .48; cursor: not-allowed; }
 .progressTop { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; color: #6d5a74; font: 400 13px "Bagel Fat One", sans-serif; }
-.progressTop strong { color: var(--yellow); }
+.progressTop strong { color: #805900; }
 .progressTrack { height: 8px; overflow: hidden; margin-bottom: 30px; border-radius: 99px; background: #170b1f0c; }
 .progressTrack span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--pink), var(--yellow)); transition: width .2s; }
 .dwell { padding: 0; margin: 0 0 22px; border: 0; }
@@ -66,7 +66,7 @@
 .skip { margin-bottom: 27px; }
 .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .back { min-height: 45px; padding: 11px 4px; border: 0; background: transparent; color: var(--paper); font: 750 14px "Hanken Grotesk", sans-serif; cursor: pointer; }
-.back:hover { color: var(--yellow); }
+.back:hover { color: #805900; }
 .error { margin: 0 0 18px; padding: 12px 14px; border: 2px solid #ff2e93; border-radius: 8px; background: #fff; color: #d10068; font-size: 14px; line-height: 1.45; }
 .saved { max-width: 760px; padding-top: 44px; }
 .saved h2 { margin: 0 0 8px; font: 400 25px "Bagel Fat One", sans-serif; }
@@ -78,7 +78,7 @@
 .saved li small { color: #6d5a74; font-size: 13px; }
 .saved li button { min-height: 42px; padding: 7px 12px; border: 2px solid #170b1f; border-radius: 8px; background: transparent; color: var(--paper); font: 750 13px "Hanken Grotesk", sans-serif; cursor: pointer; }
 .saved li button:hover { border-color: var(--pink); color: var(--pink); }
-.page :is(a, button, input):focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.page :is(a, button, input):focus-visible { outline: 3px solid #170b1f; outline-offset: 3px; }
 @media (max-width: 800px) { .intro { grid-template-columns: 1fr; } .introBadge { display: none; } }
 @media (max-width: 560px) {
   .header { padding: 18px; }

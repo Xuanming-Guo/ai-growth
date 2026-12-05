@@ -8,7 +8,7 @@
   color: var(--paper);
 }
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: center; gap: 40px; margin-bottom: 38px; }
-.eyebrow { margin: 0 0 18px; color: var(--yellow); font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .12em; }
+.eyebrow { margin: 0 0 18px; color: #805900; font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .12em; }
 .title { max-width: 14ch; margin: 0 0 22px; font: 400 clamp(43px, 6vw, 75px)/1.02 "Bagel Fat One", sans-serif; letter-spacing: 0; }
 .title em { color: var(--pink); font-style: normal; }
 .lede { max-width: 58ch; margin: 0; color: #6d5a74; font-size: 18px; line-height: 1.55; }
@@ -44,11 +44,11 @@
 }
 .filter input::placeholder, .add input::placeholder { color: #6d5a74; }
 .add div { display: flex; align-items: center; gap: 8px; }
-.add div span { color: var(--yellow); font-weight: 800; }
+.add div span { color: #805900; font-weight: 800; }
 .add button { flex: none; min-height: 48px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--pink); color: #170b1f; font: 800 14px "Hanken Grotesk", sans-serif; cursor: pointer; }
 .add button:hover { background: var(--yellow); }
 .add p { margin: 10px 0 0; color: #6d5a74; font-size: 14px; }
-.count { margin: 0 0 18px; color: var(--yellow); font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .04em; }
+.count { margin: 0 0 18px; color: #805900; font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .04em; }
 .count span { color: #6d5a74; font: 500 13px "Hanken Grotesk", sans-serif; letter-spacing: 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 335px), 1fr)); gap: 18px; }
 .card { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 2px solid #170b1f81; border-radius: 20px; background: #fff; }
@@ -63,21 +63,21 @@
 .body p { margin: 0 0 12px; }
 .body b { color: var(--paper); }
 .meta { display: flex; align-items: center; gap: 13px; padding-bottom: 15px; border-bottom: 2px solid #170b1f6c; color: #8a6100; font-size: 14px; line-height: 1.28; }
-.meta strong { color: var(--yellow); font: 400 34px "Bagel Fat One", sans-serif; white-space: nowrap; }
+.meta strong { color: #805900; font: 400 34px "Bagel Fat One", sans-serif; white-space: nowrap; }
 .meta small { color: #6d5a74; font-size: 13px; }
 .hook { margin: 17px 0; padding: 14px 16px; border-left: 3px solid var(--pink); border-radius: 0 9px 9px 0; background: #fff; color: var(--paper); font-size: 17px; font-weight: 800; line-height: 1.3; }
 .comment { margin: 14px 0 !important; padding: 12px 14px; border: 1px dashed #170b1f; border-radius: 10px; color: var(--paper); font-style: italic; }
 .comment span { display: block; margin-top: 5px; color: #6d5a74; font-size: 13px; font-style: normal; }
-.recipeTitle { margin: 17px 0 8px !important; color: var(--yellow); font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.recipeTitle { margin: 17px 0 8px !important; color: #805900; font: 400 13px "Bagel Fat One", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
 .recipe { margin: 0 0 18px; padding-left: 22px; }
 .recipe li { margin: 0 0 7px; padding-left: 4px; }
-.recipe li::marker { color: var(--yellow); font-weight: 800; }
+.recipe li::marker { color: #805900; font-weight: 800; }
 .actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0 !important; }
 .actions a { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 12px; border: 2px solid #170b1f; border-radius: 8px; color: var(--paper); font-size: 13px; font-weight: 800; text-decoration: none; }
 .actions a:last-child { border-color: var(--pink); background: var(--pink); color: #170b1f; }
 .actions a:hover { border-color: var(--yellow); background: var(--yellow); color: #170b1f; }
 .fine { padding-top: 13px; border-top: 2px solid #170b1f6c; color: #6d5a74; font-size: 13px; line-height: 1.45; }
-.main :is(a, button, input):focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.main :is(a, button, input):focus-visible { outline: 3px solid #170b1f; outline-offset: 3px; }
 @media (max-width: 830px) { .intro { grid-template-columns: 1fr; } .introStamp { display: none; } }
 @media (max-width: 640px) {
   .main { padding-top: 42px; }
