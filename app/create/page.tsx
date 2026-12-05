@@ -9,7 +9,7 @@ import styles from "./create.module.css";
 type Platform = "instagram" | "tiktok";
 type VisualAnalysis = { opening: string; sequence: string; visibleText: string; format: string; reusableIdea: string };
 type PublicPost = { videoId: string; url: string; caption: string; views: number | null; postedAt: number | null; mediaKind?: string | null; analysis?: VisualAnalysis | null };
-type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
+type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; requestedAt?: number; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
 type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; message?: string };
 type Lead = { name: string; website: string; reason: string; sourceUrl: string; emailDraft: string };
 const maxBytes = 150 * 1024 * 1024;
@@ -98,12 +98,13 @@ export default function CreatePage() {
     try {
       const existing = await loadScan(clean, false);
       if (activeRequest.current !== `tiktok:${clean}`) return;
-      const recent = existing.scannedAt && Date.now() - existing.scannedAt < 6 * 60 * 60_000;
-      if (existing.status === "queued" || (existing.status === "ready" && recent && (existing.listingFinished || (existing.postCount || 0) >= 500))) { setScan(existing); return; }
+      const recent = existing.scannedAt && Date.now() - existing.scannedAt < (existing.listingFinished || (existing.postCount || 0) >= 500 ? 6 * 60 * 60_000 : 15 * 60_000);
+      const pending = existing.status === "queued" && existing.requestedAt && Date.now() - existing.requestedAt < 20 * 60_000;
+      if (pending || (existing.status === "ready" && recent)) { setScan(existing); return; }
       const response = await fetch("/api/agent/public-tiktok", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: clean }) });
       const result = await readJson<PublicScan>(response);
       if (!response.ok) throw new Error(result.error || "Could not queue this scan.");
-      if (activeRequest.current === `tiktok:${clean}`) setScan(result);
+      if (activeRequest.current === `tiktok:${clean}`) setScan(result.status === "ready" ? await loadScan(clean, false) : result);
     } catch (cause) { if (activeRequest.current === `tiktok:${clean}`) setError(cause instanceof Error ? cause.message : "Could not start the scan."); }
     finally { setScanBusy(false); }
   }
@@ -119,9 +120,14 @@ export default function CreatePage() {
   }, []);
   useEffect(() => {
     if (platform !== "tiktok" || scan?.status !== "queued" || !activeHandle) return;
-    const timer = window.setInterval(() => { void loadScan(activeHandle).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not check your scan.")); }, 8_000);
+    const timer = window.setInterval(() => {
+      if (scan.requestedAt && Date.now() - scan.requestedAt >= 20 * 60_000) void begin(activeHandle, "tiktok");
+      else void loadScan(activeHandle).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not check your scan."));
+    }, 8_000);
     return () => window.clearInterval(timer);
-  }, [platform, scan?.status, activeHandle]);
+    // Polling is keyed by the active scan; begin reads the latest form state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [platform, scan?.status, scan?.requestedAt, activeHandle]);
   useEffect(() => {
     if (platform !== "tiktok" || scan?.status !== "ready" || !activeHandle) return;
     const timer = window.setTimeout(() => { void requestPrepared(activeHandle); }, 0);
@@ -227,7 +233,7 @@ export default function CreatePage() {
             {scan?.status === "ready" && <div className={styles.metrics}><div><span>PUBLIC POSTS CHECKED</span><strong>{(scan.postCount || 0).toLocaleString("en-GB")}</strong></div><div><span>MEDIAN VIEWS</span><strong>{usual?.toLocaleString("en-GB") ?? "—"}</strong></div><div><span>TOP POST VIEWS</span><strong>{best?.views?.toLocaleString("en-GB") ?? "—"}</strong></div></div>}
             {scan?.status === "queued" && <p role="status">The public scan is running. Its results will appear here once available.</p>}
             {scan?.status === "unavailable" && <p>The public profile could not be read this time. <button className={styles.inline} onClick={() => void begin(handle, platform)}>Try again</button> or use your own footage below.</p>}
-            {scan?.status === "ready" && <><p className={styles.evidence}>Found {scan.postCount || 0} posts in the accessible public listing {scan.scannedAt ? `on ${new Date(scan.scannedAt).toLocaleString("en-GB")}` : ""}. {scan.listingFinished ? "The public listing ended here; private, deleted or blocked posts may be missing." : "The scan stopped at its 500-post cap; older posts may be missing."} View counts are dated snapshots. {scan.analyzedCount || 0} posts have been inspected using sampled visual frames{scan.inspectionUnavailable ? `; ${scan.inspectionUnavailable} could not be inspected` : ""}.</p>
+            {scan?.status === "ready" && <><p className={styles.evidence}>Found {scan.postCount || 0} posts in the accessible public listing {scan.scannedAt ? `on ${new Date(scan.scannedAt).toLocaleString("en-GB")}` : ""}. {scan.listingFinished ? "The public listing ended here; private, deleted or blocked posts may be missing." : "This is a sample of accessible posts; older posts may be missing."} View counts are dated snapshots. {scan.analyzedCount || 0} posts have been inspected using sampled visual frames{scan.inspectionUnavailable ? `; ${scan.inspectionUnavailable} could not be inspected` : ""}.</p>
               {best && usual !== null && usual !== undefined && <div className={styles.best}><div><span>BEST IN PUBLIC LISTING</span><strong>{best.score}× <small>this account’s median {usual.toLocaleString("en-GB")} views</small></strong><p>{opening(best.caption) || "Caption has no descriptive text"}</p><a href={best.url} target="_blank" rel="noopener noreferrer">Watch original ↗</a></div><span className={styles.viewCount}>{best.views?.toLocaleString("en-GB")} views</span></div>}
               {scan.visualExamples?.length ? <div className={styles.posts}><h3>What sampled frames show</h3><p className={styles.evidence}>These observations come from a few sampled frames per post. They do not include full video, speech or audience retention.</p><ol>{scan.visualExamples.map((post) => <li key={post.videoId}><div><a href={post.url} target="_blank" rel="noopener noreferrer">{post.analysis?.format || "Public post"} · {post.views?.toLocaleString("en-GB") ?? "unknown"} views</a><p><strong>Opening:</strong> {post.analysis?.opening}</p><p><strong>Sequence:</strong> {post.analysis?.sequence}</p>{post.analysis?.visibleText && <p><strong>Visible text:</strong> {post.analysis.visibleText}</p>}<p><strong>Reusable idea:</strong> {post.analysis?.reusableIdea}</p></div></li>)}</ol></div> : <p className={styles.evidence}>Visual inspection is queued or unavailable. The public counts are still shown above.</p>}
               {prepared?.analysis?.sourceVideos?.length ? <div className={styles.posts}><h3>Candidate source posts</h3><p className={styles.evidence}>These were considered for the edit. The media links beside the video identify what was actually reused.</p><ol>{prepared.analysis.sourceVideos.map((post) => <li key={post.videoId}><div><a href={post.url} target="_blank" rel="noopener noreferrer">Open source post ↗</a><p>{post.selectionReason}</p></div><span>{post.views?.toLocaleString("en-GB") ?? "Views unavailable"} views</span></li>)}</ol></div> : null}

@@ -5,9 +5,12 @@ import { apiJson, bucket, database, safeId } from "@/lib/server";
 
 type QueueRow = { id: string; handle: string; scanRequestedAt: number; scriptJson: string; analysisJson: string; attempts: number };
 const MAX_MP4_BYTES = 10 * 1024 * 1024;
+// The scanner can render immediately after a scan; the dedicated video
+// workflow also drains jobs created after the scanner has finished.
+const renderWorkflows = ["tiktok-monitor.yml", "prepared-video.yml"] as const;
 
 export async function GET(request: Request) {
-  if (!await authorizedMonitorRun(request)) return apiJson({ error: "Unauthorized." }, 401);
+  if (!await authorizedMonitorRun(request, renderWorkflows)) return apiJson({ error: "Unauthorized." }, 401);
   try {
     const db = database(), now = Date.now();
     await db.prepare("UPDATE prepared_videos SET status = 'failed', error = 'Video rendering was interrupted twice.', updated_at = ? WHERE status = 'rendering' AND attempts >= 2 AND updated_at < ?")
@@ -26,7 +29,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!await authorizedMonitorRun(request)) return apiJson({ error: "Unauthorized." }, 401);
+  if (!await authorizedMonitorRun(request, renderWorkflows)) return apiJson({ error: "Unauthorized." }, 401);
   const db = database();
   if (request.headers.get("content-type")?.startsWith("application/json")) {
     if (Number(request.headers.get("content-length")) > 500) return apiJson({ error: "Request too large." }, 413);
