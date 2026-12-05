@@ -53,7 +53,7 @@ export function stripeHostedUrl(value: unknown, hostname: string): string | null
 }
 
 export async function activeSubscription(db: D1Database, accountId: string): Promise<boolean> {
-  return Boolean(await db.prepare("SELECT 1 FROM billing_subscriptions WHERE account_id = ? AND status = 'active' LIMIT 1").bind(accountId).first());
+  return Boolean(await db.prepare("SELECT 1 FROM billing_subscriptions WHERE account_id = ? AND status IN ('active', 'trialing') LIMIT 1").bind(accountId).first());
 }
 
 export async function liveSubscription(db: D1Database, accountId: string): Promise<boolean> {

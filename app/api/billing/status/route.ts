@@ -17,6 +17,6 @@ export async function GET(request: Request) {
   const price = account && checkoutReady && secret && priceId ? await subscriptionPrice(secret, priceId).catch(() => null) : null;
   const row = account ? await database().prepare("SELECT status, cancel_at_period_end AS cancelAtPeriodEnd FROM billing_subscriptions WHERE account_id = ? ORDER BY updated_at DESC LIMIT 1")
     .bind(account.id).first<{ status: string; cancelAtPeriodEnd: number }>() : null;
-  return apiJson({ signedIn: Boolean(account), configured, checkoutReady, ...(portalLoginUrl ? { portalLoginUrl } : {}), active: account ? Boolean(await database().prepare("SELECT 1 FROM billing_subscriptions WHERE account_id = ? AND status = 'active' LIMIT 1").bind(account.id).first()) : false,
+  return apiJson({ signedIn: Boolean(account), configured, checkoutReady, ...(portalLoginUrl ? { portalLoginUrl } : {}), active: account ? Boolean(await database().prepare("SELECT 1 FROM billing_subscriptions WHERE account_id = ? AND status IN ('active', 'trialing') LIMIT 1").bind(account.id).first()) : false,
     status: row?.status || null, ...(row ? { cancelAtPeriodEnd: Boolean(row.cancelAtPeriodEnd) } : {}), ...(price ? { pricePence: price.amountPence, currency: price.currency, interval: price.interval } : {}) });
 }
