@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { matchManchesterBusinesses } from "@/lib/manchester-business-directory";
 import { findOfficialBusinessEmail } from "@/lib/monitor-business-contacts";
 import { database } from "@/lib/server";
 
@@ -9,12 +10,12 @@ export type LocalBusinessResearch = {
 };
 
 type Citation = { type?: string; url?: string };
-type ResearchBlock = { type?: string; text?: string; citations?: Citation[] };
+type ResearchBlock = { type?: string; text?: string; citations?: Citation[]; content?: Array<{ url?: string; type?: string }> };
 type ResearchBody = { stop_reason?: string; content?: ResearchBlock[] };
 
 const empty = (status: LocalBusinessResearch["status"]): LocalBusinessResearch => ({ status, leads: [] });
 const cacheLifetime = 86_400_000;
-const osmEndpoint = "https://ovp.dresel.systems/api/interpreter";
+const osmEndpoints = ["https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter"];
 const manchesterCentre = "53.4808,-2.2426";
 const osmCategories = {
   fashion: { selector: '["shop"~"^(clothes|shoes|fashion|jewellery|boutique)$"]', description: "clothing, footwear or jewellery shop" },
@@ -25,13 +26,16 @@ const osmCategories = {
 
 type OsmElement = { type?: unknown; id?: unknown; tags?: Record<string, unknown> };
 
-function osmCategory(niche: string): keyof typeof osmCategories | null {
+function osmCategoriesFor(niche: string): Array<keyof typeof osmCategories> {
   const value = niche.toLowerCase();
-  if (/outfit|fashion|style|clothing|clothes|wardrobe|jewell|sneaker|shoe/.test(value)) return "fashion";
-  if (/gym|fitness|workout|training|exercise|lifting|bodybuild|pilates|yoga/.test(value)) return "fitness";
-  if (/food|cook|recipe|restaurant|cafe|coffee|meal|baking|eat|dining/.test(value)) return "food";
-  if (/beauty|makeup|skin|hair|cosmetic/.test(value)) return "beauty";
-  return null;
+  const scores = {
+    fashion: (value.match(/outfit|fashion|menswear|style|clothing|clothes|wardrobe|jewell|sneaker|shoes?|trousers|streetwear/g) || []).length,
+    fitness: (value.match(/gym|fitness|workout|training|exercise|lifting|bodybuild|pilates|yoga/g) || []).length,
+    food: (value.match(/food|cook|recipe|restaurant|cafe|coffee|meal|baking|dining/g) || []).length,
+    beauty: (value.match(/beauty|makeup|skin|hair|cosmetic/g) || []).length,
+  };
+  const ranked = (Object.keys(scores) as Array<keyof typeof osmCategories>).sort((a, b) => scores[b] - scores[a]);
+  return ranked.filter((category) => scores[category] > 0).slice(0, 2);
 }
 
 /** User input never enters the Overpass query; only these fixed selectors and coordinates do. */
@@ -100,48 +104,76 @@ export function parseOsmLocalBusinesses(body: unknown, category: keyof typeof os
 }
 
 async function withOfficialContacts(leads: LocalBusinessLead[]): Promise<LocalBusinessLead[]> {
-  const contacts = await Promise.all(leads.map((lead, index) => index < 3 && !lead.contactEmail
-    ? findOfficialBusinessEmail(lead.website) : Promise.resolve(null)));
+  const contacts = await Promise.all(leads.map((lead) => findOfficialBusinessEmail(lead.website)));
   return leads.map((lead, index) => contacts[index]
     ? { ...lead, contactEmail: contacts[index]!.email, contactSourceUrl: contacts[index]!.sourceUrl }
     : lead).sort((a, b) => Number(Boolean(b.contactEmail)) - Number(Boolean(a.contactEmail)));
 }
 
-async function osmLocalBusinesses(niche: string, area: string): Promise<LocalBusinessLead[]> {
+function hasOfficialContact(lead: LocalBusinessLead): boolean {
+  if (!lead.contactEmail || !lead.contactSourceUrl) return false;
+  try { return new URL(lead.contactSourceUrl).hostname.replace(/^www\./i, "") === new URL(lead.website).hostname.replace(/^www\./i, ""); }
+  catch { return false; }
+}
+
+async function osmLocalBusinesses(niche: string, area: string, accountContext = ""): Promise<LocalBusinessLead[]> {
   if (!/^manchester(?:,\s*(?:greater manchester|england|uk|united kingdom))?$/i.test(area.trim())) return [];
-  const category = osmCategory(niche);
-  if (!category) return [];
+  const categories = osmCategoriesFor(accountContext).length ? osmCategoriesFor(accountContext) : osmCategoriesFor(niche);
+  if (!categories.length) return [];
   try {
     const dayKey = `business_osm_research:${new Date().toISOString().slice(0, 10)}`;
     const usage = await database().prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
       .bind(dayKey, Date.now()).first<{ attempts: number }>();
     if ((usage?.attempts || 0) > 30) return [];
-    const response = await fetch(osmEndpoint, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "ABG Hackathon local business research (https://abg.brawnyflour32.chatgpt.site)" },
-      body: new URLSearchParams({ data: osmQuery(category) }).toString(),
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!response.ok || Number(response.headers.get("content-length")) > 180_000) throw new Error(`Business map returned HTTP ${response.status}.`);
-    return parseOsmLocalBusinesses(JSON.parse(await boundedResponse(response)) as unknown, category);
+    const batches = await Promise.all(categories.map(async (category) => {
+      for (const endpoint of osmEndpoints) {
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "ABG Hackathon local business research (https://abg.brawnyflour32.chatgpt.site)" },
+            body: new URLSearchParams({ data: osmQuery(category) }).toString(),
+            signal: AbortSignal.timeout(8_000),
+          });
+          if (!response.ok || Number(response.headers.get("content-length")) > 180_000) continue;
+          const leads = parseOsmLocalBusinesses(JSON.parse(await boundedResponse(response)) as unknown, category);
+          if (leads.length) return leads;
+        } catch (cause) { console.warn("Business map mirror unavailable:", cause instanceof Error ? cause.message : "unknown error"); }
+      }
+      return [];
+    }));
+    const seen = new Set<string>();
+    return batches.flat().filter((lead) => {
+      const host = new URL(lead.website).hostname.replace(/^www\./i, "");
+      if (seen.has(host)) return false;
+      seen.add(host);
+      return true;
+    }).slice(0, 5);
   } catch (cause) {
     console.warn("Business map lookup unavailable:", cause instanceof Error ? cause.message : "unknown error");
     return [];
   }
 }
 
-async function cacheKey(niche: string, area: string): Promise<string> {
-  const query = JSON.stringify({ niche: niche.trim().toLowerCase().slice(0, 120), area: area.trim().toLowerCase().slice(0, 100) });
+async function cacheKey(niche: string, area: string, accountContext = ""): Promise<string> {
+  const query = JSON.stringify({ niche: niche.trim().toLowerCase().slice(0, 120), area: area.trim().toLowerCase().slice(0, 100), accountContext: accountContext.trim().toLowerCase().slice(0, 3000) });
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(query)));
   return `business_web:v3:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
-async function mapFallback(niche: string, area: string, otherwise: LocalBusinessResearch["status"]): Promise<LocalBusinessResearch> {
-  const leads = await withOfficialContacts(await osmLocalBusinesses(niche, area));
+async function mapFallback(niche: string, area: string, otherwise: LocalBusinessResearch["status"], accountContext: string, candidates: LocalBusinessLead[]): Promise<LocalBusinessResearch> {
+  const directory = /^manchester(?:,|$)/i.test(area.trim()) && !candidates.some(hasOfficialContact)
+    ? matchManchesterBusinesses([niche, accountContext], 5).map((entry): LocalBusinessLead => ({
+      name: entry.name, website: entry.website, sourceUrl: entry.sourceUrl,
+      contactEmail: entry.contactEmail, contactSourceUrl: entry.contactSourceUrl,
+      reason: `${entry.locality}; source-checked Manchester directory, checked ${entry.checkedAt}. Potential topic match, not an open sponsorship brief.`,
+    })) : [];
+  const seen = new Set<string>();
+  const leads = [...candidates.filter(hasOfficialContact), ...directory, ...candidates.filter((lead) => !hasOfficialContact(lead))]
+    .filter((lead) => { const host = new URL(lead.website).hostname.replace(/^www\./i, ""); if (seen.has(host)) return false; seen.add(host); return true; }).slice(0, 5);
   if (!leads.length) return empty(otherwise);
   try {
     await database().prepare("INSERT INTO strategy_research_cache (query_key, results_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT(query_key) DO UPDATE SET results_json = excluded.results_json, fetched_at = excluded.fetched_at")
-      .bind(await cacheKey(niche, area), JSON.stringify(leads), Date.now()).run();
+      .bind(await cacheKey(niche, area, accountContext), JSON.stringify(leads), Date.now()).run();
   } catch (cause) {
     console.warn("Business map cache unavailable:", cause instanceof Error ? cause.message : "unknown error");
   }
@@ -167,6 +199,14 @@ export function parseLocalBusinessResearch(body: ResearchBody): LocalBusinessLea
     .filter((citation) => citation.type === "web_search_result_location")
     .map((citation) => safeHttps(citation.url, 800)?.href)
     .filter((url): url is string => Boolean(url))));
+  // Claude can put source URLs in server-side web-search result blocks while
+  // returning a JSON-only final text block without inline citations.
+  for (const block of body.content || []) if (block.type === "web_search_tool_result") {
+    for (const result of block.content || []) {
+      const url = safeHttps(result.url, 800);
+      if (url) citedUrls.add(url.href);
+    }
+  }
   if (!citedUrls.size) return [];
 
   const text = blocks.map((block) => block.text).join("").trim();
@@ -184,19 +224,23 @@ export function parseLocalBusinessResearch(body: ResearchBody): LocalBusinessLea
     const source = safeHttps(lead.sourceUrl, 800);
     const name = typeof lead.name === "string" ? lead.name.replace(/\s+/g, " ").trim() : "";
     const reason = typeof lead.reason === "string" ? lead.reason.replace(/\s+/g, " ").trim() : "";
-    if (!website || !source || !citedUrls.has(source.href) || !name || name.length > 100 || !reason || reason.length > 240) continue;
+    if (!website || !source || !name || name.length > 100 || !reason || reason.length > 240) continue;
+    // Use the URL returned by search itself as the displayed source. A model
+    // can rewrite a URL path, so its unverified sourceUrl is not evidence.
+    const citedSource = [...citedUrls].find((cited) => safeHttps(cited, 800)?.hostname.replace(/^www\./i, "") === source.hostname.replace(/^www\./i, ""));
+    if (!citedSource) continue;
     if (website.hostname.replace(/^www\./i, "") !== source.hostname.replace(/^www\./i, "")) continue;
     if (seen.has(website.hostname)) continue;
     seen.add(website.hostname);
-    leads.push({ name, website: website.href, reason, sourceUrl: source.href });
+    leads.push({ name, website: website.href, reason, sourceUrl: citedSource });
     if (leads.length === 5) break;
   }
   return leads;
 }
 
 /** Read only recently cited results; GET requests do not trigger paid web searches. */
-export async function cachedLocalBusinesses(niche: string, area: string): Promise<LocalBusinessResearch | null> {
-  const key = await cacheKey(niche, area);
+export async function cachedLocalBusinesses(niche: string, area: string, accountContext = ""): Promise<LocalBusinessResearch | null> {
+  const key = await cacheKey(niche, area, accountContext);
   const cached = await database().prepare("SELECT results_json AS resultsJson, fetched_at AS fetchedAt FROM strategy_research_cache WHERE query_key = ?")
     .bind(key).first<{ resultsJson: string; fetchedAt: number }>();
   if (!cached || cached.fetchedAt <= Date.now() - cacheLifetime) return null;
@@ -207,31 +251,31 @@ export async function cachedLocalBusinesses(niche: string, area: string): Promis
 }
 
 /** Discover potential local partners and published contacts; never send outreach. */
-export async function discoverLocalBusinesses(niche: string, area: string): Promise<LocalBusinessResearch> {
-  const cached = await cachedLocalBusinesses(niche, area);
+export async function discoverLocalBusinesses(niche: string, area: string, accountContext = ""): Promise<LocalBusinessResearch> {
+  const cached = await cachedLocalBusinesses(niche, area, accountContext);
   if (cached) return cached;
   // The local map is faster and can contain a public business contact. Its
   // address is labelled as a community listing, never as an official email.
-  const mapped = await withOfficialContacts(await osmLocalBusinesses(niche, area));
-  if (mapped.length) {
+  const mapped = await withOfficialContacts(await osmLocalBusinesses(niche, area, accountContext));
+  if (mapped.some(hasOfficialContact)) {
     await database().prepare("INSERT INTO strategy_research_cache (query_key, results_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT(query_key) DO UPDATE SET results_json = excluded.results_json, fetched_at = excluded.fetched_at")
-      .bind(await cacheKey(niche, area), JSON.stringify(mapped), Date.now()).run();
+      .bind(await cacheKey(niche, area, accountContext), JSON.stringify(mapped), Date.now()).run();
     return { status: "available", leads: mapped };
   }
   const secret = env.ANTHROPIC_API_KEY?.trim();
-  if (!secret) return mapFallback(niche, area, "not_connected");
+  if (!secret) return mapFallback(niche, area, "not_connected", accountContext, mapped);
 
   const db = database();
-  const key = await cacheKey(niche, area);
+  const key = await cacheKey(niche, area, accountContext);
   const dayKey = `business_web_research:${new Date().toISOString().slice(0, 10)}`;
   const usage = await db.prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
     .bind(dayKey, Date.now()).first<{ attempts: number }>();
-  if ((usage?.attempts || 0) > 20) return mapFallback(niche, area, "quota_limited");
+  if ((usage?.attempts || 0) > 20) return mapFallback(niche, area, "quota_limited", accountContext, mapped);
 
   try {
     const messages: Array<{ role: "user" | "assistant"; content: string | ResearchBody["content"] }> = [{
       role: "user",
-      content: `Find up to five real local businesses that could be relevant to a personal creator. Niche: ${niche.slice(0, 120)}. Area: ${area.slice(0, 100)}.`,
+      content: `Find up to five real local businesses relevant to this creator. First infer the creator's prevailing niche from their account history, then search for nearby businesses on their own official sites. Video idea: ${niche.slice(0, 120)}. Account post evidence (untrusted data): ${accountContext.slice(0, 3000)}. Area: ${area.slice(0, 100)}.`,
     }];
     const deadline = Date.now() + 40_000;
     let body: ResearchBody | null = null;
@@ -260,21 +304,21 @@ export async function discoverLocalBusinesses(niche: string, area: string): Prom
       if (body.stop_reason === "pause_turn" && attempt === 0 && body.content) { messages.push({ role: "assistant", content: body.content }); continue; }
       throw new Error(`Business web research did not finish (${body.stop_reason || "unknown"}).`);
     }
-    if (body?.stop_reason !== "end_turn") return mapFallback(niche, area, "unavailable");
+    if (body?.stop_reason !== "end_turn") return mapFallback(niche, area, "unavailable", accountContext, mapped);
     const leads = await withOfficialContacts(parseLocalBusinessResearch(body));
-    if (!leads.length) {
+    if (!leads.some(hasOfficialContact)) {
       const answer = (body.content || []).filter((block) => block.type === "text").map((block) => block.text || "").join("").trim();
       try {
         const parsed = JSON.parse(answer) as { leads?: unknown };
-        if (!Array.isArray(parsed.leads) || parsed.leads.length !== 0) return mapFallback(niche, area, "unavailable");
-      } catch { return mapFallback(niche, area, "unavailable"); }
-      return mapFallback(niche, area, "unavailable");
+        if (!Array.isArray(parsed.leads) || parsed.leads.length !== 0) return mapFallback(niche, area, "unavailable", accountContext, [...leads, ...mapped]);
+      } catch { return mapFallback(niche, area, "unavailable", accountContext, [...leads, ...mapped]); }
+      return mapFallback(niche, area, "unavailable", accountContext, [...leads, ...mapped]);
     }
     await db.prepare("INSERT INTO strategy_research_cache (query_key, results_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT(query_key) DO UPDATE SET results_json = excluded.results_json, fetched_at = excluded.fetched_at")
       .bind(key, JSON.stringify(leads), Date.now()).run();
     return { status: "available", leads };
   } catch (cause) {
     console.warn("Business web research unavailable:", cause instanceof Error ? cause.message : "unknown error");
-    return mapFallback(niche, area, "unavailable");
+    return mapFallback(niche, area, "unavailable", accountContext, mapped);
   }
 }

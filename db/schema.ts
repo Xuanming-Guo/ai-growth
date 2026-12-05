@@ -446,7 +446,20 @@ export const campaignApplications = sqliteTable("campaign_applications", {
   status: text("status").notNull(),
   createdAt: integer("created_at").notNull(),
   decidedAt: integer("decided_at"),
+  agreedRatePence: integer("agreed_rate_pence"),
 }, (table) => [uniqueIndex("campaign_applications_unique").on(table.campaignId, table.accountId), index("campaign_applications_status_idx").on(table.campaignId, table.status)]);
+
+// The business records payments made directly to creators. ABG does not process or verify these transfers.
+export const campaignPayments = sqliteTable("campaign_payments", {
+  id: text("id").primaryKey(),
+  campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+  applicationId: text("application_id").notNull().references(() => campaignApplications.id, { onDelete: "cascade" }),
+  requestId: text("request_id").notNull(),
+  amountPence: integer("amount_pence").notNull(),
+  reference: text("reference"),
+  source: text("source").notNull().default("business_reported"),
+  recordedAt: integer("recorded_at").notNull(),
+}, (table) => [uniqueIndex("campaign_payments_request_unique").on(table.campaignId, table.requestId), index("campaign_payments_campaign_time_idx").on(table.campaignId, table.recordedAt), index("campaign_payments_application_idx").on(table.applicationId)]);
 
 export const billingCustomers = sqliteTable("billing_customers", {
   accountId: text("account_id").primaryKey().references(() => authAccounts.id, { onDelete: "cascade" }),

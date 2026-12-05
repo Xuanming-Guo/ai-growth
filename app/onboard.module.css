@@ -100,6 +100,28 @@
 .table td small { display: block; font-family: var(--sans); font-size: 12px; color: var(--soft); }
 .table a { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr; } .twoUp { grid-template-columns: 1fr; } }
+.kicker { margin: 0 0 16px; color: var(--hot); font: 700 11px var(--mono); letter-spacing: .12em; }
+.businessSteps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 0 0 28px; padding: 0; list-style: none; }
+.businessSteps li { min-width: 0; padding: 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); }
+.businessSteps strong, .businessSteps span { display: block; }
+.businessSteps strong { margin-bottom: 7px; color: #ff91b6; font: 700 11px var(--mono); }
+.businessSteps span { color: var(--soft); font-size: 13px; line-height: 1.4; }
+@media (max-width: 560px) { .businessSteps { grid-template-columns: 1fr; gap: 6px; } .businessSteps li { padding: 12px 14px; } }
+.paymentSection { margin: 30px 0; padding-top: 8px; border-top: 1px solid var(--hair); }
+.paymentList { display: grid; gap: 12px; margin-top: 20px; }
+.paymentCard { padding: 18px; border: 1px solid var(--hair); border-radius: 14px; background: var(--card); }
+.paymentSummary { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 15px; border-bottom: 1px solid var(--hair); }
+.paymentSummary div:last-child { text-align: right; }
+.paymentSummary strong, .paymentSummary span { display: block; }
+.paymentSummary strong { font-size: 18px; overflow-wrap: anywhere; }
+.paymentSummary span { margin-top: 3px; color: var(--soft); font-size: 12px; }
+.paymentForm { display: grid; grid-template-columns: minmax(110px,.65fr) minmax(150px,1fr); align-items: end; gap: 10px; padding-top: 16px; }
+.paymentForm label { display: block; margin-bottom: 6px; color: var(--soft); font-size: 12px; font-weight: 700; }
+.paymentForm input { width: 100%; min-height: 44px; padding: 8px 11px; border: 1px solid var(--hair); border-radius: 8px; background: var(--paper); color: var(--ink); font: 500 15px var(--sans); }
+.paymentForm button { grid-column: 1 / -1; min-height: 44px; border: 0; border-radius: 8px; background: var(--hot); color: #fff; font: 800 14px var(--sans); cursor: pointer; }
+.paymentForm button:disabled { opacity: .5; cursor: default; }
+.paymentHistory { margin: 12px 0 0; color: var(--soft); font-size: 12px; line-height: 1.5; }
+@media (max-width: 560px) { .paymentForm { grid-template-columns: 1fr; } .paymentSummary { flex-direction: column; } .paymentSummary div:last-child { text-align: left; } }
 .subhead { margin: 26px 0 10px; font-family: var(--serif); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .subhead small { margin-left: 8px; font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--soft); letter-spacing: 0; }
 .pick { margin: 8px 0 22px; }

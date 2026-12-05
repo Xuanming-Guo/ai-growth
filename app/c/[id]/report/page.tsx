@@ -7,6 +7,7 @@ import SwipeDeck, { type Applicant } from "./SwipeDeck";
 
 type Entry = { id: string; handle: string; postUrl: string; views: number | null; viewsSource: string; owedPence: number };
 type Report = { campaign: { business: string; code: string; ratePence: number; budgetPence: number; offer: string }; entries: Entry[]; totals: { posts: number; views: number; owedPence: number; redemptions: number }; viewCheckingAvailable: boolean };
+type Agreement = { applicationId: string; handle: string; agreedRatePence: number; approvedAt: number; paidPence: number; payments: { id: string; amountPence: number; reference: string | null; recordedAt: number; source: "business_reported" }[] };
 const pounds = (pence: number) => `£${(pence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
 const label = { instagram_public: "verified", self_reported: "creator entered", pending: "not checked yet" } as Record<string, string>;
 
@@ -24,6 +25,9 @@ export default function CampaignReport() {
   const [shortlist, setShortlist] = useState<Applicant["card"][]>([]);
   const [copied, setCopied] = useState(false);
   const [ownerKey, setOwnerKey] = useState("");
+  const [agreements, setAgreements] = useState<Agreement[]>([]);
+  const [paymentAmounts, setPaymentAmounts] = useState<Record<string, string>>({});
+  const [paymentReferences, setPaymentReferences] = useState<Record<string, string>>({});
   const id = typeof window === "undefined" ? "" : window.location.pathname.split("/")[2] || "";
 
   useEffect(() => {
@@ -42,7 +46,12 @@ export default function CampaignReport() {
       if (response.ok) { setReport(data); setError(""); } else { setError(data.error || "Couldn't load the report."); return; }
       const applicants = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants`, { headers: { "x-owner-key": ownerKey } });
       if (applicants.ok) setDeck(await applicants.json() as { waiting: Applicant[]; approved: number; passed: number });
-      // ponytail: shortlist and passes live in this browser only; move to the database if businesses share a report.
+      const payments = await fetch(`/api/campaigns/${encodeURIComponent(id)}/payments`, { headers: { "x-owner-key": ownerKey } });
+      if (payments.ok) {
+        const paymentData = await payments.json() as { agreements?: Agreement[] };
+        setAgreements(paymentData.agreements || []);
+      }
+      // Shortlists are browser-local; approvals and payments are stored with the campaign.
       const saved = readPicks(id);
       setShortlist(saved.shortlist);
       const discover = await fetch(`/api/campaigns/${encodeURIComponent(id)}/discover`, { headers: { "x-owner-key": ownerKey } });
@@ -55,6 +64,7 @@ export default function CampaignReport() {
       const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/applicants/${appId}`, { method: "POST", headers: { "content-type": "application/json", "x-owner-key": ownerKey }, body: JSON.stringify({ decision }) });
       if (!response.ok) { setError("Couldn't save that. Try again."); return; }
       setDeck((current) => current && { waiting: current.waiting.filter((item) => item.id !== appId), approved: current.approved + (decision === "approved" ? 1 : 0), passed: current.passed + (decision === "passed" ? 1 : 0) });
+      if (decision === "approved") await load();
     } catch { setError("Couldn't connect. Check your connection and try again."); }
   }
   useEffect(() => { if (!ownerKey) return; const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load, ownerKey]);
@@ -85,6 +95,25 @@ export default function CampaignReport() {
     finally { setBusy(""); }
   }
 
+  async function recordPayment(applicationId: string) {
+    if (busy) return;
+    const amountPence = Math.round(Number(paymentAmounts[applicationId]) * 100);
+    if (!Number.isSafeInteger(amountPence) || amountPence < 1 || amountPence > 1_000_000) { setError("Enter a payment amount between £0.01 and £10,000."); return; }
+    setBusy(applicationId); setError("");
+    try {
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(id)}/payments`, {
+        method: "POST", headers: { "content-type": "application/json", "x-owner-key": ownerKey },
+        body: JSON.stringify({ applicationId, amountPence, requestId: crypto.randomUUID(), confirmPaid: true, reference: paymentReferences[applicationId]?.trim() || undefined }),
+      });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Could not record the payment.");
+      setPaymentAmounts((current) => ({ ...current, [applicationId]: "" }));
+      setPaymentReferences((current) => ({ ...current, [applicationId]: "" }));
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not record the payment."); }
+    finally { setBusy(""); }
+  }
+
   return <div className={styles.page}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link></header>
     <main className={styles.main}>
@@ -100,6 +129,19 @@ export default function CampaignReport() {
           <h2 className={styles.subhead}>Pick your creators <small>{deck.approved} approved · {deck.passed} passed</small></h2>
           <SwipeDeck applicants={deck.waiting} onDecide={decide} />
         </div>}
+        {agreements.length > 0 && <section className={styles.paymentSection} aria-labelledby="payments-title">
+          <h2 id="payments-title" className={styles.subhead}>Approved creator agreements</h2>
+          <p className={styles.small}>The rate was set in your brief when you approved each creator. Record a payment only after you have paid the creator directly. ABG does not process or verify these transfers.</p>
+          <div className={styles.paymentList}>{agreements.map((agreement) => <article key={agreement.applicationId} className={styles.paymentCard}>
+            <div className={styles.paymentSummary}><div><strong>@{agreement.handle}</strong><span>{pounds(agreement.agreedRatePence)} agreed per 1,000 views</span></div><div><strong>{pounds(agreement.paidPence)}</strong><span>paid, reported by your business</span></div></div>
+            <div className={styles.paymentForm}>
+              <div><label htmlFor={`amount-${agreement.applicationId}`}>Amount already paid (£)</label><input id={`amount-${agreement.applicationId}`} inputMode="decimal" type="number" min="0.01" max="10000" step="0.01" value={paymentAmounts[agreement.applicationId] || ""} onChange={(event) => setPaymentAmounts((current) => ({ ...current, [agreement.applicationId]: event.target.value }))} placeholder="e.g. 5.00" /></div>
+              <div><label htmlFor={`reference-${agreement.applicationId}`}>Your payment reference (optional)</label><input id={`reference-${agreement.applicationId}`} value={paymentReferences[agreement.applicationId] || ""} onChange={(event) => setPaymentReferences((current) => ({ ...current, [agreement.applicationId]: event.target.value }))} maxLength={100} placeholder="Bank reference or note" /></div>
+              <button type="button" disabled={busy !== "" || !paymentAmounts[agreement.applicationId]} onClick={() => void recordPayment(agreement.applicationId)}>{busy === agreement.applicationId ? "Recording…" : "Confirm I paid this amount"}</button>
+            </div>
+            {agreement.payments.length > 0 && <p className={styles.paymentHistory}>{agreement.payments.map((payment) => `${pounds(payment.amountPence)} recorded ${new Date(payment.recordedAt).toLocaleDateString("en-GB")}${payment.reference ? ` · ${payment.reference}` : ""}`).join("  ·  ")}</p>}
+          </article>)}</div>
+        </section>}
         {pool && <div className={styles.pick}>
           <h2 className={styles.subhead}>Find creators <small>{shortlist.length} shortlisted</small></h2>
           <p className={styles.small}>Creators with an ABG account and a proof card. Their area isn&apos;t checked, so look at their posts before you invite them.</p>
@@ -122,7 +164,7 @@ export default function CampaignReport() {
             <td>{pounds(entry.owedPence)}</td>
           </tr>)}</tbody>
         </table></div> : <p className={styles.lede}>No posts yet. Share your creator link: {typeof window === "undefined" ? "" : `${window.location.origin}/c/${id}`}</p>}
-        <p className={styles.small}>Estimated amounts use publicly checked views at {pounds(report.campaign.ratePence)} per 1,000, in submission order, capped at your stated budget. Self-reported counts do not create an amount due here. Confirm terms and pay creators directly; ABG does not track payments.</p>
+        <p className={styles.small}>Estimated amounts use publicly checked views at {pounds(report.campaign.ratePence)} per 1,000, in submission order, capped at your stated budget. Self-reported counts do not create an amount due here. Payments above are entered by the business and are not transfer verified.</p>
       </section>}
       {error && <p className={styles.error} role="alert">{error}</p>}
     </main>

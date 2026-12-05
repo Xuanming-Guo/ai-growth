@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import styles from "../onboard.module.css";
 
 /** Local business: set up a creator campaign in two minutes. No account; the private report link is the key. */
@@ -29,11 +30,12 @@ export default function LocalCampaign() {
   const views = Math.round(Number(form.budgetPounds) / Math.max(1, Number(form.ratePounds)) * 1000);
 
   return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
+    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link></header>
     <main className={styles.main}>
       {made ? <section className={styles.screen}>
-        <h1>Your campaign is listed.</h1>
-        <p className={styles.lede}>Send the creator link to local creators. Keep the report link private and save it now: we cannot recover it for you. It shows applications, submitted posts, checked views, estimated amounts due, and code redemptions.</p>
+        <p className={styles.kicker}>BUSINESS ONBOARDING / COMPLETE</p>
+        <h1>Your creator brief is live.</h1>
+        <p className={styles.lede}>Share the creator link. Save the private report link now: it lets you review applications, approve creators, record results, and report direct payments.</p>
         <label className={styles.label}>Creator link</label>
         <div className={styles.copyRow}><code>{origin}/c/{made.id}</code><button className={styles.textButton} onClick={() => void copy(`${origin}/c/${made.id}`, "creator")}>{copied === "creator" ? "Copied" : "Copy"}</button></div>
         <label className={styles.label}>Your private report link <small>save this now</small></label>
@@ -41,8 +43,10 @@ export default function LocalCampaign() {
         <p className={styles.lede}>Your till code is <strong>{made.code}</strong>. Customers who show it get your offer, and staff tap +1 on the report each time.</p>
         <a className={styles.primary} href={`/c/${made.id}/report#${made.ownerKey}`}>Open my report</a>
       </section> : <section className={styles.screen}>
-        <h1>Work with local creators. <em>Track the results.</em></h1>
-        <p className={styles.lede}>Propose a campaign and budget, review creator applications, then track their posts and a code shown at your till. Public view checking is available when connected; you arrange and pay creators directly.</p>
+        <p className={styles.kicker}>FOR LOCAL BUSINESSES</p>
+        <h1>Find local creators. <em>Agree a clear rate.</em></h1>
+        <p className={styles.lede}>Publish a brief with a proposed rate per 1,000 views. Review applications and approve creators before they post. You arrange and pay creators directly.</p>
+        <ol className={styles.businessSteps}><li><strong>01 / Publish</strong><span>Describe the video and set your proposed rate.</span></li><li><strong>02 / Approve</strong><span>Choose creators from real applications.</span></li><li><strong>03 / Report</strong><span>Check results and record direct payments.</span></li></ol>
         <form onSubmit={(event) => void submit(event)}>
           <label className={styles.label} htmlFor="business">Business name</label><input id="business" className={styles.input} value={form.business} onChange={set("business")} maxLength={80} required placeholder="e.g. Ancoats Coffee Co." />
           <label className={styles.label} htmlFor="area">Area</label><input id="area" className={styles.input} value={form.area} onChange={set("area")} maxLength={60} />

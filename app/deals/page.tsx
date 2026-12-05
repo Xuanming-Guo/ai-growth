@@ -23,6 +23,8 @@ type Deal = {
   statusSource: "self_reported";
 };
 type Campaign = { id: string; business: string; area: string; brief: string; ratePence: number; budgetLeftPence: number };
+type AgreedBusiness = { campaignId: string; business: string; area: string; ratePence: number; approvedCreators: number; paidPence: number; paymentSource: "business_reported" };
+const money = (pence: number) => `£${(pence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
 
 const stages: DealStatus[] = ["draft", "sent", "replied", "agreed", "paid"];
 const nextStage: Partial<Record<DealStatus, DealStatus>> = { draft: "sent", sent: "replied", replied: "agreed", agreed: "paid" };
@@ -49,6 +51,8 @@ export default function DealsPage() {
   const [copiedId, setCopiedId] = useState("");
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
   const [campaignError, setCampaignError] = useState("");
+  const [agreedBusinesses, setAgreedBusinesses] = useState<AgreedBusiness[] | null>(null);
+  const [agreedError, setAgreedError] = useState("");
   const [billing, setBilling] = useState<{ signedIn: boolean; configured: boolean; checkoutReady: boolean; active: boolean; pricePence?: number; interval?: string; portalLoginUrl?: string } | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
 
@@ -88,6 +92,13 @@ export default function DealsPage() {
   }
 
   useEffect(() => {
+    void fetch("/api/campaigns/agreed-summary", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as { businesses?: AgreedBusiness[]; error?: string };
+        if (!response.ok || !Array.isArray(result.businesses)) throw new Error(result.error || "Could not load agreed collaborations.");
+        setAgreedBusinesses(result.businesses);
+      })
+      .catch(() => { setAgreedError("Business agreements could not be loaded right now."); setAgreedBusinesses([]); });
     void fetch("/api/campaigns", { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json() as { campaigns?: Campaign[]; error?: string };
@@ -133,6 +144,20 @@ export default function DealsPage() {
         <h1>Your pitches. <em>Your deals.</em></h1>
         <p>Turn your content proof into a conversation with a relevant business. You decide what to send and record what happens next.</p>
       </div>
+
+      <section className={styles.agreements} aria-labelledby="agreements-title">
+        <div className={styles.agreementsHead}>
+          <div><p className={styles.eyebrow}>BUSINESS-APPROVED COLLABORATIONS</p><h2 id="agreements-title">Real agreements, clear rates.</h2></div>
+          <p>These businesses approved at least one creator on ABG. A stated rate is an agreement for that campaign, not a guaranteed payout. Paid amounts are reported by the business; ABG has not verified a transfer.</p>
+        </div>
+        {agreedBusinesses === null ? <p className={styles.agreementState} role="status">Loading business records…</p> : agreedError ? <p className={styles.agreementState} role="alert">{agreedError}</p> : agreedBusinesses.length === 0 ?
+          <p className={styles.agreementState}>No business-approved collaborations have been recorded yet. <Link href="/local">Businesses can create a brief here.</Link></p> :
+          <div className={styles.agreementGrid}>{agreedBusinesses.map((business) => <article key={business.campaignId} className={styles.agreementCard}>
+            <div><span className={styles.agreementLocation}>{business.area || "Area not specified"}</span><h3>{business.business}</h3><p>{business.approvedCreators} creator{business.approvedCreators === 1 ? "" : "s"} approved</p></div>
+            <div className={styles.agreementFigures}><div><strong>{money(business.ratePence)}</strong><span>agreed per 1,000 views</span></div><div><strong>{money(business.paidPence)}</strong><span>paid, business-reported</span></div></div>
+            <Link href={`/c/${encodeURIComponent(business.campaignId)}`}>View campaign <span aria-hidden="true">↗</span></Link>
+          </article>)}</div>}
+      </section>
 
       <section id="open-briefs" className={styles.briefs} aria-labelledby="briefs-title">
         <div className={styles.briefsHead}><div><p className={styles.eyebrow}>OPEN CREATOR BRIEFS</p><h2 id="briefs-title">Businesses looking for creators.</h2></div><p>These briefs, rates and budgets were entered by businesses. ABG has not verified their identity or reserved funds. Agree terms before posting.</p></div>

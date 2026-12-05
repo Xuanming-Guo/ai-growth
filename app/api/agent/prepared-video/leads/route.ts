@@ -2,9 +2,40 @@ import { tiktokAccount } from "@/lib/monitor";
 import { cachedLocalBusinesses, discoverLocalBusinesses } from "@/lib/monitor-business";
 import { apiJson, database, sameOrigin, session } from "@/lib/server";
 
-type Job = { scriptJson: string; analysisJson: string | null };
+type Job = { scriptJson: string };
+type AccountPost = { videoId: string; caption: string; views: number | null; postedAt: number | null; analysisJson: string | null };
 
-/** Suggest cited, relevant businesses as soon as the post plan exists. Never send outreach. */
+const themes = [
+  { label: "Fitness", pattern: /gym|fitness|workout|training|exercise|lifting|bodybuild|pilates|yoga/i },
+  { label: "Style", pattern: /outfit|fashion|menswear|style|clothing|wardrobe|sneaker|shoe|trouser|streetwear/i },
+  { label: "Food", pattern: /food|cook|recipe|restaurant|cafe|coffee|meal|baking/i },
+  { label: "Beauty", pattern: /beauty|makeup|skin|hair|cosmetic/i },
+] as const;
+
+function accountEvidence(history: AccountPost[], recent: AccountPost[], best: AccountPost[]) {
+  const posts = [...new Map([...recent, ...best].map((post) => [post.videoId, post])).values()];
+  const inspected = posts.map((post) => {
+    let visual = "";
+    try {
+      const analysis = post.analysisJson ? JSON.parse(post.analysisJson) as { opening?: unknown; format?: unknown } : null;
+      visual = [analysis?.opening, analysis?.format].filter((part): part is string => typeof part === "string").join(" ").slice(0, 180);
+    } catch { /* Ignore malformed historical analysis. */ }
+    return { videoId: post.videoId, caption: post.caption.slice(0, 150), visual, views: post.views };
+  });
+  const signals = themes.map((theme) => ({ label: theme.label,
+    posts: history.filter((post) => theme.pattern.test(`${post.caption} ${post.analysisJson || ""}`)).length,
+    recentPosts: inspected.filter((post) => recent.some((row) => row.videoId === post.videoId) && theme.pattern.test(`${post.caption} ${post.visual}`)).length,
+    topViewedPosts: inspected.filter((post) => best.some((row) => row.videoId === post.videoId) && theme.pattern.test(`${post.caption} ${post.visual}`)).length,
+  })).filter((theme) => theme.posts > 0).sort((a, b) => b.posts - a.posts);
+  const researchSample = [...new Map([...best.slice(0, 6), ...recent.slice(0, 6)]
+    .map((post) => [post.videoId, inspected.find((item) => item.videoId === post.videoId)!])).values()];
+  return {
+    context: researchSample.map((post, index) => `${index + 1}. ${recent.some((row) => row.videoId === post.videoId) ? "recent" : ""}${best.some((row) => row.videoId === post.videoId) ? " top-viewed" : ""}; ${post.views ?? "?"} views; caption: ${post.caption.slice(0, 100)}; sampled visuals: ${post.visual.slice(0, 90) || "none"}`).join("\n").slice(0, 3000),
+    signals: { postsMeasured: history.length, postsSampled: inspected.length, recentSample: recent.length, topViewedSample: best.length, visualInspections: history.filter((post) => Boolean(post.analysisJson)).length, themes: signals },
+  };
+}
+
+/** Suggest cited, relevant businesses after a public scan, even if video rendering fails. Never send outreach. */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
   if (Number(request.headers.get("content-length")) > 500) return apiJson({ error: "Request too large." }, 413);
@@ -19,29 +50,45 @@ export async function POST(request: Request) {
   const visitor = session(request), area = "Manchester";
   try {
     const db = database();
-    const job = await db.prepare("SELECT script_json AS scriptJson, analysis_json AS analysisJson FROM prepared_videos WHERE session_id = ? AND handle = ? AND status IN ('queued', 'rendering', 'ready') AND script_json IS NOT NULL ORDER BY created_at DESC LIMIT 1")
+    const job = await db.prepare("SELECT script_json AS scriptJson FROM prepared_videos WHERE session_id = ? AND handle = ? AND status IN ('queued', 'rendering', 'ready') AND script_json IS NOT NULL ORDER BY created_at DESC LIMIT 1")
       .bind(visitor.id, handle).first<Job>();
-    if (!job) return apiJson({ error: "Finish scanning the account first." }, 409, visitor.cookie);
-    const parsed = JSON.parse(job.scriptJson) as { topic?: unknown; hook?: unknown };
-    const evidence = job.analysisJson ? JSON.parse(job.analysisJson) as { postCount?: number; usualViews?: number; bestViews?: number; bestUrl?: string } : null;
-    const niche = typeof parsed.topic === "string" ? parsed.topic.trim().slice(0, 60) : "";
-    if (niche.length < 3) return apiJson({ error: "The video did not establish a clear topic." }, 422, visitor.cookie);
+    const scan = await db.prepare("SELECT status, post_count AS postCount, requested_at AS requestedAt FROM public_tiktok_scans WHERE handle = ?")
+      .bind(handle).first<{ status: string; postCount: number; requestedAt: number }>();
+    if (!scan || scan.status !== "ready" || scan.postCount < 1) return apiJson({ error: "Finish scanning the account first." }, 409, visitor.cookie);
+    const parsed = job?.scriptJson ? JSON.parse(job.scriptJson) as { topic?: unknown; hook?: unknown } : null;
 
-    let research = await cachedLocalBusinesses(niche, area);
+    // The video script can reflect one unusually successful post. Use recent
+    // behaviour and top-viewed posts so the lead search sees the account mix.
+    const rows = await db.prepare("SELECT video_id AS videoId, caption, views, posted_at AS postedAt, analysis_json AS analysisJson FROM public_tiktok_posts WHERE handle = ? AND observed_at = ? ORDER BY posted_at DESC LIMIT 500")
+      .bind(handle, scan.requestedAt).all<AccountPost>();
+    const history = rows.results || [];
+    if (!history.length) return apiJson({ error: "The scan has no accessible posts yet." }, 409, visitor.cookie);
+    const recent = history.slice(0, 12);
+    const best = [...history].filter((post) => post.views !== null).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 12);
+    const account = accountEvidence(history, recent, best);
+    const niche = [account.signals.themes.slice(0, 2).map((theme) => theme.label).join(" and "), typeof parsed?.topic === "string" ? parsed.topic.trim().slice(0, 60) : ""]
+      .filter(Boolean).join("; ").slice(0, 120);
+    if (niche.length < 3) return apiJson({ error: "The accessible posts do not establish a clear niche yet." }, 422, visitor.cookie);
+
+    let research = await cachedLocalBusinesses(niche, area, account.context);
     if (!research) {
-      const key = `prepared_video_leads:${visitor.id}:${new Date().toISOString().slice(0, 10)}`;
+      const key = `prepared_video_leads:v2:${visitor.id}:${new Date().toISOString().slice(0, 10)}`;
       const usage = await db.prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
         .bind(key, Date.now()).first<{ attempts: number }>();
-      if ((usage?.attempts || 0) > 2) return apiJson({ status: "quota_limited", area, leads: [] }, 200, visitor.cookie);
-      research = await discoverLocalBusinesses(niche, area);
+      if ((usage?.attempts || 0) > 5) return apiJson({ status: "quota_limited", area, niche, accountSignals: account.signals, leads: [] }, 200, visitor.cookie);
+      research = await discoverLocalBusinesses(niche, area, account.context);
     }
-    const proof = evidence?.postCount && typeof evidence.usualViews === "number" && Number.isFinite(evidence.usualViews) && typeof evidence.bestViews === "number" && Number.isFinite(evidence.bestViews)
-      ? `A public snapshot of ${evidence.postCount} accessible posts shows a median of ${Math.round(evidence.usualViews).toLocaleString("en-GB")} views and a best post of ${Math.round(evidence.bestViews).toLocaleString("en-GB")} views. Counts can change.` : "I can share my recent post results.";
-    const hook = typeof parsed.hook === "string" ? parsed.hook.replace(/[\r\n]+/g, " ").trim().slice(0, 160) : "";
+    const measured = history.map((post) => post.views).filter((view): view is number => typeof view === "number" && Number.isFinite(view)).sort((a, b) => a - b);
+    const middle = Math.floor(measured.length / 2);
+    const median = measured.length ? (measured.length % 2 ? measured[middle] : Math.round((measured[middle - 1] + measured[middle]) / 2)) : null;
+    const bestPost = best[0];
+    const proof = median !== null && bestPost?.views !== null
+      ? `A public snapshot of ${measured.length} accessible posts shows a median of ${median.toLocaleString("en-GB")} views and a best post of ${bestPost.views.toLocaleString("en-GB")} views. Counts can change.` : "I can share my recent post results.";
+    const hook = typeof parsed?.hook === "string" ? parsed.hook.replace(/[\r\n]+/g, " ").trim().slice(0, 160) : "";
     const leads = research.leads.map((lead) => ({ ...lead,
-      emailDraft: `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for Manchester businesses relevant to ${niche}.${hook ? `\n\nA content angle I could adapt for your business: ${hook}` : ""}\n\nWould you be open to discussing one paid TikTok post? We can agree the brief, fee, usage rights and how results will be reported before anything goes live.${evidence?.bestUrl ? `\n\nA public example: ${evidence.bestUrl}` : ""}\n\nThanks,\n[Your name]`,
+      emailDraft: `Subject: One paid TikTok idea for ${lead.name}\n\nHi ${lead.name} team,\n\nI create TikTok content as @${handle}. ${proof} I found ${lead.name} while looking for Manchester businesses relevant to ${niche}.${hook ? `\n\nA content angle I could adapt for your business: ${hook}` : ""}\n\nWould you be open to discussing one paid TikTok post? We can agree the brief, fee, usage rights and how results will be reported before anything goes live.${bestPost ? `\n\nA public example: https://www.tiktok.com/@${handle}/video/${bestPost.videoId}` : ""}\n\nThanks,\n[Your name]`,
     }));
-    return apiJson({ status: research.status, area, niche, leads,
+    return apiJson({ status: research.status, area, niche, accountSignals: account.signals, leads,
       note: "Potential partners from cited public sources, including community-supplied OpenStreetMap listings. Listed contact emails may be stale and are not verified by the business. Sponsorship interest and payment are not confirmed. You review and send any message yourself." }, 200, visitor.cookie);
   } catch (cause) {
     console.warn("Prepared-video business leads unavailable:", cause instanceof Error ? cause.message : "unknown error");

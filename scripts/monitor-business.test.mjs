@@ -7,6 +7,7 @@ registerHooks({
     if (specifier === "cloudflare:workers") return { url: "data:text/javascript,export const env = {}", shortCircuit: true };
     if (specifier === "@/lib/server") return { url: "data:text/javascript,export const database = () => { throw new Error('Not used by parser tests') }", shortCircuit: true };
     if (specifier === "@/lib/monitor-business-contacts") return { url: new URL("../lib/monitor-business-contacts.ts", import.meta.url).href, shortCircuit: true };
+    if (specifier === "@/lib/manchester-business-directory") return { url: new URL("../lib/manchester-business-directory.ts", import.meta.url).href, shortCircuit: true };
     return nextResolve(specifier, context);
   },
 });
@@ -31,6 +32,15 @@ test("rejects uncited, invalid, and unsafe links", () => {
   assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: JSON.stringify({ leads: [lead] }) }] }), []);
   assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: JSON.stringify({ leads: [{ ...lead, website: "http://gym.example/" }] }), citations: [{ type: "web_search_result_location", url: lead.sourceUrl }] }] }), []);
   assert.deepEqual(parseLocalBusinessResearch({ content: [{ type: "text", text: "not JSON", citations: [{ type: "web_search_result_location", url: lead.sourceUrl }] }] }), []);
+});
+
+test("accepts a real web-search result when JSON text has no inline citation", () => {
+  const lead = { name: "Local Gym", website: "https://gym.example/", reason: "Gym in Manchester", sourceUrl: "https://gym.example/invented-path" };
+  const result = parseLocalBusinessResearch({ content: [
+    { type: "web_search_tool_result", content: [{ type: "web_search_result", url: "https://gym.example/about" }] },
+    { type: "text", text: JSON.stringify({ leads: [lead] }) },
+  ] });
+  assert.deepEqual(result, [{ ...lead, sourceUrl: "https://gym.example/about" }]);
 });
 
 test("maps cited local fashion shops without treating a listing as sponsorship interest", () => {
