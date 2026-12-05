@@ -3,30 +3,30 @@
   display: grid;
   place-items: center;
   padding: 28px;
-  background: radial-gradient(80% 60% at 95% 0%, #3b1c31 0%, #0e0b12 75%);
-  color: #f7eff3;
+  background: var(--pop-stage);
+  color: #170b1f;
   font-family: "Hanken Grotesk", system-ui, sans-serif;
 }
 .scan-card {
   position: relative;
   width: min(100%, 620px);
   padding: clamp(27px, 4vw, 48px);
-  border: 2px solid #231723;
+  border: 2px solid #170b1f;
   border-radius: 4px 4px 20px 4px;
-  background: #f6efdf;
-  color: #211620;
-  box-shadow: 10px 10px 0 #ff3d7f, 22px 22px 0 #211923;
+  background: #ffe45c;
+  color: #170b1f;
+  box-shadow: 5px 5px 0 #170b1f;
   text-align: left;
 }
-.scan-card::before { content: ""; position: absolute; top: -13px; left: 40%; width: 100px; height: 22px; background: #ffd66dbb; transform: rotate(-4deg); }
-.scan-kicker { margin: 0 0 22px; color: #6d4055; font: 700 11px "IBM Plex Mono", monospace; letter-spacing: .07em; }
-.scan-card h1 { max-width: 12ch; margin: 0 0 18px; font: 800 clamp(37px, 6.5vw, 66px)/1.02 "Tektur", "Hanken Grotesk", system-ui, sans-serif; letter-spacing: -.045em; }
-.scan-card h1 span { color: #e92d6d; }
-.scan-description { max-width: 48ch; margin: 0 0 18px; color: #4f3f47; font-size: clamp(15px, 2vw, 18px); line-height: 1.5; }
-.scan-aside { display: inline-block; margin: 0 0 22px; padding: 7px 9px; border: 2px solid #e92d6d; color: #c51c5a; font: 700 11px "IBM Plex Mono", monospace; transform: rotate(-2deg); }
+.scan-card::before { content: ""; position: absolute; top: -13px; left: 40%; width: 100px; height: 22px; background: #ffe45cbb; transform: rotate(-4deg); }
+.scan-kicker { margin: 0 0 22px; color: #6d5a74; font: 700 11px "IBM Plex Mono", monospace; letter-spacing: .07em; }
+.scan-card h1 { max-width: 12ch; margin: 0 0 18px; font: 400 clamp(37px, 6.5vw, 66px)/1.02 "Bagel Fat One", "Bagel Fat One", system-ui, sans-serif; letter-spacing: 0; }
+.scan-card h1 span { color: #d10068; }
+.scan-description { max-width: 48ch; margin: 0 0 18px; color: #170b1f; font-size: clamp(15px, 2vw, 18px); line-height: 1.5; }
+.scan-aside { display: inline-block; margin: 0 0 22px; padding: 7px 9px; border: 2px solid #ff2e93; color: #d10068; font: 700 11px "IBM Plex Mono", monospace; transform: rotate(-2deg); }
 .scan-card img { display: block; width: min(100%, 330px); height: auto; margin: 0 auto; padding: 10px; background: #fff; image-rendering: pixelated; }
-.scan-card a { display: block; margin-top: 20px; color: #8d1847; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
-.scan-card a:focus-visible { outline: 3px solid #8d1847; outline-offset: 3px; }
+.scan-card a { display: block; margin-top: 20px; color: #d10068; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
+.scan-card a:focus-visible { outline: 3px solid #ff2e93; outline-offset: 3px; }
 @media (max-width: 550px) { .scan-page { padding: 18px 28px 30px 18px; } .scan-card { padding: 27px; } .scan-card img { width: min(100%, 280px); } }
 @media print {
   .scan-page { min-height: 0; padding: 0; background: #fff; }
