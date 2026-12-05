@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -22,6 +23,7 @@ const chapters = [
 export default function Landing() {
   const root = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState("");
+  const [platform, setPlatform] = useState<"instagram" | "tiktok">("instagram");
   const [show3d, setShow3d] = useState(false);
 
   useEffect(() => {
@@ -51,11 +53,11 @@ export default function Landing() {
   function start(event: FormEvent) {
     event.preventDefault();
     const clean = handle.trim().replace(/^@/, "");
-    window.location.href = clean ? `/start?handle=${encodeURIComponent(clean)}` : "/start";
+    window.location.href = clean ? `/create?platform=${platform}&handle=${encodeURIComponent(clean)}` : `/create?platform=${platform}`;
   }
 
   const form = (id: string) => <form className={styles.cta} onSubmit={start}>
-    <label htmlFor={id} className={styles.srOnly}>Your Instagram handle</label>
+    <label htmlFor={id} className={styles.srOnly}>Your {platform === "tiktok" ? "TikTok" : "Instagram"} handle</label>
     <span>@</span>
     <input id={id} value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourhandle" autoComplete="off" autoCapitalize="none" maxLength={40} />
     <button>Get started</button>
@@ -66,16 +68,17 @@ export default function Landing() {
     <div className={styles.grain} aria-hidden="true" />
 
     <header className={styles.header}>
-      <a href="/" className={styles.brand}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a>
+      <Link href="/" className={styles.brand}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link>
       <nav><a href="/local">For businesses</a><a href="/start" className={styles.navCta}>Start</a></nav>
     </header>
 
     <section className={styles.hero} data-hero>
       <p className={styles.eyebrow}>ABG · Automated brand growth</p>
       <h1>Your growth team.<br /><em>In your pocket.</em></h1>
-      <p className={styles.lede}>Turn your recent posts into a clear next move and a proof card for brands. Start with your Instagram handle. Public scans are available when connected; entering your own views always works.</p>
+      <p className={styles.lede}>Find the post worth building on, turn footage you own into your next video, and show brands what your content can do.</p>
+      <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-top")}
-      <p className={styles.sources}>Plan for <PlatformIcon platform="instagram" size={18} /> Instagram <PlatformIcon platform="tiktok" size={18} /> TikTok <PlatformIcon platform="youtube" size={18} /> YouTube</p>
+      <p className={styles.sources}>TikTok public scans run on a schedule. Upload your own footage to make a video now.</p>
       <p className={styles.scrollHint}>Scroll to watch it work</p>
     </section>
 
@@ -90,6 +93,7 @@ export default function Landing() {
     <section className={styles.final} data-reveal>
       <h2>Making money from posting should be <em>easy.</em></h2>
       <p className={styles.lede}>Free for creators. Takes about a minute.</p>
+      <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-bottom")}
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
     </section>

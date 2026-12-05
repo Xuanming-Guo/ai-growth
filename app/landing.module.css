@@ -28,6 +28,9 @@
 .scrollHint { margin-top: 34px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #ffffff70; }
 
 .cta { display: flex; align-items: center; max-width: 520px; padding: 5px; border: 1px solid #ffffff2e; border-radius: 999px; background: #0d0a11cc; backdrop-filter: blur(10px); box-shadow: 0 0 0 1px #ff3d7f22, 0 20px 60px -20px #ff3d7f55; }
+.platformChoice { display: flex; gap: 8px; margin: 0 0 14px; }
+.platformChoice button { display: inline-flex; gap: 8px; align-items: center; min-height: 42px; padding: 0 15px; border: 1px solid #ffffff30; border-radius: 999px; background: #100d14bb; color: var(--paper); font: 700 14px var(--sans); cursor: pointer; }
+.platformChoice button[aria-pressed="true"] { border-color: var(--hot); background: #ff3d7f25; }
 .cta span { padding-left: 18px; font-weight: 800; font-size: 18px; color: var(--soft); }
 .cta input { flex: 1; min-width: 0; min-height: 52px; padding: 0 8px; border: 0; background: transparent; color: var(--paper); font: 600 18px var(--sans); outline: none; }
 .cta input::placeholder { color: #ffffff4d; }
