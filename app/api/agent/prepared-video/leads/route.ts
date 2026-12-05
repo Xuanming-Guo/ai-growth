@@ -87,11 +87,11 @@ export async function POST(request: Request) {
     if (niche.length < 3) return apiJson({ status: ["unavailable", "not_connected", "quota_limited"].includes(context.status) ? context.status : "niche_unknown", area: "", location: null, niche: "",
       creatorScale, accountContext: context, accountSignals: account.signals, leads: [],
       note: "The accessible posts do not establish a clear recurring niche. No businesses are recommended on keyword guesses." }, 200, visitor.cookie);
-    const location = context.location ? { area: context.location.name,
+    const location = suppliedArea ? { area: suppliedArea, source: "Creator-entered area",
+      confidence: "self_reported", evidenceUrls: [] as string[] } : context.location ? { area: context.location.name,
       source: context.location.basis === "official_source" ? "Cited account source" : context.location.basis === "cited_activity_area" ? "Cited account activity area" : "Repeated public post captions",
       confidence: context.location.basis === "official_source" ? "sourced" : "tentative",
-      evidenceUrls: context.location.sourceUrls } : suppliedArea ? { area: suppliedArea, source: "Creator-entered area",
-      confidence: "self_reported", evidenceUrls: [] as string[] } : null;
+      evidenceUrls: context.location.sourceUrls } : null;
     if (!location) return apiJson({ status: "location_unknown", area: "", location: null, niche,
       creatorScale, accountContext: context, accountSignals: account.signals, leads: [],
       note: "The accessible account evidence does not establish where this creator is based. No local businesses are suggested until a location is supported. Affiliate programs can still be researched separately." }, 200, visitor.cookie);
