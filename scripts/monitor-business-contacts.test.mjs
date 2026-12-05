@@ -75,11 +75,19 @@ test("rejects injected mailto and ignores addresses in scripts", async () => {
 });
 
 test("rejects an oversized HTML response", async () => {
-  await withFetch(async () => html("<main>" + "x".repeat(450_001) + "hello@shop.co.uk</main>"), async () => {
+  await withFetch(async () => html("<main>" + "x".repeat(1_048_577) + "hello@shop.co.uk</main>"), async () => {
     assert.equal(await findOfficialBusinessEmail("https://shop.co.uk/"), null);
   });
-  await withFetch(async () => html("hello@shop.co.uk", { headers: { "content-length": "450001" } }), async () => {
+  await withFetch(async () => html("hello@shop.co.uk", { headers: { "content-length": "1048577" } }), async () => {
     assert.equal(await findOfficialBusinessEmail("https://shop.co.uk/"), null);
+  });
+});
+
+test("reads a published contact after a large inline CMS theme within the bounded limit", async () => {
+  // Real official business pages exceed 450 KB before the visible footer.
+  const theme = '<style>' + ' '.repeat(620_000) + '</style>';
+  await withFetch(async () => html('<html><head>' + theme + '</head><body><footer><a href="mailto:hello@shop.co.uk">Contact us</a></footer></body></html>'), async () => {
+    assert.deepEqual(await findOfficialBusinessEmail("https://shop.co.uk/"), { email: "hello@shop.co.uk", sourceUrl: "https://shop.co.uk/" });
   });
 });
 

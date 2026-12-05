@@ -2,7 +2,7 @@ export type OfficialBusinessContact = { email: string; sourceUrl: string };
 
 // Real small-business storefronts often include a large inline theme. Keep a
 // strict cap while allowing a typical contact link near the end of the page.
-const maxHtmlBytes = 450_000;
+const maxHtmlBytes = 1_048_576;
 const blockedSuffixes = [".localhost", ".local", ".internal", ".lan", ".home", ".test", ".example", ".invalid", ".onion", ".arpa", ".nip.io", ".sslip.io", ".xip.io"];
 
 /** Candidate URLs come from business research, but this is still a network trust boundary. */

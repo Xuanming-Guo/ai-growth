@@ -59,3 +59,58 @@ test("affiliate research keeps earlier citations and parses final JSON after sea
   assert.equal(result?.programs.length, 1);
   assert.equal(result?.programs[0].sourceUrl, url);
 });
+
+const ambassadorUrl = "https://fitnessbrand.example/en/ambassador";
+function ambassadorProgram(overrides = {}) {
+  return { brand: "Fitness Brand", programName: "Ambassador Programme", programUrl: ambassadorUrl, sourceUrl: ambassadorUrl,
+    applicationProcess: "Sign in and add your social profile to apply.", whyRelevant: "Recurring training posts.",
+    eligibilityNote: "No minimum followers; geographic eligibility is unverified.", reachFit: "Tentative fit for an early account.",
+    applicationDraft: "Subject: Application\nHello", ...overrides };
+}
+
+test("ambassador program accepts commission evidence in a provider-attributed source excerpt", () => {
+  const result = parseAffiliateResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url: ambassadorUrl, title: "Fitness Brand Ambassador" }] },
+    { type: "text", text: JSON.stringify({ niche: "fitness", programs: [ambassadorProgram()] }), citations: [
+      { type: "web_search_result_location", url: ambassadorUrl, title: "Fitness Brand Ambassador",
+        cited_text: "Approved creators earn commission on purchases through their code. Sign in to apply." },
+    ] },
+  ] });
+  assert.equal(result?.programs.length, 1);
+  assert.equal(result?.programs[0].applicationUrl, ambassadorUrl);
+  assert.equal(result?.diagnostics.outcome, "retained_programs");
+  assert.equal(JSON.stringify(result?.diagnostics).includes("Fitness Brand"), false);
+});
+
+test("model-authored commission claims cannot replace evidence from the exact official page", () => {
+  const result = parseAffiliateResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url: ambassadorUrl, title: "Fitness Brand Ambassador" }] },
+    { type: "text", text: JSON.stringify({ niche: "fitness", programs: [ambassadorProgram({
+      programName: "Commission Affiliate Programme", eligibilityNote: "Earn commission on sales.",
+    })] }), citations: [{ type: "web_search_result_location", url: "https://fitnessbrand.example/other-program",
+      title: "Other Program", cited_text: "Earn commission on referred orders." }] },
+  ] });
+  assert.deepEqual(result?.programs, []);
+  assert.equal(result?.diagnostics.outcome, "all_candidates_rejected");
+  assert.equal(result?.diagnostics.rejected.no_program_evidence, 1);
+});
+
+test("a later citation without a title preserves the earlier returned search title", () => {
+  const result = parseAffiliateResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url: ambassadorUrl, title: "Fitness Brand Referral Programme" }] },
+    { type: "text", text: JSON.stringify({ niche: "fitness", programs: [ambassadorProgram()] }),
+      citations: [{ type: "web_search_result_location", url: ambassadorUrl }] },
+  ] });
+  assert.equal(result?.programs.length, 1);
+  assert.equal(result?.programs[0].sourceTitle, "Fitness Brand Referral Programme");
+});
+
+test("diagnostics distinguish an empty model list from rejected candidates without source content", () => {
+  const empty = parseAffiliateResearch({ content: [{ type: "text", text: '{"niche":"fitness","programs":[]}' }] });
+  assert.equal(empty?.diagnostics.outcome, "no_model_programs");
+  assert.equal(empty?.diagnostics.candidateCount, 0);
+  const rejected = parseAffiliateResearch({ content: [{ type: "text", text: JSON.stringify({ niche: "fitness", programs: [ambassadorProgram()] }) }] });
+  assert.equal(rejected?.diagnostics.outcome, "all_candidates_rejected");
+  assert.equal(rejected?.diagnostics.rejected.uncited_source, 1);
+  assert.equal(JSON.stringify(rejected?.diagnostics).includes("fitnessbrand"), false);
+});

@@ -30,7 +30,9 @@ test("account parser retains valid caption inference when a search tool returns 
 });
 test("affiliate parser safely ignores a search error and keeps only cited programs", () => {
   const result = parseAffiliateResearch({ content: [error, { type: "text", text: '{"niche":"fitness","programs":[]}' }] });
-  assert.deepEqual(result, { niche: "fitness", programs: [] });
+  assert.equal(result?.niche, "fitness");
+  assert.deepEqual(result?.programs, []);
+  assert.equal(result?.diagnostics.outcome, "no_model_programs");
 });
 test("diagnostic summaries exclude account text while preserving search error codes", () => {
   const shape = researchResponseShape([error, { type: "text", text: "private test payload" }], "max_tokens");

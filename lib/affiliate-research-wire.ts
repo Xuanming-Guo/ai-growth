@@ -1,6 +1,6 @@
 import { researchJsonObject } from "./research-json.ts";
 
-type Citation = { type?: string; url?: string; title?: string };
+type Citation = { type?: string; url?: string; title?: string; cited_text?: string };
 type Block = { type?: string; text?: string; citations?: Citation[]; content?: Array<{ url?: string; title?: string }> | { type?: string; error_code?: string } };
 export type AffiliateResearchMessage = { content?: Block[] };
 
@@ -33,7 +33,16 @@ export type AffiliateProgram = {
   reachFit: string;
   applicationDraft: string;
 };
-export type AffiliateResearchResult = { niche: string; programs: AffiliateProgram[] };
+type RejectionReason = "invalid_row" | "invalid_url" | "uncited_source" | "brand_host_mismatch" | "no_program_evidence" | "missing_fields" | "duplicate_brand";
+export type AffiliateResearchDiagnostics = {
+  candidateCount: number;
+  inspectedCount: number;
+  citationCount: number;
+  retainedCount: number;
+  outcome: "no_model_programs" | "all_candidates_rejected" | "retained_programs";
+  rejected: Partial<Record<RejectionReason, number>>;
+};
+export type AffiliateResearchResult = { niche: string; programs: AffiliateProgram[]; diagnostics: AffiliateResearchDiagnostics };
 
 const excludedHosts = /(^|\.)(facebook\.com|instagram\.com|tiktok\.com|youtube\.com|reddit\.com|pinterest\.com|awin\.com|impact\.com|partnerize\.com|rakutenadvertising\.com)$/i;
 // A creator-access or ambassador page can offer only event perks. This panel
@@ -56,16 +65,26 @@ function clean(value: unknown, max: number): string {
 
 /** Only retain programs whose exact brand-hosted application page was returned by web search. */
 export function parseAffiliateResearch(message: AffiliateResearchMessage): AffiliateResearchResult | null {
-  const citations = new Map<string, string>();
+  const citations = new Map<string, { title: string; citedText: string }>();
+  function addCitation(value: unknown, title: unknown, citedText?: unknown) {
+    const url = officialUrl(value);
+    if (!url) return;
+    const previous = citations.get(url.href);
+    citations.set(url.href, {
+      title: clean(title, 120) || previous?.title || url.hostname,
+      // Only provider-attributed source excerpts count here, never the model's
+      // programName or draft. Ambassador pages can offer commission without
+      // including "affiliate" in their page title or URL.
+      citedText: `${previous?.citedText || ""} ${clean(citedText, 2000)}`.trim().slice(0, 4000),
+    });
+  }
   for (const block of message.content || []) {
     for (const citation of block.citations || []) {
       if (citation.type !== "web_search_result_location") continue;
-      const url = officialUrl(citation.url);
-      if (url) citations.set(url.href, clean(citation.title, 120) || url.hostname);
+      addCitation(citation.url, citation.title, citation.cited_text);
     }
     if (block.type === "web_search_tool_result" && Array.isArray(block.content)) for (const item of block.content) {
-      const url = officialUrl(item.url);
-      if (url) citations.set(url.href, clean(item.title, 120) || url.hostname);
+      addCitation(item.url, item.title);
     }
   }
   const texts = (message.content || []).filter((block) => block.type === "text" && typeof block.text === "string")
@@ -76,8 +95,14 @@ export function parseAffiliateResearch(message: AffiliateResearchMessage): Affil
   const niche = clean((parsed as { niche?: unknown }).niche, 120);
   const programs: AffiliateProgram[] = [];
   const seen = new Set<string>();
+  const diagnostics: AffiliateResearchDiagnostics = { candidateCount: parsed.programs.length, inspectedCount: 0,
+    citationCount: citations.size, retainedCount: 0, outcome: "no_model_programs", rejected: {} };
+  function reject(reason: RejectionReason) {
+    diagnostics.rejected[reason] = (diagnostics.rejected[reason] || 0) + 1;
+  }
   for (const item of (parsed as { programs: unknown[] }).programs.slice(0, 8)) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    diagnostics.inspectedCount++;
+    if (!item || typeof item !== "object" || Array.isArray(item)) { reject("invalid_row"); continue; }
     const row = item as Record<string, unknown>;
     const source = officialUrl(row.sourceUrl);
     const site = officialUrl(row.programUrl);
@@ -88,17 +113,23 @@ export function parseAffiliateResearch(message: AffiliateResearchMessage): Affil
     const eligibilityNote = clean(row.eligibilityNote, 280);
     const reachFit = clean(row.reachFit, 230);
     const draft = typeof row.applicationDraft === "string" ? row.applicationDraft.trim().slice(0, 1800) : "";
-    if (!source || !site || !citations.has(source.href) || site.hostname.replace(/^www\./, "") !== source.hostname.replace(/^www\./, "")) continue;
+    if (!source || !site) { reject("invalid_url"); continue; }
+    const citation = citations.get(source.href);
+    if (!citation) { reject("uncited_source"); continue; }
+    if (site.hostname.replace(/^www\./, "") !== source.hostname.replace(/^www\./, "")) { reject("brand_host_mismatch"); continue; }
     // An official domain's generic home page is not evidence that an application programme exists.
-    if (!programmeSignal.test(`${source.pathname} ${citations.get(source.href)}`)) continue;
-    if (!brand || !programName || !process || !whyRelevant || !eligibilityNote || !reachFit || !draft || seen.has(source.hostname)) continue;
+    if (!programmeSignal.test(`${source.pathname} ${citation.title} ${citation.citedText}`)) { reject("no_program_evidence"); continue; }
+    if (!brand || !programName || !process || !whyRelevant || !eligibilityNote || !reachFit || !draft) { reject("missing_fields"); continue; }
+    if (seen.has(source.hostname)) { reject("duplicate_brand"); continue; }
     // Link to the cited official application/program page. Never trust a model-supplied
     // outbound application URL, which could be an invented form or affiliate link.
     seen.add(source.hostname);
     programs.push({ brand, programName, programUrl: source.href, applicationUrl: source.href,
-      applicationProcess: process, sourceUrl: source.href, sourceTitle: citations.get(source.href)!, whyRelevant, eligibilityNote, reachFit,
+      applicationProcess: process, sourceUrl: source.href, sourceTitle: citation.title, whyRelevant, eligibilityNote, reachFit,
       applicationDraft: draft });
     if (programs.length === 3) break;
   }
-  return { niche, programs };
+  diagnostics.retainedCount = programs.length;
+  diagnostics.outcome = programs.length ? "retained_programs" : diagnostics.candidateCount ? "all_candidates_rejected" : "no_model_programs";
+  return { niche, programs, diagnostics };
 }
