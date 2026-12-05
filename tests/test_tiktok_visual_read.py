@@ -10,6 +10,7 @@ import json, subprocess, sys
 helpers = {"re": re, "json": json, "subprocess": subprocess, "sys": sys}
 exec(code[code.index("def read_transcript"):code.index("def inspect_post")], helpers)
 exec(code[code.index("def parse_comments"):code.index("def top_comments")], helpers)
+exec(code[code.index("def legacy_payload"):code.index("def main")], helpers)
 
 
 class DeepReadHelpers(unittest.TestCase):
@@ -46,6 +47,14 @@ class DeepReadHelpers(unittest.TestCase):
         payload = {"comments": [{"text": " a  b ", "digg_count": 3, "user": {"nickname": "x"}}, {"text": "", "digg_count": 9}, {"text": "c", "digg_count": 5}]}
         self.assertEqual(helpers["parse_comments"](payload), [{"text": "c", "likes": 5}, {"text": "a b", "likes": 3}])
         self.assertEqual(helpers["parse_comments"]({"status_code": 1}), [])
+
+
+    def test_legacy_payload_keeps_first_middle_last_only(self):
+        frames = [{"position": label, "jpegBase64": "x"} for label in ("hook 0.3s", "hook 1s", "hook 2s", "middle", "ending")]
+        result = {"mediaKind": "video", "frames": frames, "transcript": "t", "context": {"plays": 1}, "comments": []}
+        payload = helpers["legacy_payload"]("a", "123", result)
+        self.assertEqual([frame["position"] for frame in payload["frames"]], ["hook 0.3s", "middle", "ending"])
+        self.assertEqual(set(payload), {"handle", "videoId", "mediaKind", "frames"})
 
 
 if __name__ == "__main__":
