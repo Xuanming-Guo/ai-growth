@@ -167,7 +167,7 @@ export async function readBusinessSite(website: string): Promise<BusinessSiteCon
 }
 
 /** Look only at the official site's first page and one linked contact page. */
-export async function findOfficialBusinessEmail(website: string): Promise<OfficialBusinessContact | null> {
+export async function findOfficialBusinessEmail(website: string, options: { deadlineMs?: number } = {}): Promise<OfficialBusinessContact | null> {
   const homepage = safeBusinessUrl(website);
   if (!homepage) return null;
   const apex = homepage.hostname.toLowerCase().replace(/^www\./, "");
@@ -175,11 +175,14 @@ export async function findOfficialBusinessEmail(website: string): Promise<Offici
   let page = homepage;
   let pagesRead = 0;
   let redirects = 0;
+  const deadline = Math.min(Date.now() + 10_000, options.deadlineMs ?? Infinity);
   // At most two HTML pages plus one optional www/apex redirect.
   for (let requests = 0; requests < 3 && pagesRead < 2; requests++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return null;
     try {
       const response = await fetch(page.href, {
-        method: "GET", redirect: "manual", signal: AbortSignal.timeout(5_000),
+        method: "GET", redirect: "manual", signal: AbortSignal.timeout(Math.min(5_000, remaining)),
         headers: { accept: "text/html", "user-agent": "ABG public business contact lookup (https://abg.brawnyflour32.chatgpt.site)" },
       });
       if ([301, 302, 307, 308].includes(response.status)) {

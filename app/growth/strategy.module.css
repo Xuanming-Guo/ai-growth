@@ -112,3 +112,74 @@
 :global(html):has(.page), :global(body):has(.page) { background: #07060a; }
 .page { background: #07060a; color: #f4eef2; }
 .page ::selection { background: #ff3d7f; color: #fff; }
+
+/* Creator desk: warmer paper, punchier choices, quieter evidence. */
+.page {
+  background:
+    radial-gradient(circle at 12% 9%, #ff3d7f24 0, transparent 25%),
+    radial-gradient(circle at 91% 22%, #ffd66d16 0, transparent 24%),
+    #0e0a10;
+}
+.page :focus-visible { outline: 3px solid #ffd66d; outline-offset: 3px; }
+.header { border-bottom-color: #ffffff2c; }
+.header nav a { padding: 9px 0; }
+.header nav a:hover { color: #ffd66d; text-decoration: none; }
+.intro { position: relative; padding-top: clamp(56px, 9vw, 110px); }
+.intro > p.introTag { max-width: none; margin: 0 0 18px; color: #ffd66d; font: 800 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .11em; }
+.intro h1, .wizard h1 { max-width: 10ch; font-family: "Tektur", "Hanken Grotesk", sans-serif; letter-spacing: -.055em; }
+.intro h1 em { color: #ff3d7f; font-family: inherit; font-style: normal; }
+.intro > p:not(.introTag) { max-width: 55ch; }
+.choiceGrid { gap: 14px; }
+.choiceGrid button {
+  position: relative;
+  min-height: 230px;
+  padding: 29px;
+  overflow: hidden;
+  background: #f7f0e8;
+  border: 1px solid #f7f0e8;
+  border-radius: 18px;
+  color: #181119;
+  box-shadow: 0 18px 50px #00000036;
+}
+.choiceGrid button:nth-child(2) { background: #ffd66d; border-color: #ffd66d; }
+.choiceGrid button::before { content: "START HERE"; color: #6b5968; font: 800 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; }
+.choiceGrid button:nth-child(2)::before { content: "NEXT LEVEL"; color: #473415; }
+.choiceGrid button::after { content: "+"; position: absolute; top: 15px; right: 23px; color: #ff3d7f; font: 400 40px/1 "Tektur", sans-serif; transition: transform .2s; }
+.choiceGrid button:hover { background: #fffaf4; border-color: #ff3d7f; transform: translateY(-4px) rotate(-.3deg); }
+.choiceGrid button:nth-child(2):hover { background: #ffe28f; }
+.choiceGrid button:hover::after { transform: rotate(90deg); }
+.choiceGrid strong { max-width: 13ch; font-family: "Tektur", "Hanken Grotesk", sans-serif; font-size: clamp(25px, 3vw, 34px); }
+.choiceGrid span { color: #554c53; }
+.saved { border-top-color: #ffffff33; }
+.saved button:hover { color: #ffd66d; }
+.progress { color: #f4d9e1; }
+.progress > div { background: #ffffff24; height: 6px; }
+.progress i { background: linear-gradient(90deg, #ff3d7f, #ffd66d); }
+.panel, .metricForm, .brief, .postList article, .empty { background: #17111c; border-color: #ffffff26; box-shadow: 0 14px 32px #00000018; }
+.panel, .metricForm { border-radius: 18px; }
+.panel input:not([type=file]), .panel select, .panel textarea, .metricForm input, .metricForm select { background: #0e0a10; border-color: #ffffff3b; }
+.primary { background: #ff3d7f; border-color: #ff3d7f; color: #160b13; }
+.primary:hover:not(:disabled) { background: #ff74a2; border-color: #ff74a2; }
+.secondary, .toolButton { border-color: #ffffff47; }
+.secondary:hover, .toolButton:hover { border-color: #ffd66d; color: #ffd66d; }
+.brief { position: relative; border-radius: 18px; }
+.brief:nth-child(2) { border-top: 3px solid #ffd66d; }
+.brief:nth-child(1), .brief:nth-child(3) { border-top: 3px solid #ff3d7f; }
+.brief h3 { font-family: "Tektur", "Hanken Grotesk", sans-serif; }
+.brief .hook { background: #f7f0e8; color: #20151f; border-color: #f7f0e8; font-family: "Hanken Grotesk", sans-serif; font-style: normal; }
+.briefHead span:first-child, .basedOn { color: #ffd66d; }
+.basedOn { border-color: #ffd66d66; }
+.sectionHead h1, .sectionHead h2 { font-family: "Tektur", "Hanken Grotesk", sans-serif; }
+.trendTable { border-color: #ffffff26; }
+.trendTable tbody tr:hover { background: #ffd66d0c; }
+.trend_up td:last-child, .versus[data-move="up"] strong { color: #ffd66d; }
+.researchNote { background: #241b27; border-color: #ffffff24; }
+@media (max-width: 650px) {
+  .header, .main, .footer { width: calc(100% - 32px); }
+  .intro { padding-top: 54px; }
+  .introTag { font-size: 11px; }
+  .choiceGrid { grid-template-columns: 1fr; }
+  .choiceGrid button { min-height: 185px; padding: 24px; }
+  .briefGrid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .choiceGrid button, .choiceGrid button::after { transition: none; } }

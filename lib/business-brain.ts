@@ -49,7 +49,7 @@ async function cacheKey(handle: string, websites: string[]): Promise<string> {
 }
 
 /** Read each business's own site, then let Opus rank the matches and write the pitch. Returns null when it can't run. */
-export async function rankAndPitch(creator: CreatorBrief, leads: LocalBusinessLead[]): Promise<BrainLead[] | null> {
+export async function rankAndPitch(creator: CreatorBrief, leads: LocalBusinessLead[], timeoutMs = 110_000): Promise<BrainLead[] | null> {
   const candidates = leads.slice(0, 6);
   if (!candidates.length) return null;
   const db = database();
@@ -72,7 +72,7 @@ export async function rankAndPitch(creator: CreatorBrief, leads: LocalBusinessLe
     })),
   };
   const result = outputSchema.parse(await structuredAi("business_match", aiSchema, [{ type: "input_text", text: JSON.stringify(payload) }], instructions,
-    { model: TOP_MODEL, effort: "high", maxTokens: 16_000, timeoutMs: 110_000 }));
+    { model: TOP_MODEL, effort: "medium", maxTokens: 12_000, timeoutMs }));
 
   const picks = new Map(result.businesses.map((pick) => [pick.website, pick]));
   const ranked = known.flatMap(({ lead, site }) => {

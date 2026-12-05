@@ -4,6 +4,7 @@ import { finishAi, reserveAi, structuredAi } from "@/lib/ai";
 import { askPrice, templatePitch } from "@/lib/proof";
 import { ownedOrClaimedProof } from "@/lib/proof-data";
 import { apiJson, database, sameOrigin } from "@/lib/server";
+import { outreachAccess } from "@/lib/outreach-access";
 
 const schema = { type: "object", properties: { message: { type: "string" }, followUp: { type: "string" } }, required: ["message", "followUp"], additionalProperties: false };
 
@@ -12,6 +13,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
   const account = await getAccount(request);
   if (!account) return apiJson({ error: "Create a free account to write your pitch." }, 401);
+  if (!(await outreachAccess(request, database())).fullDraftAccess) return apiJson({ error: "Subscribe in My deals to write and use outreach drafts." }, 402);
   const body = await request.json().catch(() => null) as { proofId?: unknown; claimToken?: unknown; brand?: unknown; why?: unknown; mode?: unknown; offer?: unknown } | null;
   const brand = typeof body?.brand === "string" ? body.brand.trim().slice(0, 60) : "";
   const why = typeof body?.why === "string" ? body.why.trim().slice(0, 200) : "";

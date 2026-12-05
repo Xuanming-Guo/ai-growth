@@ -90,7 +90,7 @@ def normalize_video(item):
     }
 
 
-def scan_profile(handle, limit=20):
+def scan_profile(handle, limit=20, with_completion=False):
     if not isinstance(handle, str) or not 2 <= len(handle) <= 24 or not all(
         char.isascii() and (char.isalnum() or char in "._") for char in handle
     ):
@@ -115,7 +115,11 @@ def scan_profile(handle, limit=20):
             videos.append(video)
     if not videos:
         raise RuntimeError("No public videos returned; scan was not recorded")
-    return list({video["videoId"]: video for video in videos}.values())[:limit]
+    normalized = list({video["videoId"]: video for video in videos}.values())[:limit]
+    # yt-dlp can return useful rows and a nonzero exit status. Keep those rows,
+    # but never describe an interrupted extraction as the end of the listing.
+    listing_finished = result.returncode == 0 and "ERROR:" not in result.stderr and len(videos) < limit
+    return (normalized, listing_finished) if with_completion else normalized
 
 
 def main():

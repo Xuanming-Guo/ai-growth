@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import styles from "../onboard.module.css";
 
 /** Brand side: an interest form for a possible creator challenge, not a commitment or payment. */
@@ -22,13 +23,19 @@ export default function Brands() {
     finally { setBusy(false); }
   }
 
-  return <div className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></a></header>
+  return <div className={`${styles.page} ${styles.businessPage}`}>
+    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><Link className={styles.headerSwitch} href="/create">For creators</Link></header>
     <main className={styles.main}>
-      {done ? <section className={styles.screen}><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>The ABG team will review your note and follow up about a possible pilot.</p></section> : <section className={styles.screen}>
-        <h1>Pay for posts that <em>work.</em></h1>
-        <p className={styles.lede}>Interested in a creator challenge? Tell us the audience and budget you have in mind. Some proof cards use public Instagram views; others use creator-entered counts. We&apos;ll contact you to discuss a pilot and its terms.</p>
-        <form onSubmit={(event) => void submit(event)}>
+      {done ? <section className={`${styles.screen} ${styles.businessSuccess}`}><p className={styles.kicker}>INTEREST RECORDED</p><h1>Thanks. We&apos;ve got your interest.</h1><p className={styles.lede}>The ABG team will review your note and follow up about a possible pilot.</p></section> : <section className={`${styles.screen} ${styles.businessLayout}`}>
+        <div className={styles.businessIntro}>
+          <p className={styles.kicker}>FOR BRANDS</p>
+          <h1>Less guesswork. <em>More good posts.</em></h1>
+          <p className={styles.lede}>Tell us the audience and budget you have in mind for a creator challenge. We&apos;ll contact you to discuss a possible pilot and its terms.</p>
+          <p className={styles.businessAside}>A creator&apos;s good post should be worth more than a polite “nice one.”</p>
+          <p className={styles.small}>Some proof cards use public Instagram views; others use creator-entered counts. Check the source shown on each card.</p>
+        </div>
+        <form className={styles.businessForm} onSubmit={(event) => void submit(event)}>
+          <div className={styles.formHeading}><span>EXPLORE A PILOT</span><h2>Tell us what you have in mind.</h2><p>This records interest. It does not start a campaign or commit a budget.</p></div>
           <label className={styles.label} htmlFor="company">Company</label><input id="company" className={styles.input} value={form.company} onChange={set("company")} maxLength={80} required />
           <label className={styles.label} htmlFor="email">Work email</label><input id="email" type="email" className={styles.input} value={form.email} onChange={set("email")} maxLength={254} required />
           <label className={styles.label} htmlFor="niche">Creators you want <small>niche or audience</small></label><input id="niche" className={styles.input} value={form.niche} onChange={set("niche")} maxLength={60} placeholder="e.g. Manchester students, gym, food" />

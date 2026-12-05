@@ -24,7 +24,7 @@ test("returns only leads backed by an official-site citation", () => {
     ] }),
     citations: [{ type: "web_search_result_location", url: "https://localgym.example/about" }],
   }] };
-  assert.deepEqual(parseLocalBusinessResearch(body), [{ name: "Local Gym", website: "https://localgym.example/", reason: "Gym in Manchester", sourceUrl: "https://localgym.example/about" }]);
+  assert.deepEqual(parseLocalBusinessResearch(body), [{ name: "Local Gym", website: "https://localgym.example/", reason: "Gym in Manchester", sourceUrl: "https://localgym.example/about", businessScope: "unknown" }]);
 });
 
 test("rejects uncited, invalid, and unsafe links", () => {
@@ -35,12 +35,43 @@ test("rejects uncited, invalid, and unsafe links", () => {
 });
 
 test("accepts a real web-search result when JSON text has no inline citation", () => {
-  const lead = { name: "Local Gym", website: "https://gym.example/", reason: "Gym in Manchester", sourceUrl: "https://gym.example/invented-path" };
+  const lead = { name: "Local Gym", website: "https://gym.example/", reason: "Gym in Manchester", sourceUrl: "https://gym.example/about" };
   const result = parseLocalBusinessResearch({ content: [
     { type: "web_search_tool_result", content: [{ type: "web_search_result", url: "https://gym.example/about" }] },
     { type: "text", text: JSON.stringify({ leads: [lead] }) },
   ] });
-  assert.deepEqual(result, [{ ...lead, sourceUrl: "https://gym.example/about" }]);
+  assert.deepEqual(result, [{ ...lead, businessScope: "unknown" }]);
+});
+
+test("rejects an uncited source path even when another page on the official host is cited", () => {
+  const lead = { name: "Local Gym", website: "https://gym.example/", reason: "Gym in Leeds",
+    sourceUrl: "https://gym.example/locations/leeds" };
+  const result = parseLocalBusinessResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url: "https://gym.example/careers" }] },
+    { type: "text", text: JSON.stringify({ leads: [lead] }) },
+  ] });
+  assert.deepEqual(result, []);
+});
+
+test("accepts canonical equivalent citation URLs without dropping source path requirements", () => {
+  const lead = { name: "Local Gym", website: "https://gym.example/", reason: "Gym in Manchester",
+    sourceUrl: "https://GYM.EXAMPLE:443/about" };
+  const result = parseLocalBusinessResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url: "https://gym.example/about" }] },
+    { type: "text", text: JSON.stringify({ leads: [lead] }) },
+  ] });
+  assert.equal(result[0]?.sourceUrl, "https://gym.example/about");
+});
+
+test("keeps a citation from an earlier web-search turn and parses the final JSON", () => {
+  const url = "https://startupvenue.example/about";
+  const result = parseLocalBusinessResearch({ content: [
+    { type: "web_search_tool_result", content: [{ url }] },
+    { type: "text", text: "Checking official sources." },
+    { type: "text", text: JSON.stringify({ leads: [{ name: "Startup Venue", website: "https://startupvenue.example/",
+      reason: "Hosts founder events in Bristol", sourceUrl: url }] }) },
+  ] });
+  assert.deepEqual(result.map((lead) => lead.name), ["Startup Venue"]);
 });
 
 test("maps cited local fashion shops without treating a listing as sponsorship interest", () => {

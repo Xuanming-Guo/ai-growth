@@ -17,6 +17,7 @@ type Deal = {
   contactSourceUrl: string | null;
   contactEmailSource: "provided_unverified" | null;
   pitch: string;
+  pitchLocked: boolean;
   status: DealStatus;
   createdAt: number;
   updatedAt: number;
@@ -140,10 +141,16 @@ export default function DealsPage() {
     </header>
     <main className={styles.main}>
       <div className={styles.heading}>
-        <p className={styles.eyebrow}>CREATOR OUTREACH</p>
-        <h1>Your pitches. <em>Your deals.</em></h1>
-        <p>Turn your content proof into a conversation with a relevant business. You decide what to send and record what happens next.</p>
+        <p className={styles.eyebrow}>THE CREATOR DEAL DESK</p>
+        <h1>From “nice post” to <em>“what&apos;s your rate?”</em></h1>
+        <p>Bring your content proof to the conversation. You decide what to send, agree terms with the business, and record what happens next.</p>
       </div>
+
+      {account && !loading && <div className={styles.dealSnapshot} aria-label="Your self-reported outreach summary">
+        <div><span>Saved pitches</span><strong>{deals.length}</strong><small>Drafts and conversations</small></div>
+        <div><span>Marked agreed</span><strong>{deals.filter((deal) => deal.status === "agreed").length}</strong><small>Reported by you</small></div>
+        <div><span>Marked paid</span><strong>{deals.filter((deal) => deal.status === "paid").length}</strong><small>Reported by you</small></div>
+      </div>}
 
       <section className={styles.agreements} aria-labelledby="agreements-title">
         <div className={styles.agreementsHead}>
@@ -184,7 +191,7 @@ export default function DealsPage() {
               : <><strong>Checking subscription</strong><p>Email draft actions are locked while we check payment status.</p><button type="button" onClick={() => void loadBilling()}>Try again</button></>}
             {billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ↗</a>}
           </div>
-          {deals.length === 0 ? <section className={styles.empty}><span>NO PITCHES YET</span><h2>Start with an account you know.</h2><p>Analyse public posts, find a relevant local business, then save a pitch you can send yourself.</p><Link href="/create">Find a business to pitch <span aria-hidden="true">↗</span></Link></section> :
+          {deals.length === 0 ? <section className={styles.empty}><span>YOUR INBOX ORIGIN STORY</span><h2>Let&apos;s make the first hello less awkward.</h2><p>Analyse public posts, find a relevant local business, then save a pitch you can send yourself.</p><Link href="/create">Find a business to pitch <span aria-hidden="true">↗</span></Link></section> :
             <div className={styles.list}>{deals.map((deal) => {
               const address = deal.contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deal.contactEmail) ? deal.contactEmail : null;
               const source = safeWebLink(deal.contactSourceUrl);
@@ -200,12 +207,11 @@ export default function DealsPage() {
                     <div className={styles.links}>{source && <a href={source} target="_blank" rel="noopener noreferrer">View contact source ↗</a>}{website && <a href={website} target="_blank" rel="noopener noreferrer">Business website ↗</a>}</div>
                     {!source && address && <p className={styles.missing}>Contact source unavailable. Verify this address independently.</p>}
                   </div>
-                  <div className={styles.pitch}><div className={styles.pitchHeader}><h3>Your pitch</h3><span>{deal.status === "draft" ? "Edit before sending" : "Saved message"}</span></div>
-                    <label className={styles.visuallyHidden} htmlFor={`pitch-${deal.id}`}>Pitch to {deal.business}</label>
-                    <textarea id={`pitch-${deal.id}`} value={text} readOnly={deal.status !== "draft"} onChange={(event) => setDrafts((current) => ({ ...current, [deal.id]: event.target.value }))} rows={7} maxLength={3000} />
-                    <div className={styles.actions}>{deal.status === "draft" && <button type="button" className={styles.secondary} disabled={!hasChanges || text.trim().length < 20 || busyId === deal.id} onClick={() => void updateDeal(deal, { pitch: text })}>{busyId === deal.id ? "Saving…" : "Save changes"}</button>}
-                      {billing?.signedIn && (billing.active || !billing.configured) && <button type="button" className={styles.secondary} onClick={() => void copyPitch(deal)}>{copiedId === deal.id ? "Copied" : "Copy pitch"}</button>}
-                      {address && billing?.signedIn && (billing.active || !billing.configured) && <a className={styles.primary} href={`mailto:${address}?subject=${encodeURIComponent(`Creator collaboration with @${deal.creatorHandle}`)}&body=${encodeURIComponent(text)}`}>Open email draft <span aria-hidden="true">↗</span></a>}
+                  <div className={styles.pitch}><div className={styles.pitchHeader}><h3>Your pitch</h3><span>{deal.pitchLocked ? "Preview only" : deal.status === "draft" ? "Edit before sending" : "Saved message"}</span></div>
+                    {deal.pitchLocked ? <div className={styles.lockedPitch} role="note" aria-label={`Pitch preview for ${deal.business}`}><p>{deal.pitch}</p><strong>Subscribe to unlock the full draft</strong></div> : <><label className={styles.visuallyHidden} htmlFor={`pitch-${deal.id}`}>Pitch to {deal.business}</label><textarea id={`pitch-${deal.id}`} value={text} readOnly={deal.status !== "draft"} onChange={(event) => setDrafts((current) => ({ ...current, [deal.id]: event.target.value }))} rows={7} maxLength={3000} /></>}
+                    <div className={styles.actions}>{!deal.pitchLocked && deal.status === "draft" && <button type="button" className={styles.secondary} disabled={!hasChanges || text.trim().length < 20 || busyId === deal.id} onClick={() => void updateDeal(deal, { pitch: text })}>{busyId === deal.id ? "Saving…" : "Save changes"}</button>}
+                      {!deal.pitchLocked && billing?.signedIn && (billing.active || !billing.configured) && <button type="button" className={styles.secondary} onClick={() => void copyPitch(deal)}>{copiedId === deal.id ? "Copied" : "Copy pitch"}</button>}
+                      {!deal.pitchLocked && address && billing?.signedIn && (billing.active || !billing.configured) && <a className={styles.primary} href={`mailto:${address}?subject=${encodeURIComponent(`Creator collaboration with @${deal.creatorHandle}`)}&body=${encodeURIComponent(text)}`}>Open email draft <span aria-hidden="true">↗</span></a>}
                     </div>
                   </div>
                 </div>

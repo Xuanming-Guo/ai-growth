@@ -128,18 +128,21 @@ export default function ScoutPage() {
   return <main className={styles.page}>
     <header className={styles.header}>
       <Link href="/" className={styles.brand}>ABG<span>.</span><small>Automated Brand Growth</small></Link>
-      <Link href="/create" className={styles.headerLink}>Make a video ↗</Link>
+      <Link href="/create" className={styles.headerLink}>Make a video</Link>
     </header>
 
     <div className={styles.wrap}>
       <div className={styles.intro}>
-        <p className={styles.eyebrow}>Human feed study</p>
-        <h1>What people actually see.</h1>
-        <p>Help us understand real scrolling. Record the first ten posts that appear in your own feed, including the ones you skip. It takes about two minutes.</p>
+        <div>
+          <p className={styles.eyebrow}>THE SCROLL STUDY</p>
+          <h1>The algorithm is on trial.<br /><em>You&apos;re the witness.</em></h1>
+          <p>Record the first ten posts in your own feed, including the ones you skip. Two minutes of scrolling for science. Well, creator research.</p>
+        </div>
+        <div className={styles.introBadge} aria-hidden="true"><span>ABG FIELD NOTES</span><strong>10 POSTS<br />1 REAL FEED</strong><span>NO GUESSING</span></div>
       </div>
 
       {step === 0 && <section className={styles.panel} aria-labelledby="start-heading">
-        <div className={styles.panelHeading}><span>01 / Start</span><h2 id="start-heading">Choose your feed</h2></div>
+        <div className={styles.panelHeading}><span>SET THE SCENE</span><h2 id="start-heading">Which feed are we watching?</h2></div>
         <div className={styles.platforms} role="group" aria-label="Platform">
           {(["tiktok", "instagram", "youtube"] as Platform[]).map((item) => <button key={item} type="button" className={platform === item ? styles.selected : ""} onClick={() => setPlatform(item)} aria-pressed={platform === item}>{platformNames[item]}</button>)}
         </div>
@@ -151,14 +154,14 @@ export default function ScoutPage() {
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
           <span>I agree to store these ten observations for ABG research. I can delete this session here. I will only add public post links and will avoid private messages or personal details.</span>
         </label>
-        <button type="button" className={styles.primary} disabled={!consent} onClick={() => openStep(1)}>Start observing <span>→</span></button>
+        <button type="button" className={styles.primary} disabled={!consent} onClick={() => openStep(1)}>Start observing</button>
         <p className={styles.disclosure}>ABG cannot see inside your social app. Times and reactions here are your own estimates, not platform analytics.</p>
       </section>}
 
       {step >= 1 && step <= 10 && <section className={styles.panel} aria-labelledby="post-heading">
         <div className={styles.progressTop}><span>{platformNames[platform]} / {surfaceNames[platform]}</span><strong>{step} of 10</strong></div>
         <div className={styles.progressTrack} role="progressbar" aria-label="Posts recorded" aria-valuemin={0} aria-valuemax={10} aria-valuenow={step - 1}><span style={{ width: `${(step - 1) * 10}%` }} /></div>
-        <div className={styles.panelHeading}><span>Post {String(step).padStart(2, "0")}</span><h2 id="post-heading">What appeared next?</h2></div>
+        <div className={styles.panelHeading}><span>POST {String(step).padStart(2, "0")} · FIELD NOTE</span><h2 id="post-heading">What did the feed serve you?</h2></div>
         <p className={styles.helper}>Describe the post briefly, including quick skips. Do not choose only the posts you liked.</p>
         <form onSubmit={saveObservation}>
           <label className={styles.field}>What was it about?
@@ -174,15 +177,15 @@ export default function ScoutPage() {
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
             <button type="button" className={styles.back} onClick={() => step === 1 ? setStep(0) : openStep(step - 1)} disabled={saving}>Back</button>
-            <button type="submit" className={styles.primary} disabled={saving}>{saving ? "Saving…" : step === 10 ? "Save ten posts" : "Save and next"} <span>→</span></button>
+            <button type="submit" className={styles.primary} disabled={saving}>{saving ? "Saving…" : step === 10 ? "Save ten posts" : "Save and next"}</button>
           </div>
         </form>
       </section>}
 
       {step === 11 && <section className={styles.panel} aria-live="polite">
-        <div className={styles.panelHeading}><span>Session saved</span><h2>Ten observations recorded.</h2></div>
+        <div className={styles.panelHeading}><span>SESSION SAVED</span><h2>The scroll has spoken.</h2></div>
         <p className={styles.helper}>Thank you. This is a participant-reported sample of one personalised feed. It helps us compare what people actually encounter with public post performance.</p>
-        <button type="button" className={styles.primary} onClick={() => { setObservations([]); setSavedId(""); setStep(0); }}>Record another session <span>→</span></button>
+        <button type="button" className={styles.primary} onClick={() => { setObservations([]); setSavedId(""); setStep(0); }}>Record another session</button>
       </section>}
 
       {saved.length > 0 && <section className={styles.saved} aria-labelledby="saved-heading">

@@ -1,5 +1,6 @@
 import { safeBusinessWebsite, tiktokAccount } from "@/lib/monitor";
 import { safeId } from "@/lib/server";
+import { protectOutreachDraft } from "@/lib/outreach-access";
 
 export type DealStatus = "draft" | "sent" | "replied" | "agreed" | "paid" | "closed";
 
@@ -19,8 +20,11 @@ export type DealRow = {
 
 export const dealSelect = "SELECT id, platform, creator_handle AS creatorHandle, business, website, contact_email AS contactEmail, contact_source_url AS contactSourceUrl, pitch, status, created_at AS createdAt, updated_at AS updatedAt FROM creator_deals";
 
-export function dealResponse(row: DealRow) {
-  return { ...row, statusSource: "self_reported" as const, contactEmailSource: row.contactEmail ? "provided_unverified" as const : null };
+export function dealResponse(row: DealRow, fullDraftAccess: boolean) {
+  const protectedDraft = protectOutreachDraft(row.pitch, fullDraftAccess);
+  return { ...row, pitch: protectedDraft.draft ?? protectedDraft.draftPreview,
+    pitchPreview: protectedDraft.draftPreview, pitchLocked: protectedDraft.draftLocked,
+    statusSource: "self_reported" as const, contactEmailSource: row.contactEmail ? "provided_unverified" as const : null };
 }
 
 export async function readDealInput(request: Request): Promise<Record<string, unknown> | null> {

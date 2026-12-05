@@ -217,29 +217,34 @@ def read_transcript(directory):
 
 
 def speech_to_text(video):
-    """Whisper on the first 30 seconds when the post has no caption track. Empty if unavailable."""
+    """Bound optional transcription so it cannot hold the inspection queue indefinitely."""
     try:
-        import numpy
-        from faster_whisper import WhisperModel
-    except ImportError:
-        return ""
-    try:
-        raw = subprocess.run(
-            [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-t", "30", "-i", str(video),
-             "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
-            capture_output=True, timeout=40, check=True,
-        ).stdout
-        global WHISPER
-        if WHISPER is None:
-            WHISPER = WhisperModel("base", device="cpu", compute_type="int8")
-        segments, _ = WHISPER.transcribe(numpy.frombuffer(raw, numpy.float32), vad_filter=True)
-        return "\n".join(f"[{segment.start:.1f}s] {segment.text.strip()}" for segment in segments if segment.text.strip())[:2000]
-    except Exception as exc:
-        print(f"speech-to-text skipped ({exc})", file=sys.stderr)
+        result = subprocess.run(
+            [sys.executable, __file__, "--whisper", str(video)],
+            capture_output=True, text=True, timeout=45, check=False,
+        )
+        if result.returncode:
+            print(f"speech-to-text skipped ({result.stderr[:160]})", file=sys.stderr)
+            return ""
+        return result.stdout.strip()[:2000]
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"speech-to-text skipped ({type(exc).__name__})", file=sys.stderr)
         return ""
 
 
-WHISPER = None
+def transcribe_in_child(video):
+    """Run only in the bounded child process; the parent keeps the media queue moving."""
+    import numpy
+    from faster_whisper import WhisperModel
+
+    raw = subprocess.run(
+        [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-t", "30", "-i", str(video),
+         "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+        capture_output=True, timeout=40, check=True,
+    ).stdout
+    model = WhisperModel("base", device="cpu", compute_type="int8")
+    segments, _ = model.transcribe(numpy.frombuffer(raw, numpy.float32), vad_filter=True, beam_size=1)
+    return "\n".join(f"[{segment.start:.1f}s] {segment.text.strip()}" for segment in segments if segment.text.strip())[:2000]
 
 
 def read_info(directory):
@@ -395,4 +400,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == "--whisper":
+        print(transcribe_in_child(pathlib.Path(sys.argv[2])))
+    else:
+        main()

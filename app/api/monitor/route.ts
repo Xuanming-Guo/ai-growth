@@ -2,11 +2,20 @@ import { getAccount } from "@/lib/auth";
 import { monitorState, readMonitorSettings } from "@/lib/monitor-data";
 import { normalizeMonitorInput } from "@/lib/monitor";
 import { apiJson, database, sameOrigin } from "@/lib/server";
+import { outreachAccess, protectOutreachDraft } from "@/lib/outreach-access";
 
 export async function GET(request: Request) {
   const account = await getAccount(request);
   if (!account) return apiJson({ error: "Sign in to view monitoring." }, 401);
-  try { return apiJson(await monitorState(account.id)); }
+  try {
+    const access = await outreachAccess(request, database());
+    const state = await monitorState(account.id);
+    return apiJson({ ...state, outreach: state.outreach.map(({ draft, ...item }) => {
+      const protectedDraft = protectOutreachDraft(draft, access.fullDraftAccess);
+      return { ...item, draft: protectedDraft.draft ?? protectedDraft.draftPreview,
+        draftLocked: protectedDraft.draftLocked };
+    }) });
+  }
   catch { return apiJson({ error: "Monitoring could not be loaded right now." }, 503); }
 }
 

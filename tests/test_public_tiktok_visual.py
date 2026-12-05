@@ -38,12 +38,16 @@ class VisualInspectionTests(unittest.TestCase):
         def fake_fetch(url, *, kind, limit):
             return page if kind == "page" else picture.getvalue()
 
-        with patch.object(visual, "fetch_bytes", side_effect=fake_fetch) as fetch:
+        comment_evidence = {"comments": [{"text": "Which shoes are these?", "likes": 12}]}
+        with patch.object(visual, "fetch_bytes", side_effect=fake_fetch) as fetch, \
+                patch.object(visual, "top_comments", return_value=comment_evidence) as comments:
             result = visual.inspect_post("mouse_house06", "7648246050255359254")
         self.assertEqual(result["mediaKind"], "slideshow")
         self.assertEqual([entry["position"] for entry in result["frames"]], ["opening", "middle", "ending"])
         self.assertEqual([call.args[0] for call in fetch.call_args_list[1:]], [urls[0], urls[2], urls[4]])
         self.assertTrue(all(len(frame["jpegBase64"]) < 100_000 for frame in result["frames"]))
+        comments.assert_called_once_with("7648246050255359254")
+        self.assertEqual(result["comments"], comment_evidence["comments"])
 
     def test_rejects_mismatched_public_post_id(self):
         payload = {"__DEFAULT_SCOPE__": {"webapp.video-detail": {"itemInfo": {"itemStruct": {"id": "1234567890123456789"}}}}}

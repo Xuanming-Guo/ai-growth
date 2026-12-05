@@ -80,7 +80,7 @@ export default function JoinCampaign() {
     finally { setBusy(false); }
   }
 
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.legacyPage} ${styles.campaignPage}`}>
     <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link></header>
     <main className={styles.main}>
       {missing && <section className={styles.screen}><h1>This campaign has ended.</h1><a className={styles.primary} href="/start">See what your posts are worth</a></section>}
