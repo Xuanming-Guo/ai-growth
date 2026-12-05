@@ -211,6 +211,13 @@
       "when": 1796466000000,
       "tag": "0029_tiktok_view_log",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1796468000000,
+      "tag": "0030_tiktok_discovery",
+      "breakpoints": true
     }
   ]
 }

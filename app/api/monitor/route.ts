@@ -24,14 +24,15 @@ export async function PUT(request: Request) {
     const previous = await readMonitorSettings(account.id);
     const unchanged = previous && previous.enabled === settings.enabled && previous.niche === settings.niche && previous.area === settings.area && previous.platform === settings.platform
       && JSON.stringify(previous.instagramHandles) === JSON.stringify(settings.instagramHandles) && JSON.stringify(previous.youtubeChannels) === JSON.stringify(settings.youtubeChannels);
+    const sameTiktokHandles = previous && JSON.stringify(previous.tiktokHandles) === JSON.stringify(settings.tiktokHandles);
     const now = Date.now();
     if (previous) {
-      await database().prepare(`UPDATE monitor_settings SET enabled = ?, niche = ?, area = ?, platform = ?, instagram_handles_json = ?, youtube_channels_json = ?, last_checked_at = ?, updated_at = ? WHERE account_id = ?`)
-        .bind(settings.enabled ? 1 : 0, settings.niche, settings.area, settings.platform, JSON.stringify(settings.instagramHandles), JSON.stringify(settings.youtubeChannels), unchanged ? previous.lastCheckedAt : null, now, account.id).run();
+      await database().prepare(`UPDATE monitor_settings SET enabled = ?, niche = ?, area = ?, platform = ?, instagram_handles_json = ?, youtube_channels_json = ?, tiktok_handles_json = ?, last_checked_at = ?, tiktok_last_checked_at = ?, updated_at = ? WHERE account_id = ?`)
+        .bind(settings.enabled ? 1 : 0, settings.niche, settings.area, settings.platform, JSON.stringify(settings.instagramHandles), JSON.stringify(settings.youtubeChannels), JSON.stringify(settings.tiktokHandles), unchanged ? previous.lastCheckedAt : null, sameTiktokHandles ? previous.tiktokLastCheckedAt : null, now, account.id).run();
     } else {
-      await database().prepare(`INSERT INTO monitor_settings (account_id, enabled, niche, area, platform, instagram_handles_json, youtube_channels_json, last_checked_at, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`)
-        .bind(account.id, settings.enabled ? 1 : 0, settings.niche, settings.area, settings.platform, JSON.stringify(settings.instagramHandles), JSON.stringify(settings.youtubeChannels), now, now).run();
+      await database().prepare(`INSERT INTO monitor_settings (account_id, enabled, niche, area, platform, instagram_handles_json, youtube_channels_json, tiktok_handles_json, last_checked_at, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`)
+        .bind(account.id, settings.enabled ? 1 : 0, settings.niche, settings.area, settings.platform, JSON.stringify(settings.instagramHandles), JSON.stringify(settings.youtubeChannels), JSON.stringify(settings.tiktokHandles), now, now).run();
     }
     return apiJson({ ok: true });
   } catch (cause) { console.warn("Monitoring save failed:", cause instanceof Error ? cause.message : "unknown error"); return apiJson({ error: "Monitoring settings could not be saved right now." }, 503); }
