@@ -6,7 +6,8 @@ import unittest
 
 SOURCE = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "public-tiktok-visual.py"
 code = SOURCE.read_text(encoding="utf-8")
-helpers = {"re": re}
+import json, subprocess, sys
+helpers = {"re": re, "json": json, "subprocess": subprocess, "sys": sys}
 exec(code[code.index("def read_transcript"):code.index("def inspect_post")], helpers)
 
 
@@ -28,6 +29,16 @@ class DeepReadHelpers(unittest.TestCase):
                 "music": {"title": "original sound - x", "original": True}, "textExtra": [{"hashtagName": "fyp"}, {"x": 1}]}
         self.assertEqual(helpers["public_context"](item), {"context": {"plays": 1000, "likes": 50, "shares": 7,
                          "sound": "original sound - x", "soundIsOriginal": True, "hashtags": ["fyp"]}})
+
+
+    def test_info_json_fills_counts_and_sound(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder)
+            (path / "clip.info.json").write_text('{"view_count": 1100000000, "like_count": 9600000, "repost_count": 61100, '
+                                                 '"save_count": 125508, "comment_count": -1, "track": "original sound", "artist": "Zach King"}', encoding="utf-8")
+            self.assertEqual(helpers["read_info"](path), {"plays": 1100000000, "likes": 9600000, "shares": 61100,
+                             "saves": 125508, "sound": "original sound - Zach King"})
+            self.assertEqual(helpers["read_info"](pathlib.Path(tempfile.mkdtemp())), {})
 
 
 if __name__ == "__main__":
