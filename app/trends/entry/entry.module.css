@@ -1,57 +1,57 @@
-.page { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 80px; color: #170b1f; font-family: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif; }
-:global(body):has(.page) { background: var(--pop-stage); }
-.brand { font-family: "Bagel Fat One", "Hanken Grotesk", sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -0.035em; }
-.brand span { color: #d10068; }
-.page h1 { margin: 28px 0 10px; font-family: "Bagel Fat One", "Hanken Grotesk", sans-serif; font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.03em; line-height: 1.05; }
-.lede { max-width: 68ch; margin: 0 0 26px; color: #6d5a74; font-size: 16px; line-height: 1.55; }
+.page { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 80px; color:#f4eef2; font-family: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif; }
+:global(body):has(.page) { background:#07060a; }
+.brand { font-family: "Tektur", "Hanken Grotesk", sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -0.035em; }
+.brand span { color:#ff3d7f; }
+.page h1 { margin: 28px 0 10px; font-family: "Tektur", "Hanken Grotesk", sans-serif; font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.03em; line-height: 1.05; }
+.lede { max-width: 68ch; margin: 0 0 26px; color:#b7a9b2; font-size: 16px; line-height: 1.55; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .page label { display: block; margin-bottom: 16px; font-size: 14px; font-weight: 700; }
-.page input, .page textarea { display: block; width: 100%; margin-top: 7px; padding: 12px 14px; border: 2px solid #170b1f; border-radius: 12px; background: #fff; color: #170b1f; font: 500 15px "Hanken Grotesk", sans-serif; outline: none; }
+.page input, .page textarea { display: block; width: 100%; margin-top: 7px; padding: 12px 14px; border:1px solid #3a2f3d; border-radius: 12px; background:#120e17; color:#f4eef2; font: 500 15px "Hanken Grotesk", sans-serif; outline: none; }
 .page textarea { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; line-height: 1.5; resize: vertical; }
-.page input:focus, .page textarea:focus { border-color: #170b1f; box-shadow: 5px 5px 0 #170b1f; }
-.errors { margin: 0 0 16px; padding: 12px 14px 12px 32px; border: 2px solid #ff2e93; border-radius: 12px; color: #d10068; font-size: 14px; }
-.table { width: 100%; margin-bottom: 18px; border-collapse: collapse; background: #fff; border: 2px solid #170b1f; }
-.table th, .table td { padding: 10px 14px; border-bottom: 2px solid #170b1f; text-align: left; font-size: 14px; }
-.table thead th { font-size: 12px; color: #6d5a74; }
+.page input:focus, .page textarea:focus { border-color:#3a2f3d; box-shadow:0 0 0 3px #3a2f3d; }
+.errors { margin: 0 0 16px; padding: 12px 14px 12px 32px; border:1px solid #ff3d7f; border-radius: 12px; color:#ff3d7f; font-size: 14px; }
+.table { width: 100%; margin-bottom: 18px; border-collapse: collapse; background:#120e17; border:1px solid #3a2f3d; }
+.table th, .table td { padding: 10px 14px; border-bottom:1px solid #1c1520; text-align: left; font-size: 14px; }
+.table thead th { font-size: 12px; color:#b7a9b2; }
 .table td { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-.table small { display: block; color: #6d5a74; font-weight: 400; }
-.table tr[data-move="up"] td:last-child { color: #d10068; font-weight: 600; }
-.page button { min-height: 50px; padding: 0 26px; border: 0; border-radius: 999px; background: #ff2e93; color: #170b1f; font: 800 15px "Hanken Grotesk", sans-serif; cursor: pointer; }
-.page button:hover:not(:disabled) { background: #ff2e93; }
+.table small { display: block; color:#b7a9b2; font-weight: 400; }
+.table tr[data-move="up"] td:last-child { color:#ff3d7f; font-weight: 600; }
+.page button { min-height: 50px; padding: 0 26px; border: 0; border-radius: 999px; background:#ff3d7f; color:#f7efe9; font: 800 15px "Hanken Grotesk", sans-serif; cursor: pointer; }
+.page button:hover:not(:disabled) { background:#ff3d7f; }
 .page button:disabled { opacity: 0.5; cursor: not-allowed; }
-.ok { margin-top: 14px; color: #d10068; font-weight: 700; }
-.error { margin-top: 14px; color: #d10068; font-weight: 700; }
+.ok { margin-top: 14px; color:#ff3d7f; font-weight: 700; }
+.error { margin-top: 14px; color:#ff3d7f; font-weight: 700; }
 @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
-.auto { margin: 6px 0 26px; padding: 22px; border: 2px solid #170b1f; border-radius: 18px; background: #fff; }
-.auto h2, .or { margin: 0 0 8px; font-family: "Bagel Fat One", "Hanken Grotesk", sans-serif; font-size: 24px; letter-spacing: -0.02em; }
-.auto p { margin: 0 0 12px; color: #6d5a74; font-size: 15px; line-height: 1.5; }
+.auto { margin: 6px 0 26px; padding: 22px; border:1px solid #3a2f3d; border-radius: 18px; background:#120e17; }
+.auto h2, .or { margin: 0 0 8px; font-family: "Tektur", "Hanken Grotesk", sans-serif; font-size: 24px; letter-spacing: -0.02em; }
+.auto p { margin: 0 0 12px; color:#b7a9b2; font-size: 15px; line-height: 1.5; }
 .auto textarea { margin: 0 0 12px; }
 .or { margin-bottom: 14px; }
 
 /* Dark stage, shared with the landing page. */
-:global(html):has(.page), :global(body):has(.page) { background: #fff; }
-.page { background: #fff; color: #170b1f; }
-.page ::selection { background: #ff2e93; color: #170b1f; }
+:global(html):has(.page), :global(body):has(.page) { background: #07060a; }
+.page { background: #07060a; color: #f4eef2; }
+.page ::selection { background: #ff3d7f; color: #fff; }
 
 /* Internal entry desk. Bright accents identify actions; the table stays plain. */
 .page { width: min(960px, calc(100% - 40px)); padding-top: 30px; }
-.page :focus-visible { outline: 3px solid #170b1f; outline-offset: 3px; }
-:global(body):has(.page) { background: radial-gradient(circle at 100% 0, #ff2e931c, transparent 28%), #fff; }
-.eyebrow { margin: 70px 0 12px; color: #8a6100; font: 800 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; }
+.page :focus-visible { outline: 3px solid #ffd66d; outline-offset: 3px; }
+:global(body):has(.page) { background: radial-gradient(circle at 100% 0, #ff3d7f1c, transparent 28%), #0e0a10; }
+.eyebrow { margin: 70px 0 12px; color: #ffd66d; font: 800 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; }
 .page h1 { margin-top: 0; max-width: 15ch; font-size: clamp(43px, 7vw, 72px); }
 .lede { max-width: 65ch; font-size: 17px; }
-.row { padding: 22px; border: 2px solid #170b1f87; border-radius: 16px; background: #fff; }
+.row { padding: 22px; border: 1px solid #ffffff2d; border-radius: 16px; background: #19121c; }
 .page label { font-size: 15px; }
-.page input, .page textarea { min-height: 48px; background: #fff; border-color: #170b1f; font-size: 16px; }
-.page input:focus, .page textarea:focus { border-color: #170b1f; box-shadow: 5px 5px 0 #170b1f; }
-.auto { margin-top: 22px; padding: 26px; background: #fff; border-color: #170b1f87; border-left: 4px solid #170b1f; }
+.page input, .page textarea { min-height: 48px; background: #0e0a10; border-color: #ffffff41; font-size: 16px; }
+.page input:focus, .page textarea:focus { border-color: #ffd66d; box-shadow: 0 0 0 3px #ffd66d33; }
+.auto { margin-top: 22px; padding: 26px; background: #19121c; border-color: #ffffff2d; border-left: 4px solid #ffd66d; }
 .auto h2, .or { font-size: 28px; }
 .or { margin-top: 42px; }
-.table { border-color: #170b1f87; border-radius: 12px; overflow: hidden; background: #fff; }
-.table th, .table td { border-bottom-color: #170b1f60; }
-.table tr[data-move="up"] td:last-child { color: #8a6100; }
-.page button { border-radius: 10px; color: #170b1f; }
-.page button:hover:not(:disabled) { background: #ff2e93; }
-.ok { color: #8a6100; }
-.error { color: #d10068; }
+.table { border-color: #ffffff2d; border-radius: 12px; overflow: hidden; background: #19121c; }
+.table th, .table td { border-bottom-color: #ffffff20; }
+.table tr[data-move="up"] td:last-child { color: #ffd66d; }
+.page button { border-radius: 10px; color: #1b1119; }
+.page button:hover:not(:disabled) { background: #ff80aa; }
+.ok { color: #ffd66d; }
+.error { color: #ff9ebe; }
 @media(max-width:560px) { .page { width: calc(100% - 32px); } .eyebrow { margin-top: 48px; } .row { padding: 18px; } .auto { padding: 20px; } .table { display: block; overflow-x: auto; } }
