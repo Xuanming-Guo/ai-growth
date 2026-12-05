@@ -94,3 +94,14 @@ Scored posts live in `trend_items` (migration `0021`). Each post's score is its 
 - **Hand-run scan:** open `/trends/entry`, paste rows (`link, format, views, creator's usual views, creator, note`), and save. Needs the `SCAN_ADMIN_TOKEN` secret (16+ characters) set in Sites; the page asks for it.
 - **Instagram creator scan:** on `/trends/entry`, list creators in a niche and press Scan. Sendwise reads each one's last 12 public reels through an Apify actor (`APIFY_TOKEN`, optional `APIFY_REELS_ACTOR`, default `scrapesmith~instagram-reels-scraper`, roughly $0.45-5 per 1,000 reels) and saves reels at 1.5x or more of that creator's median, with likes and comments. No Instagram login is used.
 - **YouTube Shorts scan:** set `YOUTUBE_API_KEY`. The first request for a niche each day searches last week's most-viewed Shorts and scores each against its channel's last 10 uploads (about 100 + 3 per channel quota units), capped at 30 scans a day.
+
+## Growth agent (`/api/agent/scan`)
+
+Paste one Instagram handle on the homepage and the agent goes out on its own: reads the Instagram profile and last 12 reels, finds the TikTok from the bio (or the same handle) and reads its last 12 videos, then scores every post against that creator's usual views. It returns:
+
+- **Post these first, no filming:** breakouts that never went up on the other platform, and month-old winners to re-cut.
+- **Brands already paying creators like you:** @mentions on disclosed paid posts (#ad, paid partnership) in the creator's own top hashtags.
+- A proof card built from the scan, for pitching and campaigns.
+
+Needs `APIFY_TOKEN` (public-data scrapers, no logins, nothing is posted). One full scan reads about 85 results, roughly $0.22 at Apify's free-plan rate; scans are cached per handle for 24 hours and capped at 20 a day. Without the token the homepage falls back to typed view counts. `APIFY_MOCK=1` runs the whole flow locally on test data.
+

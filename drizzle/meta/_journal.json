@@ -197,6 +197,13 @@
       "when": 1796421573371,
       "tag": "0027_neat_random",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1796464761074,
+      "tag": "0028_chilly_earthquake",
+      "breakpoints": true
     }
   ]
 }

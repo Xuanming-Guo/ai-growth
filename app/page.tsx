@@ -8,7 +8,15 @@ import styles from "./onboard.module.css";
 
 type Card = { id: string; claimToken?: string; handle: string; source: string; reelsCount: number; usualViews: number; bestViews: number; score: number; usualWorth: [number, number]; bestWorth: [number, number]; bestUrl: string; bestHook: string; engagementPerThousand: number | null };
 type Pitch = { brand: string; message: string; followUp: string };
-type Step = "handle" | "views" | "card" | "brand" | "account" | "pitch";
+type Step = "handle" | "views" | "report" | "card" | "brand" | "account" | "pitch";
+type ScanPost = { platform: "instagram" | "tiktok"; url: string; caption: string; views: number; score: number };
+type Report = {
+  handle: string; tiktokHandle: string | null; tiktokFoundBy: "given" | "bio" | "same_handle" | null; followers: number | null;
+  platforms: Array<{ platform: "instagram" | "tiktok"; handle: string; posts: number; usualViews: number; best: ScanPost | null; bestHook: string; breakouts: ScanPost[] }>;
+  repost: Array<{ kind: "cross_post" | "recut"; from: ScanPost; to: "instagram" | "tiktok"; why: string; firstLine: string }>;
+  niche: string[]; sponsors: Array<{ brand: string; paidPosts: number; creators: string[]; examples: string[] }>;
+};
+const platformName = (platform: string) => (platform === "tiktok" ? "TikTok" : "Instagram");
 
 const n = (value: number) => value.toLocaleString("en-GB");
 const money = ([low, high]: [number, number]) => `£${n(low)}–£${n(high)}`;
@@ -25,6 +33,7 @@ export default function Home() {
   const [views, setViews] = useState(["", "", "", "", ""]);
   const [bestHook, setBestHook] = useState("");
   const [card, setCard] = useState<Card | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
   const [brand, setBrand] = useState("");
   const [why, setWhy] = useState("");
   const [mode, setMode] = useState<"pitch" | "reply">("pitch");
@@ -49,6 +58,15 @@ export default function Home() {
     event?.preventDefault(); if (busy) return;
     setBusy(true); setError("");
     try {
+      if (!typed) {
+        // The agent goes out first: finds the creator's accounts and reads their public posts.
+        const scan = await postJson<{ result: Report; proof: Card | null }>("/api/agent/scan", { handle });
+        if (scan.ok && scan.data.result) {
+          setReport(scan.data.result);
+          if (scan.data.proof) { saveProofClaim(scan.data.proof.id, scan.data.proof.claimToken); setCard(scan.data.proof); }
+          go("report"); return;
+        }
+      }
       const { ok, data } = await postJson<Card>("/api/proof", { handle, ...(typed ? { views: typed, bestHook } : {}) });
       if (data.needViews) { go("views"); if (typed) setError(data.error || ""); return; }
       if (ok) { saveProofClaim(data.id, data.claimToken); setCard(data); go("card"); return; }
@@ -75,7 +93,7 @@ export default function Home() {
   }
 
   const shareUrl = card ? `${typeof window === "undefined" ? "" : window.location.origin}/p/${card.id}` : "";
-  const progress = { handle: 1, views: 1, card: 2, brand: 3, account: 3, pitch: 4 }[step];
+  const progress = { handle: 1, views: 1, report: 2, card: 2, brand: 3, account: 3, pitch: 4 }[step];
 
   return <div className={styles.page}>
     <header className={styles.header}>
@@ -89,7 +107,7 @@ export default function Home() {
         <p className={styles.lede}>Your best posts say more than follower count. Paste your @ to see your recent reach and a starting rate to discuss with a brand you already love.</p>
         <form className={styles.field} onSubmit={(event) => void makeCard(event)}>
           <label htmlFor="handle">Your Instagram</label>
-          <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Checking…" : "See my worth"}</button></div>
+          <div><span>@</span><input id="handle" value={handle} onChange={(event) => setHandle(event.target.value.replace(/^@/, ""))} placeholder="yourname" autoComplete="off" autoCapitalize="none" maxLength={40} required /><button disabled={busy || handle.trim().length < 2}>{busy ? "Scanning your Instagram and TikTok…" : "Scan me"}</button></div>
         </form>
         <p className={styles.small}>Free. Public data is used when available; otherwise we ask you to enter recent views. Nothing is posted to your account.</p>
         {board && (board.topEstimatedOwed.length > 0 || board.topBreakouts.length > 0) && <div className={styles.board}>
@@ -113,6 +131,29 @@ export default function Home() {
         </form>
       </section>}
 
+      {step === "report" && report && <section className={styles.screen}>
+        <h1>Here&apos;s what&apos;s <em>working.</em></h1>
+        <p className={styles.lede}>@{report.handle}{report.tiktokHandle ? ` and TikTok @${report.tiktokHandle}${report.tiktokFoundBy === "bio" ? " (found in your bio)" : report.tiktokFoundBy === "same_handle" ? " (same handle)" : ""}` : ""}. Read from your public posts just now.</p>
+        <div className={styles.stats}>{report.platforms.map((item) => <div key={item.platform}><strong>{item.best ? `${item.best.score}×` : "–"}</strong><span>best {platformName(item.platform)} post vs your usual {n(item.usualViews)} views</span></div>)}</div>
+
+        {report.repost.length > 0 && <div className={styles.followUp}>
+          <h2>Post these first. No filming.</h2>
+          {report.repost.slice(0, 3).map((idea) => <div key={idea.from.url + idea.to} className={styles.idea}>
+            <p><strong>{idea.kind === "cross_post" ? `Repost to ${platformName(idea.to)}` : `Re-cut on ${platformName(idea.to)}`}:</strong> &ldquo;{idea.firstLine || "your best post"}&rdquo;</p>
+            <p className={styles.small}>{idea.why}</p>
+            <p><a className={styles.textButton} href={idea.from.url} target="_blank" rel="noreferrer">Open the original</a> <button className={styles.textButton} onClick={() => void copy(idea.firstLine, idea.from.url)}>{copied === idea.from.url ? "Copied" : "Copy the first line"}</button></p>
+          </div>)}
+        </div>}
+
+        {report.sponsors.length > 0 && <div className={styles.followUp}>
+          <h2>Brands already paying creators like you</h2>
+          <p className={styles.small}>From disclosed paid posts (#ad, paid partnership) in {report.niche.map((tag) => `#${tag}`).join(", ")} right now.</p>
+          {report.sponsors.slice(0, 4).map((lead) => <p key={lead.brand}><strong>@{lead.brand}</strong> paid {lead.creators.length} creator{lead.creators.length === 1 ? "" : "s"} here <a className={styles.textButton} href={lead.examples[0]} target="_blank" rel="noreferrer">see one</a> <button className={styles.textButton} onClick={() => { setBrand(lead.brand); setMode("pitch"); go(card ? "brand" : "card"); }}>Pitch them</button></p>)}
+        </div>}
+
+        {card && <button className={styles.primary} onClick={() => go("card")}>See my proof card</button>}
+      </section>}
+
       {step === "card" && card && <section className={styles.screen}>
         <article className={styles.card} aria-label="Your proof card">
           <p className={styles.cardHandle}>@{card.handle}</p>
@@ -125,7 +166,7 @@ export default function Home() {
             <div><dt>Starting rate to discuss</dt><dd>{money(card.usualWorth)}</dd></div>
             <div><dt>Range at your best post&apos;s reach</dt><dd>{money(card.bestWorth)}</dd></div>
           </dl>
-          <p className={styles.fine}>{card.source === "instagram_public" ? `From your last ${card.reelsCount} public reels.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a Sendwise starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
+          <p className={styles.fine}>{card.source === "instagram_public" || card.source === "tiktok_public" ? `From your last ${card.reelsCount} public ${card.source === "tiktok_public" ? "TikToks" : "reels"}.` : "From the views you typed; not independently verified."} The £5–15 per 1,000 views range is a Sendwise starting assumption, not a market benchmark or guaranteed rate. Agree your own price with each brand.</p>
         </article>
         <p className={styles.lede}>{card.score >= 3 ? `Your best post did ${card.score}× your usual. Show that result when you propose a collaboration.` : "Your recent posts have steady reach. Use this as a starting point when you propose a collaboration."}</p>
         <div className={styles.actions}>

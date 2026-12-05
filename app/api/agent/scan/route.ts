@@ -1,0 +1,77 @@
+import { getAccount } from "@/lib/auth";
+import { nicheHashtags, repostQueue, sponsorLeads, statsFor, tiktokFromLinks, type PlatformStats, type Post } from "@/lib/agent";
+import { instagramPosts, instagramProfile, nichePosts, scraperReady, tiktokPosts } from "@/lib/agent-data";
+import { buildProof } from "@/lib/proof";
+import { saveProof } from "@/lib/proof-data";
+import { cleanHandle } from "@/lib/reel-trends";
+import { median } from "@/lib/trend-score";
+import { apiJson, database, sameOrigin } from "@/lib/server";
+
+// ponytail: global daily cap protects the free scraper credit (~$0.22 per full scan); raise when credit is topped up.
+const dailyScanCap = 20;
+
+/**
+ * The growth agent: from one handle it finds the creator's Instagram and TikTok, reads their recent public posts,
+ * finds what already worked, what to repost with zero filming, and which brands pay creators in their niche.
+ */
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return apiJson({ error: "Invalid request origin." }, 403);
+  const body = await request.json().catch(() => null) as { handle?: unknown; tiktok?: unknown } | null;
+  const handle = typeof body?.handle === "string" ? cleanHandle(body.handle) : null;
+  if (!handle) return apiJson({ error: "Type your Instagram username, like @yourname." }, 400);
+  if (!scraperReady()) return apiJson({ needViews: true, error: "Automatic scanning isn't switched on yet. Type your last few view counts instead." });
+  const account = await getAccount(request).catch(() => null);
+  const db = database();
+
+  const cached = await db.prepare("SELECT result_json AS resultJson FROM agent_scans WHERE handle = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1").bind(handle, Date.now() - 86_400_000).first<{ resultJson: string }>();
+  let result = cached ? JSON.parse(cached.resultJson) as AgentResult : null;
+  if (!result) {
+    const usage = await db.prepare("INSERT INTO auth_attempts (key, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = attempts + 1 RETURNING attempts")
+      .bind(`agent_scan:${new Date().toISOString().slice(0, 10)}`, Date.now()).first<{ attempts: number }>();
+    if ((usage?.attempts || 0) > dailyScanCap) return apiJson({ needViews: true, error: "Today's automatic scans are used up. Type your last few view counts instead." });
+    try { result = await scan(handle, typeof body?.tiktok === "string" ? body.tiktok : ""); }
+    catch (cause) {
+      console.warn("Agent scan failed:", cause instanceof Error ? cause.message : "unknown error");
+      return apiJson({ needViews: true, error: "We couldn't reach Instagram or TikTok right now. Type your last few view counts instead." });
+    }
+    if (!result.platforms.length) return apiJson({ needViews: true, error: "We couldn't read enough public posts for that account. Is it public? You can type your views instead." });
+    await db.prepare("INSERT INTO agent_scans (id, handle, result_json, proof_id, created_at) VALUES (?, ?, ?, NULL, ?)").bind(crypto.randomUUID(), handle, JSON.stringify(result), Date.now()).run();
+  }
+
+  // Each visitor gets their own proof card (and private claim token) built from the scan, for pitching and campaigns.
+  const lead = result.platforms[0];
+  const proof = buildProof(result.views[lead.platform]);
+  const card = proof && await saveProof({ ...proof, handle, source: lead.platform === "instagram" ? "instagram_public" : "tiktok_public", bestUrl: lead.best?.url || "", bestHook: lead.best ? lead.bestHook : "", engagementPerThousand: result.engagementPerThousand }, account?.id || null);
+  return apiJson({ result, proof: card });
+}
+
+type AgentResult = {
+  handle: string; tiktokHandle: string | null; tiktokFoundBy: "given" | "bio" | "same_handle" | null; followers: number | null;
+  platforms: Array<PlatformStats & { bestHook: string }>; views: Record<string, number[]>; engagementPerThousand: number | null;
+  repost: ReturnType<typeof repostQueue>; niche: string[]; sponsors: ReturnType<typeof sponsorLeads>; scannedAt: number;
+};
+
+async function scan(handle: string, givenTiktok: string): Promise<AgentResult> {
+  const [profile, instagram] = await Promise.all([instagramProfile(handle).catch(() => null), instagramPosts(handle).catch(() => [] as Post[])]);
+  const fromBio = profile ? tiktokFromLinks([profile.bio, ...profile.links]) : null;
+  const given = cleanHandle(givenTiktok.replace(/^https?:\/\/(www\.)?tiktok\.com\/@/i, ""));
+  let tiktokHandle = given || fromBio || handle;
+  let tiktok = await tiktokPosts(tiktokHandle).catch(() => [] as Post[]);
+  const foundBy: AgentResult["tiktokFoundBy"] = tiktok.length ? (given ? "given" : fromBio ? "bio" : "same_handle") : null;
+  if (!tiktok.length) tiktokHandle = "";
+
+  const platforms = [statsFor("instagram", handle, instagram), statsFor("tiktok", tiktokHandle, tiktok)]
+    .filter((item): item is PlatformStats => item !== null)
+    .map((item) => ({ ...item, bestHook: item.best ? item.best.caption.split("\n")[0].replace(/[#@][\w.]+/g, "").trim().slice(0, 120) : "" }))
+    .sort((a, b) => (b.best?.score || 0) - (a.best?.score || 0));
+  const all = [...instagram, ...tiktok];
+  const niche = nicheHashtags(all);
+  const sponsors = sponsorLeads(await nichePosts(niche).catch(() => []), [handle, tiktokHandle].filter(Boolean));
+  const engagement = all.filter((post) => post.views > 0 && (post.likes !== null || post.comments !== null)).map((post) => ((post.likes || 0) + (post.comments || 0)) / post.views * 1000);
+  return {
+    handle, tiktokHandle: tiktokHandle || null, tiktokFoundBy: foundBy, followers: profile?.followers ?? null,
+    platforms, views: { instagram: instagram.map((post) => post.views), tiktok: tiktok.map((post) => post.views) },
+    engagementPerThousand: engagement.length >= 3 ? Math.round(median(engagement)) : null,
+    repost: repostQueue(platforms, all), niche, sponsors, scannedAt: Date.now(),
+  };
+}

@@ -126,3 +126,6 @@
   .board li em { grid-column: 2; overflow-wrap: anywhere; }
   .board li b { grid-column: 3; grid-row: 1 / span 2; text-align: right; font-size: 13px; }
 }
+.idea { padding: 12px 0; border-top: 1px solid var(--hair); }
+.idea:first-of-type { border-top: 0; }
+.idea p { margin: 0 0 6px; line-height: 1.5; }
