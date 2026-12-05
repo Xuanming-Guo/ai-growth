@@ -34,9 +34,10 @@ export async function POST(request: Request) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return apiJson({ error: "Invalid reading." }, 400);
   const video = canonicalTiktokVideo(body.url);
   const lookup = body.lookup === true;
+  const sourceHint = body.sourceHint === "browser-tikwm" ? "browser-tikwm" : "manual";
   let views = lookup ? null : viewReading(body.views);
   const note = typeof body.note === "string" ? body.note.trim().replace(/\s+/g, " ") : "";
-  if (!video || (!lookup && views === null) || note.length > 120) return apiJson({ error: "Add a full public TikTok video link and a whole-number view count." }, 400);
+  if (!video || (!lookup && views === null) || note.length > 120 || (body.sourceHint !== undefined && body.sourceHint !== "browser-tikwm")) return apiJson({ error: "Add a full public TikTok video link and a whole-number view count." }, 400);
   const db = database();
   const now = Date.now();
   let lookupFailure = "source-unavailable";
@@ -83,8 +84,8 @@ export async function POST(request: Request) {
     }
     if (!saved) throw new Error("Video save failed");
     await db.prepare("INSERT INTO monitor_tiktok_readings (id, account_id, video_id, views, source, recorded_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(crypto.randomUUID(), account.id, saved.id, views, lookup ? "tikwm" : "manual", now).run();
-    return apiJson({ ok: true, views, source: lookup ? "tikwm" : "manual" }, 201);
+      .bind(crypto.randomUUID(), account.id, saved.id, views, lookup ? "tikwm" : sourceHint, now).run();
+    return apiJson({ ok: true, views, source: lookup ? "tikwm" : sourceHint }, 201);
   } catch { return apiJson({ error: "The view reading could not be saved." }, 503); }
 }
 

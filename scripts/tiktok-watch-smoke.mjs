@@ -39,6 +39,12 @@ assert.deepEqual((await call("/api/monitor/tiktok", "GET", undefined, other)).bo
 assert.equal((await call("/api/monitor/tiktok", "DELETE", { id: log.body.videos[0].id }, other)).status, 404);
 assert.equal((await call("/api/monitor/tiktok", "DELETE", { id: log.body.videos[0].id }, owner)).status, 200);
 assert.deepEqual((await call("/api/monitor/tiktok", "GET", undefined, owner)).body.videos, []);
+const browser = await call("/api/monitor/tiktok", "POST", { url: video, views: 33470, sourceHint: "browser-tikwm" }, owner);
+assert.equal(browser.status, 201, JSON.stringify(browser.body));
+assert.equal(browser.body.source, "browser-tikwm");
+const browserLog = await call("/api/monitor/tiktok", "GET", undefined, owner);
+assert.equal(browserLog.body.videos[0].readings[0].source, "browser-tikwm");
+assert.equal((await call("/api/monitor/tiktok", "DELETE", { id: browserLog.body.videos[0].id }, owner)).status, 200);
 console.log("TikTok local smoke passed: authentication, opt-in, URL and count validation, origin, save, source, ownership, delete.");
 
 const live = await call("/api/monitor/tiktok", "POST", { url: video, lookup: true }, owner);
