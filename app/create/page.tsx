@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import VideoEditor from "@/components/VideoEditor";
+import AuthForm from "@/components/AuthForm";
 import { PlatformIcon } from "@/lib/platform-icons";
 import styles from "./create.module.css";
 
@@ -12,6 +13,7 @@ type PublicPost = { videoId: string; url: string; caption: string; views: number
 type PublicScan = { status: "not_requested" | "queued" | "ready" | "unavailable"; handle: string; requestedAt?: number; scannedAt?: number | null; postCount?: number; listingFinished?: boolean; analyzedCount?: number; inspectionUnavailable?: number; posts?: PublicPost[]; usualViews?: number | null; best?: (PublicPost & { score: number }) | null; visualExamples?: PublicPost[]; source?: string; error?: string };
 type PreparedVideo = { id?: string; handle: string; status: "not_requested" | "scan_pending" | "inspecting" | "planning" | "queued" | "rendering" | "ready" | "failed"; script?: { hook: string; lines: string[]; cta: string; caption: string; topic: string; sourceSummary: string } | null; analysis?: { postCount: number; usualViews: number | null; bestViews: number | null; bestUrl: string | null; sourceVideos?: { videoId: string; url: string; views: number | null; mediaKind: string | null; selectionReason: string; notes: unknown }[]; visualExamples: { url: string; views: number | null; notes: unknown }[]; disclosure: string; outputNote?: string | null } | null; previewUrl?: string | null; downloadUrl?: string | null; sourceVideoUrls?: string[]; mediaSource?: "recycled" | "text-only-fallback" | null; error?: string | null; remixError?: string | null; message?: string };
 type Lead = { name: string; website: string; reason: string; sourceUrl: string; contactEmail?: string; contactSourceUrl?: string; emailDraft: string };
+type CampaignLead = { id: string; business: string; area: string; brief: string; offer: string; ratePence: number; budgetLeftPence: number };
 const maxBytes = 150 * 1024 * 1024;
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -43,9 +45,19 @@ export default function CreatePage() {
   const preparedRequested = useRef("");
   const upgradeAttempted = useRef("");
   const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [campaigns, setCampaigns] = useState<CampaignLead[] | null>(null);
+  const [campaignsError, setCampaignsError] = useState("");
+  const [selectedLeads, setSelectedLeads] = useState<string[]>([]);
+  const [submittedLeads, setSubmittedLeads] = useState<string[]>([]);
+  const [outreachBusy, setOutreachBusy] = useState(false);
+  const [outreachError, setOutreachError] = useState("");
+  const [pendingOutreachAuth, setPendingOutreachAuth] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [billing, setBilling] = useState<{ signedIn: boolean; configured: boolean; checkoutReady: boolean; active: boolean; pricePence?: number; interval?: string; currency?: string; portalLoginUrl?: string } | null>(null);
   const [leadStatus, setLeadStatus] = useState("");
   const [leadsError, setLeadsError] = useState("");
   const [leadDrafts, setLeadDrafts] = useState<Record<string, string>>({});
+  const [openedDrafts, setOpenedDrafts] = useState<string[]>([]);
   const leadsRequested = useRef("");
   const activeRequest = useRef("");
   const [source, setSource] = useState<File | null>(null);
@@ -88,15 +100,87 @@ export default function CreatePage() {
       const response = await fetch("/api/agent/prepared-video/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: name }) });
       const result = await readJson<{ leads?: Lead[]; status?: string; error?: string }>(response);
       if (!response.ok) throw new Error(result.error || "Could not find local businesses.");
-      if (activeRequest.current === `tiktok:${name}`) { setLeads(result.leads || []); setLeadStatus(result.status || "available"); if (result.leads?.length) setShowProgress(false); }
-    } catch (cause) { if (activeRequest.current === `tiktok:${name}`) { setLeadsError(cause instanceof Error ? cause.message : "Could not find local businesses."); leadsRequested.current = ""; } }
+      if (activeRequest.current === `tiktok:${name}`) { setLeads(result.leads || []); setLeadStatus(result.status || "available"); setShowProgress(false); }
+    } catch (cause) { if (activeRequest.current === `tiktok:${name}`) { setLeadsError(cause instanceof Error ? cause.message : "Could not find local businesses."); setShowProgress(false); leadsRequested.current = ""; } }
+  }
+
+  async function loadCampaigns() {
+    try {
+      const response = await fetch("/api/campaigns", { cache: "no-store" });
+      const result = await readJson<{ campaigns?: CampaignLead[]; error?: string }>(response);
+      if (!response.ok) throw new Error(result.error || "Could not load business briefs.");
+      setCampaigns(result.campaigns || []);
+      setCampaignsError("");
+    } catch (cause) { setCampaignsError(cause instanceof Error ? cause.message : "Could not load business briefs."); }
+  }
+
+  async function loadBilling() {
+    try {
+      const response = await fetch("/api/billing/status", { cache: "no-store" });
+      const result = await readJson<{ signedIn?: boolean; configured?: boolean; checkoutReady?: boolean; active?: boolean; pricePence?: number; interval?: string; currency?: string; portalLoginUrl?: string; error?: string }>(response);
+      if (!response.ok || typeof result.signedIn !== "boolean" || typeof result.configured !== "boolean" || typeof result.checkoutReady !== "boolean" || typeof result.active !== "boolean") throw new Error(result.error || "Could not check subscription status.");
+      setBilling({ signedIn: result.signedIn, configured: result.configured, checkoutReady: result.checkoutReady, active: result.active, pricePence: result.pricePence, interval: result.interval, currency: result.currency, portalLoginUrl: result.portalLoginUrl });
+      return result;
+    } catch (cause) { setBilling(null); throw cause; }
+  }
+
+  async function submitOutreach(websites = selectedLeads) {
+    if (outreachBusy || !websites.length || websites.length > 3) return;
+    setOutreachBusy(true); setOutreachError("");
+    try {
+      for (const website of websites) {
+        const lead = leads?.find((item) => item.website === website && item.contactEmail);
+        if (!lead) throw new Error("A selected contact is no longer available. Review the list.");
+        const pitch = (leadDrafts[website] ?? lead.emailDraft).trim();
+        if (pitch.length < 20) throw new Error(`Write a fuller pitch for ${lead.name}.`);
+        const response = await fetch("/api/deals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ business: lead.name, website: lead.website, contactEmail: lead.contactEmail, contactSourceUrl: lead.contactSourceUrl, creatorHandle: activeHandle, platform, pitch }) });
+        if (response.status === 401) { setPendingOutreachAuth(true); return; }
+        const result = await readJson<{ deal?: { id: string }; error?: string }>(response);
+        if (!response.ok || !result.deal) throw new Error(result.error || `Could not save the pitch for ${lead.name}.`);
+      }
+      setSubmittedLeads(websites);
+      setPendingOutreachAuth(false);
+      sessionStorage.setItem("abg_outreach_selection", JSON.stringify(websites));
+      sessionStorage.setItem("abg_outreach_drafts", JSON.stringify(Object.fromEntries(websites.map((website) => [website, leadDrafts[website] ?? leads?.find((lead) => lead.website === website)?.emailDraft ?? ""]))));
+      sessionStorage.setItem("abg_outreach_handle", activeHandle);
+      sessionStorage.setItem("abg_outreach_platform", platform);
+      await loadBilling();
+    } catch (cause) { setOutreachError(cause instanceof Error ? cause.message : "Could not submit these pitches."); }
+    finally { setOutreachBusy(false); }
+  }
+
+  async function startCheckout() {
+    setCheckoutBusy(true); setOutreachError("");
+    try {
+      const response = await fetch("/api/billing/checkout", { method: "POST" });
+      const result = await readJson<{ url?: string; error?: string }>(response);
+      if (!response.ok || !result.url) throw new Error(result.error || "Could not open checkout.");
+      const url = new URL(result.url);
+      if (url.protocol !== "https:" || !/^(?:checkout|billing)\.stripe\.com$/.test(url.hostname)) throw new Error("Unexpected checkout destination.");
+      window.location.assign(url.toString());
+    } catch (cause) { setOutreachError(cause instanceof Error ? cause.message : "Could not open checkout."); setCheckoutBusy(false); }
+  }
+
+  async function manageSubscription() {
+    setOutreachError("");
+    try {
+      const response = await fetch("/api/billing/portal", { method: "POST" });
+      const result = await readJson<{ url?: string; error?: string }>(response);
+      if (!response.ok || !result.url) throw new Error(result.error || "Could not open subscription settings.");
+      const url = new URL(result.url);
+      if (url.protocol !== "https:" || !/^(?:billing|checkout)\.stripe\.com$/.test(url.hostname)) throw new Error("Unexpected subscription destination.");
+      window.location.assign(url.toString());
+    } catch (cause) { setOutreachError(cause instanceof Error ? cause.message : "Could not open subscription settings."); }
   }
 
   async function begin(name: string, chosen: Platform) {
     const clean = name.trim().replace(/^@/, "");
     if (!new RegExp(`^[A-Za-z0-9._]{2,${chosen === "tiktok" ? 24 : 30}}$`).test(clean)) { setError("Enter a valid account handle."); return; }
+    if (sessionStorage.getItem("abg_outreach_handle") !== clean) {
+      sessionStorage.removeItem("abg_outreach_selection"); sessionStorage.removeItem("abg_outreach_drafts");
+    }
     activeRequest.current = `${chosen}:${clean}`;
-    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = "";
+    setHandle(clean); setPlatform(chosen); setActiveHandle(clean); setError(""); setScan(null); setPrepared(null); setLeads(null); setLeadDrafts({}); setLeadsError(""); setLeadStatus(""); setSelectedLeads([]); setSubmittedLeads([]); setOpenedDrafts([]); setPendingOutreachAuth(false); setOutreachError(""); setShowProgress(true); preparedRequested.current = ""; upgradeAttempted.current = ""; leadsRequested.current = "";
     window.history.replaceState(null, "", `/create?platform=${chosen}&handle=${encodeURIComponent(clean)}`);
     if (chosen !== "tiktok") return;
     setScanBusy(true);
@@ -116,13 +200,31 @@ export default function CreatePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const chosen = params.get("platform") === "instagram" ? "instagram" : "tiktok";
-    const given = params.get("handle") || "";
+    const chosen = (params.get("platform") || (params.has("billing") ? sessionStorage.getItem("abg_outreach_platform") : "")) === "instagram" ? "instagram" : "tiktok";
+    const given = params.get("handle") || (params.has("billing") ? sessionStorage.getItem("abg_outreach_handle") || "" : "");
     const timer = window.setTimeout(() => { setPlatform(chosen); if (given) void begin(given, chosen); }, 0);
     return () => window.clearTimeout(timer);
     // Read the incoming URL once; later changes come from the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => { const timer = window.setTimeout(() => { void loadCampaigns(); }, 0); return () => window.clearTimeout(timer); }, []);
+  useEffect(() => {
+    if (!leads?.length || !activeHandle || sessionStorage.getItem("abg_outreach_handle") !== activeHandle) return;
+    const restore = window.setTimeout(() => {
+      try {
+        const websites = JSON.parse(sessionStorage.getItem("abg_outreach_selection") || "[]") as unknown;
+        if (Array.isArray(websites)) {
+          const restored = websites.filter((value): value is string => typeof value === "string" && leads.some((lead) => lead.website === value && lead.contactEmail)).slice(0, 3);
+          setSelectedLeads(restored); setSubmittedLeads(restored);
+          const drafts = JSON.parse(sessionStorage.getItem("abg_outreach_drafts") || "{}") as unknown;
+          if (drafts && typeof drafts === "object" && !Array.isArray(drafts)) setLeadDrafts((current) => ({ ...current, ...Object.fromEntries(restored.filter((website) => typeof (drafts as Record<string, unknown>)[website] === "string").map((website) => [website, String((drafts as Record<string, unknown>)[website]).slice(0, 1800)])) }));
+        }
+      } catch { sessionStorage.removeItem("abg_outreach_selection"); }
+      void loadBilling().catch(() => {});
+    }, 0);
+    const timer = window.setInterval(() => { void loadBilling().catch(() => {}); }, 8000);
+    return () => { window.clearTimeout(restore); window.clearInterval(timer); };
+  }, [leads, activeHandle]);
   useEffect(() => {
     if (platform !== "tiktok" || scan?.status !== "queued" || !activeHandle) return;
     const timer = window.setInterval(() => {
@@ -242,7 +344,7 @@ export default function CreatePage() {
   }, [progressVisible]);
   const captionText = prepared?.script?.caption || "";
   return <div className={styles.page}>
-    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><a href={ready ? proofHref : "/start"}>Proof cards</a></header>
+    <header className={styles.header}><Link className={styles.brand} href="/">ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link><nav aria-label="Creator tools"><Link href="/deals">My deals</Link><a href={ready ? proofHref : "/start"}>Proof cards</a></nav></header>
     {progressVisible && <div className={styles.progressOverlay} role="dialog" aria-modal="true" aria-labelledby="progress-title" aria-describedby="progress-description">
       <div className={styles.progressAmbient} aria-hidden="true"><i /><i /><i /></div>
       <div className={styles.progressShell}>
@@ -274,17 +376,34 @@ export default function CreatePage() {
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {ready && <>
+        <section className={`${styles.panel} ${styles.briefsPanel}`} aria-labelledby="briefs-title">
+          <div className={styles.sectionHead}><span>01 / BUSINESS-SUBMITTED BRIEFS</span><h2 id="briefs-title">Open opportunities</h2><p>These businesses posted briefs on ABG. Budgets and rates are stated by the business, not verified funds. Open a brief to check its terms and apply.</p></div>
+          {campaignsError ? <p role="alert">{campaignsError} <button className={styles.inline} type="button" onClick={() => void loadCampaigns()}>Try again</button></p> : campaigns === null ? <p role="status">Loading open briefs…</p> : campaigns.length ? <div className={styles.briefRows}>{campaigns.map((campaign) => <article key={campaign.id} className={styles.briefRow}><div><span className={styles.leadEyebrow}>{campaign.area}</span><h3>{campaign.business}</h3><p>{campaign.brief}</p><small>£{(campaign.ratePence / 100).toFixed(2)} per 1,000 views · £{(campaign.budgetLeftPence / 100).toFixed(0)} stated remaining budget</small></div><Link href={`/c/${campaign.id}`}>View brief ↗</Link></article>)}</div> : <p>No business-submitted briefs are open right now. The local matches below are research leads, not businesses already signed up.</p>}
+        </section>
         {platform === "tiktok" && <section className={`${styles.panel} ${styles.dealPanel}`} aria-labelledby="leads-title">
-          <div className={styles.sectionHead}><span>01 / YOUR NEXT DEAL CONVERSATION</span><h2 id="leads-title">A local business you could pitch</h2><p>Manchester pilot. These are potential fits, not businesses that have agreed to sponsor anyone. The public account and view counts are not proof that you own it.</p></div>
+          <div className={styles.sectionHead}><span>02 / LOCAL MATCHES</span><h2 id="leads-title">Choose who to approach</h2><p>Potential Manchester contacts found in public sources. These businesses have not signed up or agreed to pay. Review the match and edit the pitch, then select up to three.</p></div>
           {scan?.status === "ready" && <div className={styles.dealEvidence}><span>{scan.postCount || 0} accessible posts measured</span><span>{scan.usualViews?.toLocaleString("en-GB") ?? "—"} median views</span><span>Public snapshot · counts can change</span><a href={proofHref}>Make a shareable proof card ↗</a></div>}
-          {leads?.length ? <div className={styles.leads}>{leads.map((lead, index) => { const draft = leadDrafts[lead.website] ?? lead.emailDraft; const mailto = lead.contactEmail ? emailLink(lead.contactEmail, draft) : null; return <article key={`${lead.name}:${lead.website}`} className={index === 0 ? styles.featuredLead : undefined}>
-            <span className={styles.leadEyebrow}>{index === 0 ? "START HERE" : "ALSO WORTH REVIEWING"}</span><h3>{lead.name}</h3><p>{lead.reason}</p>
-            <div className={styles.leadContact}><strong>Where to reach them</strong>{lead.contactEmail ? <><a href={mailto || undefined}>{lead.contactEmail}</a><small>Public business email from a community map listing. Check it before sending.</small></> : <><span>No public email found in the source.</span><small>Use the business website to find a current contact.</small></>}</div>
-            <div className={styles.leadDraft}><label htmlFor={`pitch-${index}`}>Your editable pitch</label><textarea id={`pitch-${index}`} rows={8} value={draft} onChange={(event) => setLeadDrafts((current) => ({ ...current, [lead.website]: event.target.value.slice(0, 1800) }))} /><div className={styles.leadActions}>{mailto && <a className={styles.leadPrimary} href={mailto}>Open email draft ↗</a>}<button type="button" onClick={() => void copyCaption(draft, `lead:${lead.website}`)}>{copiedTarget === `lead:${lead.website}` ? "Copied" : "Copy pitch"}</button><a href={lead.website} target="_blank" rel="noopener noreferrer">Business website ↗</a><a href={lead.contactSourceUrl || lead.sourceUrl} target="_blank" rel="noopener noreferrer">View source ↗</a></div></div>
-          </article>; })}</div> : leads ? <p>{leadStatus === "unavailable" ? "Local research is temporarily unavailable." : "No suitable Manchester business match was found for this account yet."} <a href="/local">Browse open campaigns</a>.</p> : leadsError ? <p>{leadsError} <button className={styles.inline} type="button" onClick={() => void requestLeads(activeHandle)}>Try business search again</button>.</p> : <p role="status">{prepared?.script ? "Finding relevant Manchester businesses and preparing a pitch…" : "First we need to read the account and plan the post. Business matches will appear here before the video finishes."}</p>}
-          <p className={styles.dealFootnote}>You decide whether to send a pitch. ABG has not verified business interest, a deal or payment. Only send as the account owner or with their permission. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+          {leads?.length ? <div className={styles.leads}>{leads.map((lead, index) => { const draft = leadDrafts[lead.website] ?? lead.emailDraft; const mailto = lead.contactEmail ? emailLink(lead.contactEmail, draft) : null; const unlocked = submittedLeads.includes(lead.website) && billing?.signedIn === true && (billing.active || !billing.configured); return <article key={`${lead.name}:${lead.website}`} className={styles.leadRow}>
+            <div className={styles.leadRowTop}><label className={styles.leadSelect}><input type="checkbox" checked={selectedLeads.includes(lead.website)} disabled={!mailto || (!selectedLeads.includes(lead.website) && selectedLeads.length >= 3)} onChange={(event) => { setSelectedLeads((current) => event.target.checked ? [...current, lead.website] : current.filter((item) => item !== lead.website)); setSubmittedLeads([]); sessionStorage.removeItem("abg_outreach_selection"); }} /><span className={styles.srOnly}>Select {lead.name} for outreach</span></label><div><span className={styles.leadEyebrow}>{index === 0 ? "RECOMMENDED MATCH" : "LOCAL MATCH"}</span><h3>{lead.name}</h3><p>{lead.reason}</p></div><span className={styles.contactBadge}>{mailto ? "Public email found" : "No email found"}</span></div>
+            <div className={styles.leadContact}><strong>Contact evidence</strong>{lead.contactEmail ? <><span>{lead.contactEmail}</span><small>{lead.contactSourceUrl?.startsWith("https://www.openstreetmap.org/") ? "Community map listing" : "Official business website"} · Check the address before sending.</small></> : <small>Visit the business website to find a current contact.</small>}</div>
+            <details className={styles.pitchDetails} open={index === 0}><summary>Review and edit pitch</summary><div className={styles.leadDraft}><label htmlFor={`pitch-${index}`}>Email draft</label><textarea id={`pitch-${index}`} rows={8} value={draft} onChange={(event) => { setLeadDrafts((current) => ({ ...current, [lead.website]: event.target.value.slice(0, 1800) })); setSubmittedLeads([]); sessionStorage.removeItem("abg_outreach_selection"); }} /></div></details>
+            <div className={styles.leadActions}>{unlocked && mailto && <a className={styles.leadPrimary} href={mailto} onClick={() => setOpenedDrafts((current) => current.includes(lead.website) ? current : [...current, lead.website])}>Open email draft ↗</a>}{openedDrafts.includes(lead.website) && <span className={styles.openedNote}>Draft opened · sending is up to you</span>}<a href={lead.website} target="_blank" rel="noopener noreferrer">Business website ↗</a><a href={lead.contactSourceUrl || lead.sourceUrl} target="_blank" rel="noopener noreferrer">View source ↗</a></div>
+          </article>; })}</div> : leads ? <p>{leadStatus === "unavailable" ? "Local research is temporarily unavailable." : "No suitable Manchester business match was found for this account yet."} You can still view the open briefs above.</p> : leadsError ? <p role="alert">{leadsError} <button className={styles.inline} type="button" onClick={() => void requestLeads(activeHandle)}>Try business search again</button>.</p> : <p role="status">{prepared?.script ? "Finding relevant Manchester businesses and preparing pitches…" : "Reading the account and planning a post first. Local matches will appear when the plan is ready."}</p>}
+          {leads?.some((lead) => lead.contactEmail) && <div className={styles.submitPanel}><div><strong>{selectedLeads.length} of 3 selected</strong><p>Submit saves your pitches to your account. ABG opens prepared drafts in your email app; it does not send them. You review and press Send yourself.</p></div><button type="button" disabled={!selectedLeads.length || outreachBusy} onClick={() => void submitOutreach()}>{outreachBusy ? "Saving pitches…" : `Submit ${selectedLeads.length || "selected"} ${selectedLeads.length === 1 ? "pitch" : "pitches"}`}</button></div>}
+          {outreachError && <p className={styles.saveError} role="alert">{outreachError}</p>}
+          {pendingOutreachAuth && <div className={styles.saveAuth}><h3>Sign in to continue</h3><p>Your selected pitches will be saved after you sign in. No email is sent automatically.</p><AuthForm onAuthenticated={() => void submitOutreach()} /></div>}
+          {submittedLeads.length > 0 && !pendingOutreachAuth && <div className={styles.billingPanel} role="status">
+            {billing?.signedIn === false ? <><strong>Sign in to resume</strong><p>Your session ended. Sign in to save the selected pitches to your account again.</p><div className={styles.saveAuth}><AuthForm initialMode="login" onAuthenticated={() => void submitOutreach(submittedLeads)} /></div></>
+              : billing?.active ? <><strong>Your email drafts are ready</strong><p>Open each selected draft above, review it in your email app, then press Send there. Track replies in <Link href="/deals">My deals</Link>.</p><button className={styles.inline} type="button" onClick={() => void manageSubscription()}>Manage subscription</button></>
+              : billing?.configured === false ? <><strong>Free pilot access</strong><p>Subscriptions are not configured yet, so your selected email drafts are available above. No payment is due.</p></>
+              : billing?.configured && !billing.checkoutReady ? <><strong>Billing setup is incomplete</strong><p>Your pitches are saved, but checkout is unavailable. Please return when Stripe setup is finished.</p></>
+              : billing?.configured ? <><strong>Start your subscription to open drafts</strong><p>{billing.pricePence ? `£${(billing.pricePence / 100).toFixed(2)} per ${billing.interval || "billing period"}. ` : ""}Your drafts are saved. Stripe will show the full price and terms before you pay.</p><button type="button" disabled={checkoutBusy} onClick={() => void startCheckout()}>{checkoutBusy ? "Opening checkout…" : "Continue to Stripe"}</button></>
+              : <><strong>Checking subscription</strong><p>Your pitches are saved. Email draft actions stay locked until your account and billing status are confirmed.</p><button className={styles.inline} type="button" onClick={() => void loadBilling().catch((cause) => setOutreachError(cause instanceof Error ? cause.message : "Could not check subscription status."))}>Try again</button></>}
+            {billing?.portalLoginUrl?.startsWith("https://billing.stripe.com/") && <a className={styles.portalLink} href={billing.portalLoginUrl} target="_blank" rel="noopener noreferrer">Manage billing without an ABG password ↗</a>}
+          </div>}
+          <p className={styles.dealFootnote}>These are researched contacts, not confirmed sponsors. A public handle does not prove ownership. Do not imply a deal is agreed before the business replies. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
         </section>}
-        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>02 / YOUR NEXT POST</span><h2 id="video-title">{prepared?.status === "ready" ? "Your post is ready" : error && !preparing && !prepared ? "Video not started" : "Building your next post"}</h2>{prepared?.status === "ready" && <p>Review the cut, copy its caption, then publish from your account.</p>}</div>
+        <section className={`${styles.panel} ${styles.outputPanel}`} aria-labelledby="video-title"><div className={styles.sectionHead}><span>03 / YOUR NEXT POST</span><h2 id="video-title">{prepared?.status === "ready" ? "Your post is ready" : error && !preparing && !prepared ? "Video not started" : "Building your next post"}</h2>{prepared?.status === "ready" && <p>Review the cut, copy its caption, then publish from your account.</p>}</div>
           {platform === "instagram" ? <p>Automatic Instagram media access is not connected. TikTok public accounts can use the automatic video flow now. You can still make a post from your own footage in the editor below.</p> : <>
             {error && !preparing && !prepared && <p>The request stopped before a video was queued. See the message above, or use your own footage below.</p>}
             {preparing && <div className={styles.preparation} role="status"><span className={styles.liveDot} aria-hidden="true" /><div><strong>{progressTitles[activeStage]}</strong><p>{progressDescriptions[activeStage]}</p></div>{!progressVisible && <button type="button" className={styles.inline} onClick={() => setShowProgress(true)}>View progress</button>}</div>}

@@ -57,7 +57,7 @@ export default function LocalCampaign() {
           <button className={styles.primary} disabled={busy}>{busy ? "Setting it up…" : "Launch my campaign"}</button>
           {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
-        <p className={styles.small}>Your business details and budget will be publicly listed as self-submitted. ABG does not verify your identity, reserve funds, or process payments. Agree terms with each creator before they post.</p>
+        <p className={styles.small}>Your business details and budget will be publicly listed as self-submitted. ABG does not verify your identity or reserve the stated budget. Agree terms and pay creators directly.</p>
       </section>}
     </main>
   </div>;

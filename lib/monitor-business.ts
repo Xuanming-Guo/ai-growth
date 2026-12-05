@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { findOfficialBusinessEmail } from "@/lib/monitor-business-contacts";
 import { database } from "@/lib/server";
 
 export type LocalBusinessLead = { name: string; website: string; reason: string; sourceUrl: string; contactEmail?: string; contactSourceUrl?: string };
@@ -98,6 +99,14 @@ export function parseOsmLocalBusinesses(body: unknown, category: keyof typeof os
   }));
 }
 
+async function withOfficialContacts(leads: LocalBusinessLead[]): Promise<LocalBusinessLead[]> {
+  const contacts = await Promise.all(leads.map((lead, index) => index < 3 && !lead.contactEmail
+    ? findOfficialBusinessEmail(lead.website) : Promise.resolve(null)));
+  return leads.map((lead, index) => contacts[index]
+    ? { ...lead, contactEmail: contacts[index]!.email, contactSourceUrl: contacts[index]!.sourceUrl }
+    : lead).sort((a, b) => Number(Boolean(b.contactEmail)) - Number(Boolean(a.contactEmail)));
+}
+
 async function osmLocalBusinesses(niche: string, area: string): Promise<LocalBusinessLead[]> {
   if (!/^manchester(?:,\s*(?:greater manchester|england|uk|united kingdom))?$/i.test(area.trim())) return [];
   const category = osmCategory(niche);
@@ -124,11 +133,11 @@ async function osmLocalBusinesses(niche: string, area: string): Promise<LocalBus
 async function cacheKey(niche: string, area: string): Promise<string> {
   const query = JSON.stringify({ niche: niche.trim().toLowerCase().slice(0, 120), area: area.trim().toLowerCase().slice(0, 100) });
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(query)));
-  return `business_web:v2:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  return `business_web:v3:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
 async function mapFallback(niche: string, area: string, otherwise: LocalBusinessResearch["status"]): Promise<LocalBusinessResearch> {
-  const leads = await osmLocalBusinesses(niche, area);
+  const leads = await withOfficialContacts(await osmLocalBusinesses(niche, area));
   if (!leads.length) return empty(otherwise);
   try {
     await database().prepare("INSERT INTO strategy_research_cache (query_key, results_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT(query_key) DO UPDATE SET results_json = excluded.results_json, fetched_at = excluded.fetched_at")
@@ -197,13 +206,13 @@ export async function cachedLocalBusinesses(niche: string, area: string): Promis
   } catch { return null; }
 }
 
-/** Discover potential local sponsors; does not collect contact details or send outreach. */
+/** Discover potential local partners and published contacts; never send outreach. */
 export async function discoverLocalBusinesses(niche: string, area: string): Promise<LocalBusinessResearch> {
   const cached = await cachedLocalBusinesses(niche, area);
   if (cached) return cached;
   // The local map is faster and can contain a public business contact. Its
   // address is labelled as a community listing, never as an official email.
-  const mapped = await osmLocalBusinesses(niche, area);
+  const mapped = await withOfficialContacts(await osmLocalBusinesses(niche, area));
   if (mapped.length) {
     await database().prepare("INSERT INTO strategy_research_cache (query_key, results_json, fetched_at) VALUES (?, ?, ?) ON CONFLICT(query_key) DO UPDATE SET results_json = excluded.results_json, fetched_at = excluded.fetched_at")
       .bind(await cacheKey(niche, area), JSON.stringify(mapped), Date.now()).run();
@@ -252,7 +261,7 @@ export async function discoverLocalBusinesses(niche: string, area: string): Prom
       throw new Error(`Business web research did not finish (${body.stop_reason || "unknown"}).`);
     }
     if (body?.stop_reason !== "end_turn") return mapFallback(niche, area, "unavailable");
-    const leads = parseLocalBusinessResearch(body);
+    const leads = await withOfficialContacts(parseLocalBusinessResearch(body));
     if (!leads.length) {
       const answer = (body.content || []).filter((block) => block.type === "text").map((block) => block.text || "").join("").trim();
       try {

@@ -69,7 +69,7 @@ export default function Landing() {
 
     <header className={styles.header}>
       <Link href="/" className={styles.brand}>ABG<span>.</span><small className="abg-full-name">Automated Brand Growth</small></Link>
-      <nav><a href="/local">For businesses</a><a href="/create" className={styles.navCta}>Start</a></nav>
+      <nav><a href="/local">For businesses</a><a href="/deals">My deals</a><a href="/create" className={styles.navCta}>Start</a></nav>
     </header>
 
     <section className={styles.hero} data-hero>
@@ -91,12 +91,12 @@ export default function Landing() {
 
     <section className={styles.final} data-reveal>
       <h2>Making money from posting should be <em>easy.</em></h2>
-      <p className={styles.lede}>Free for creators. Public scanning and video preparation can take a few minutes.</p>
+      <p className={styles.lede}>Explore your public results and draft a pitch before signing in. Public scanning and video preparation can take a few minutes.</p>
       <div className={styles.platformChoice} role="group" aria-label="Choose platform"><button type="button" aria-pressed={platform === "instagram"} onClick={() => setPlatform("instagram")}><PlatformIcon platform="instagram" size={18} /> Instagram</button><button type="button" aria-pressed={platform === "tiktok"} onClick={() => setPlatform("tiktok")}><PlatformIcon platform="tiktok" size={18} /> TikTok</button></div>
       {form("handle-bottom")}
       <p className={styles.small}>Local business? <a href="/local">Pay local creators for real views</a></p>
     </section>
 
-    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
+    <footer className={styles.footer}><span>ABG · Automated brand growth. Made in Manchester.</span><span><a href="/deals">My deals</a><a href="/scout">Human feed study</a><a href="/trends">Trends</a><a href="/monitor">Monitor your niche</a><a href="/growth">Growth plan</a><a href="/waitlist">Early access</a></span></footer>
   </div>;
 }

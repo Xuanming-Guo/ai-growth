@@ -6,6 +6,7 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "cloudflare:workers") return { url: "data:text/javascript,export const env = {}", shortCircuit: true };
     if (specifier === "@/lib/server") return { url: "data:text/javascript,export const database = () => { throw new Error('Not used by parser tests') }", shortCircuit: true };
+    if (specifier === "@/lib/monitor-business-contacts") return { url: new URL("../lib/monitor-business-contacts.ts", import.meta.url).href, shortCircuit: true };
     return nextResolve(specifier, context);
   },
 });

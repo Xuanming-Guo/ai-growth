@@ -74,7 +74,6 @@ export default function Home() {
   const [aiEnabled, setAiEnabled] = useState(false);
   const [voiceTranscriptionEnabled, setVoiceTranscriptionEnabled] = useState(false);
   const [browserSpeech, setBrowserSpeech] = useState(false);
-  const [paymentEnabled, setPaymentEnabled] = useState(false);
   const [exportFormat, setExportFormat] = useState<string | null | undefined>(undefined);
   const [formatCheck, setFormatCheck] = useState<{ hasReelCodecs: boolean; detail: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -103,7 +102,7 @@ export default function Home() {
   const draftIdRef = useRef("");
   const clipWrites = useRef<Array<Promise<void>>>([]);
 
-  useEffect(() => { fetch("/api/config").then((r) => r.json()).then((data) => { const config = data as { aiEnabled?: boolean; voiceTranscriptionEnabled?: boolean; paymentEnabled?: boolean }; setAiEnabled(Boolean(config.aiEnabled)); setVoiceTranscriptionEnabled(Boolean(config.voiceTranscriptionEnabled)); setPaymentEnabled(Boolean(config.paymentEnabled)); }).catch(() => {}); }, []);
+  useEffect(() => { fetch("/api/config").then((r) => r.json()).then((data) => { const config = data as { aiEnabled?: boolean; voiceTranscriptionEnabled?: boolean }; setAiEnabled(Boolean(config.aiEnabled)); setVoiceTranscriptionEnabled(Boolean(config.voiceTranscriptionEnabled)); }).catch(() => {}); }, []);
   useEffect(() => { fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json() as Promise<{ account?: Account | null }>).then((data) => setAccount(data.account || null)).catch(() => {}).finally(() => setAuthReady(true)); }, []);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("account") === "1") void loadMine(); }, []);
   useEffect(() => { setBrowserSpeech(Boolean((window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || (window as Window & { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition)); }, []);
@@ -563,7 +562,6 @@ export default function Home() {
             {error && <p role="alert" className="studio-error">{error}</p>}
           </div>
         </div>
-        {paymentEnabled && <a className="studio-secondary studio-paid" href="/api/checkout">See the founding offer <ArrowRight size={16} /></a>}
         {notice && <p className="studio-footnote">{notice}</p>}
       </section>}
       {stage === "mine" && <section className="studio-narrow">
